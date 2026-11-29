@@ -122,7 +122,7 @@ en.SHIELD_EQUIPPED="Shield equipped";de.SHIELD_EQUIPPED="Schild ausgerüstet"
 en.TWO_HAND_EQUIPPED="Two-handed weapon equipped";de.TWO_HAND_EQUIPPED="Zweihandwaffe ausgerüstet"
 en.SHIELD_UNKNOWN="Weapon state unavailable";de.SHIELD_UNKNOWN="Waffenstatus nicht verfügbar"
 for _,key in ipairs({"devotion","retribution","concentration","fireResistance","frostResistance","shadowResistance"})do en["AURA_"..key]=key:gsub("^%l",string.upper);de["AURA_"..key]=en["AURA_"..key]end
-for _,key in ipairs({"might","wisdom","kings","salvation","sanctuary","protection","freedom","sacrifice","greaterMight","greaterWisdom","greaterKings"})do en["BLESSING_"..key]=key:gsub("^%l",string.upper);de["BLESSING_"..key]=en["BLESSING_"..key]end
+for _,key in ipairs({"might","wisdom","kings","light","salvation","sanctuary","protection","freedom","sacrifice","greaterMight","greaterWisdom","greaterKings"})do en["BLESSING_"..key]=key:gsub("^%l",string.upper);de["BLESSING_"..key]=en["BLESSING_"..key]end
 de.AURA_fireResistance="Aura des Feuerwiderstands";de.AURA_frostResistance="Aura des Frostwiderstands";de.AURA_shadowResistance="Aura des Schattenwiderstands"
 de.BLESSING_greaterMight="Großer Segen der Macht";de.BLESSING_greaterWisdom="Großer Segen der Weisheit";de.BLESSING_greaterKings="Großer Segen der Könige"
 de.AURA_devotion="Aura der Hingabe";de.AURA_retribution="Aura der Vergeltung";de.AURA_concentration="Aura der Konzentration"

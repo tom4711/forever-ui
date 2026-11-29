@@ -10,7 +10,7 @@ local en = {
     MOVE_GROUP="Move this group", MOVE_GROUP_HINT="Unlock positions, then hold Alt and drag.",
     LOCK="Lock positions", SCALE="Scale", AMMO_WARNING="Warn below this ammunition count",
     PREVIEW_SHOW="Show preview", PREVIEW_HIDE="Close preview", RESET="Reset positions",
-    MOVE_HINT="Hold Alt and drag to move unlocked panels.", MOVE_HINT_MAC="Hold Option (⌥) and drag to move unlocked panels.",
+    MOVE_HINT="Hold Alt and drag to move unlocked panels.", MOVE_HINT_MAC="Hold the Option key and drag to move unlocked panels.",
     COMBAT="Wait until combat ends before changing the preview or its layout.",
     READY="Loaded. Use /fui for settings or /fui preview for the design preview.",
     INVALID_AMMO="Enter an ammunition threshold from 0 to 100000; 0 disables the warning.",
@@ -27,7 +27,7 @@ local de = {
     MOVE_GROUP="Gruppe verschieben", MOVE_GROUP_HINT="Positionen entsperren, dann mit Alt/Option ziehen.",
     SCALE="Skalierung", AMMO_WARNING="Warnung unter dieser Munitionsmenge", PREVIEW_SHOW="Vorschau anzeigen",
     PREVIEW_HIDE="Vorschau schließen", RESET="Positionen zurücksetzen",
-    MOVE_HINT="Zum Verschieben entsperren und mit Alt ziehen.", MOVE_HINT_MAC="Zum Verschieben entsperren und mit Option (⌥) ziehen.",
+    MOVE_HINT="Zum Verschieben entsperren und mit Alt ziehen.", MOVE_HINT_MAC="Zum Verschieben entsperren und mit der Option-Taste ziehen.",
     COMBAT="Warte bis nach dem Kampf, um Vorschau oder Anordnung zu ändern.",
     READY="Geladen. /fui öffnet die Einstellungen; /fui preview zeigt die Designvorschau.",
     INVALID_AMMO="Gib eine Munitionsgrenze von 0 bis 100000 ein; 0 schaltet die Warnung aus.",
@@ -105,6 +105,9 @@ en.DURABILITY_LOW="Low durability: %s is at %s %%. Visit a repair merchant.";de.
 en.DURABILITY_WARN="Warn when durability is low";de.DURABILITY_WARN="Bei niedriger Haltbarkeit warnen"
 en.DURABILITY_THRESHOLD="Durability warning below this percent";de.DURABILITY_THRESHOLD="Haltbarkeitswarnung unter diesem Prozentwert"
 en.INVALID_DURABILITY="Enter a durability threshold from 5 to 90 percent.";de.INVALID_DURABILITY="Gib eine Haltbarkeitsgrenze von 5 bis 90 Prozent ein."
+en.SCROLL_MORE="More settings below";de.SCROLL_MORE="Weitere Einstellungen unten"
+en.AUTO_SAVED="Changes are saved automatically";de.AUTO_SAVED="Änderungen werden automatisch gespeichert"
+en.OPTIONS_SUBTITLE="Settings  /fui";de.OPTIONS_SUBTITLE="Einstellungen  /fui"
 ns.L=setmetatable(GetLocale() == "deDE" and de or {}, {__index=en})
 en.QUEST_DISPLAY="Quest XP display";de.QUEST_DISPLAY="Quest-XP anzeigen als"
 en.RESTED_DISPLAY="Rested XP display";de.RESTED_DISPLAY="Erholungsbonus anzeigen als"

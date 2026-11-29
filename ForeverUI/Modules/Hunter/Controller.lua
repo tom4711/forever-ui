@@ -41,6 +41,21 @@ end
 local function refreshActiveAspect()
     if ns.HunterActions then ns.HunterActions.SetActiveAspect(readActiveAspect())end
 end
+local function petProgress()
+    if boolean(UnitExists,"pet")~=true then return nil end
+    local xp,nextXP,rate
+    if type(GetPetExperience)=="function" then
+        local ok,current,needed=pcall(GetPetExperience)
+        if ok then xp,nextXP=R.Number(current),R.Number(needed)end
+    end
+    if type(GetPetHappiness)=="function" then
+        -- Returns happiness, damage percent and the loyalty rate.
+        local ok,_,_,loyaltyRate=pcall(GetPetHappiness)
+        if ok then rate=R.Number(loyaltyRate)end
+    end
+    local loyalty=R.Call(GetPetLoyalty)
+    return M.PetProgress(number(UnitLevel,"pet"),xp,nextXP,type(loyalty)=="string" and loyalty or nil,rate)
+end
 local function update()
     if not view or not view.frame:IsShown() then return end
     local low,warn=M.AmmoTransition(previousLow,ammoCount,ns.db.hunter.ammoWarning)
@@ -52,7 +67,7 @@ local function update()
     end
     view.Render({zone=range(),ammoCount=ammoCount,ammoIcon=ammoIcon,ammoLow=low,
         petState=M.ResolvePet(boolean(UnitExists,"pet"),boolean(UnitIsDeadOrGhost,"pet"),
-            number(C_PetInfo and C_PetInfo.GetPetHappiness))})
+            number(C_PetInfo and C_PetInfo.GetPetHappiness)),pet=petProgress()})
 end
 function ns.Hunter.Refresh()
     if not view then return end

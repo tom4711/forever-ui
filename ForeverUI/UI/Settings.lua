@@ -592,9 +592,9 @@ local function build()
     divider(general, -1170)
     heading(general, L.COMFORT, -1186)
     check(general, L.AUTO_REPAIR, -1212, function() return ns.db.comfort.autoRepair end,
-        function(value) ns.db.comfort.autoRepair = value end)
+        function(value) ns.db.comfort.autoRepair = value; if value then ns.Options.WarnExternalMerchant("repair") end end)
     check(general, L.SELL_JUNK, -1244, function() return ns.db.comfort.sellJunk end,
-        function(value) ns.db.comfort.sellJunk = value end)
+        function(value) ns.db.comfort.sellJunk = value; if value then ns.Options.WarnExternalMerchant("sale") end end)
     check(general, L.SHOW_TOOLTIP_ITEM_LEVEL, -1276, function() return ns.db.comfort.tooltipItemLevel end,
         function(value) ns.db.comfort.tooltipItemLevel = value end)
     general:SetHeight(1318)
@@ -669,6 +669,10 @@ local function build()
     local note=UI.Text(frame,11,T.muted);note:SetPoint("BOTTOMLEFT",24,22);note:SetWidth(380);note:SetText(L.ALPHA_NOTE)
     selectTab("general")
     frame:Hide()
+end
+function ns.Options.WarnExternalMerchant(kind)
+    local owner = ns.Merchant and ns.Merchant.ExternalOwner and ns.Merchant.ExternalOwner(kind)
+    if owner then ns.Print(ns.L.MERCHANT_EXTERNAL:format(owner, owner)) end
 end
 function ns.Options.Refresh()
     if refreshers then for _,refresh in ipairs(refreshers)do refresh()end end

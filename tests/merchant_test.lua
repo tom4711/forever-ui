@@ -146,3 +146,32 @@ test("the merchant tags actual sale stacks and repair quotes for the gold ledger
         assert(table.concat(categories, ",") == "sale:75,sale:75,repair:50")
     end, ledger)
 end)
+
+test("junk sales are spaced out instead of sent in one frame", function()
+    local delays = {}
+    withMerchant({sellJunk = true, autoRepair = false}, function(merchant, sales)
+        local after = C_Timer.After
+        C_Timer.After = function(delay, callback) delays[#delays + 1] = delay; after(delay, callback) end
+        merchant.emit("MERCHANT_SHOW")
+        merchant.runScheduled()
+        assert(#sales == 2)
+        -- One opening delay, then one gap after each sale.
+        assert(delays[1] == 0 and delays[2] == 0.15 and delays[3] == 0.15, "sales should wait between stacks")
+    end)
+end)
+
+test("Mastercraft keeps its own junk seller and repair when they are on", function()
+    withMerchant({sellJunk = true, autoRepair = true}, function(merchant, sales, repairs)
+        C_AddOns = {IsAddOnLoaded = function(name) return name == "Mastercraft" end}
+        MastercraftDB = {settings = {autoJunk = true, autoRepair = true}}
+        merchant.emit("MERCHANT_SHOW")
+        merchant.runScheduled()
+        assert(#sales == 0 and #repairs == 0, "Forever UI must not race Mastercraft")
+        merchant.emit("MERCHANT_CLOSED")
+        MastercraftDB.settings.autoJunk, MastercraftDB.settings.autoRepair = false, false
+        merchant.emit("MERCHANT_SHOW")
+        merchant.runScheduled()
+        assert(#sales == 2 and #repairs == 1)
+        C_AddOns, MastercraftDB = nil, nil
+    end)
+end)

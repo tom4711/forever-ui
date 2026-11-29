@@ -74,9 +74,7 @@ function ns.XPView.Create(name,preview)
         local value=ns.XPModel.DisplayAmount(amount,maximum,mode)
         if value==nil then return "–" end
         if mode=="percent" then
-            local text=string.format("%.1f",value)
-            if GetLocale()=="deDE" then text=text:gsub("%.",",") end
-            return text.." %"
+            return ns.Format.Decimal(value,1).." %"
         end
         return "+"..ns.Format.Number(value).." XP"
     end
@@ -114,9 +112,7 @@ function ns.XPView.Create(name,preview)
         end
         title:SetText(data.atCap and L.MAX_LEVEL or L.LEVEL_PREFIX.." "..ns.Format.Number(data.level))
         local p=data.percent
-        local pText=p and string.format("%.1f",p)or "–"
-        if GetLocale()=="deDE"then pText=pText:gsub("%.",",")end
-        percent:SetText(pText.." %")
+        percent:SetText(ns.Format.Decimal(p,1).." %")
         local segments=ns.XPModel.Segments(data)
         segment(fill,segments.current);segment(quest,segments.quest);segment(rested,segments.rested)
         shine:SetShown(segments.current.size>0)

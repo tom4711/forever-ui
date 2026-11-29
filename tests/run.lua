@@ -50,6 +50,7 @@ for _, path in ipairs({
     "tests/unit_frame_appearance_test.lua",
     "tests/combat_queue_test.lua",
     "tests/modules_test.lua",
+    "tests/format_test.lua",
     "tests/food_test.lua",
     "tests/xp_test.lua",
     "tests/quest_xp_test.lua",

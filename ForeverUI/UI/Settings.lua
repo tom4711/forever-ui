@@ -269,6 +269,34 @@ local function judgementSealOption(parent, y)
     end)
 end
 
+local function reagentOptions(parent, y)
+    local label = UI.Text(parent, 12, T.text)
+    label:SetPoint("TOPLEFT", 24, y)
+    label:SetText(ns.L.REAGENTS_THRESHOLD)
+    label:SetWidth(300)
+    local input = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
+    input:SetSize(50, 24)
+    input:SetPoint("TOPRIGHT", -10, y + 8)
+    input:SetAutoFocus(false)
+    input:SetNumeric(true)
+    input:SetMaxLetters(2)
+    refreshers[#refreshers + 1] = function()
+        if not input:HasFocus() then input:SetText(ns.db.reagents.threshold) end
+    end
+    input:SetScript("OnEnterPressed", function(self)
+        local value = tonumber(self:GetText())
+        if not value or value < 0 or value > 50 then ns.Print(ns.L.INVALID_REAGENTS); return end
+        ns.db.reagents.threshold = math.floor(value)
+        self:ClearFocus()
+        ns.Refresh()
+        ns.Options.Refresh()
+    end)
+    input:SetScript("OnEscapePressed", function(self)
+        self:ClearFocus()
+        ns.Options.Refresh()
+    end)
+end
+
 local function ammoOptions(parent, y)
     local label = UI.Text(parent, 12, T.text)
     label:SetPoint("TOPLEFT", 24, y)
@@ -599,7 +627,10 @@ local function build()
         function(value) ns.db.comfort.sellJunk = value; if value then ns.Options.WarnExternalMerchant("sale") end end)
     check(general, L.SHOW_TOOLTIP_ITEM_LEVEL, -1276, function() return ns.db.comfort.tooltipItemLevel end,
         function(value) ns.db.comfort.tooltipItemLevel = value end)
-    general:SetHeight(1318)
+    check(general, L.REAGENTS_WARN, -1308, function() return ns.db.reagents.enabled end,
+        function(value) ns.db.reagents.enabled = value end)
+    reagentOptions(general, -1348)
+    general:SetHeight(1390)
 
     check(appearance, L.CLASS_ACCENT, -6, function() return ns.db.classAccent end,
         function(value)

@@ -30,6 +30,7 @@ local fields = {
     actionBars = {enabled = true, opacity = true, hideEmpty = true},
     inventory = {enabled = true, opacity = true},
     comfort = {autoRepair = true, sellJunk = true, tooltipItemLevel = true},
+    reagents = {enabled = true, threshold = true},
     minimapButton = {angle = true, collect = true},
     hunter = classLayout("aspectGroup", "petGroup"),
     paladin = classLayout("auraGroup", "blessingGroup", "weaponGroup", "macroGroup", "friendlyGroup"),
@@ -48,7 +49,6 @@ fields.shaman.showTotemStatus = true
 -- "enabled" switches are per character as well (see Profiles.IsExcluded).
 local excluded = {
     schemaVersion = true, bindings = true, goldStats = true, levelStats = true, xpSession = true,
-    reagents = {counts = true},
     xp = {flight = true},
     hunter = {food = true, ammoWarning = true, compactLayout = true},
     paladin = {weaponSets = true, judgementSeal = true},

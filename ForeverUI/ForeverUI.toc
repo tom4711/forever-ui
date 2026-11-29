@@ -44,6 +44,7 @@ Modules/Priest/Controller.lua
 Modules/Companion.lua
 Modules/Totems.lua
 Modules/ClassSupport.lua
+Modules/Reagents.lua
 Modules/Target/Model.lua
 Modules/Target/View.lua
 Modules/Target/Controller.lua

@@ -147,6 +147,10 @@ function ns.Settings.Load(saved)
         sellJunk = boolean(comfort.sellJunk, false),
         tooltipItemLevel = boolean(comfort.tooltipItemLevel, false),
     }
+    local reagents = tableOrEmpty(saved.reagents)
+    local reagentThreshold = reagents.threshold
+    if not finite(reagentThreshold) or reagentThreshold < 0 or reagentThreshold > 50 then reagentThreshold = 5 end
+    result.reagents = {enabled = boolean(reagents.enabled, true), threshold = math.floor(reagentThreshold)}
     result.bindings = ns.Bindings and ns.Bindings.Load(saved.bindings) or {}
     local minimapButton=tableOrEmpty(saved.minimapButton)
     local angle=minimapButton.angle

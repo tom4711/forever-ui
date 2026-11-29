@@ -45,6 +45,7 @@ Modules/Companion.lua
 Modules/Totems.lua
 Modules/ClassSupport.lua
 Modules/Reagents.lua
+Modules/Durability.lua
 Modules/Target/Model.lua
 Modules/Target/View.lua
 Modules/Target/Controller.lua

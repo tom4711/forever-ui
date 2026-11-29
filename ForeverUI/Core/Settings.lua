@@ -147,6 +147,10 @@ function ns.Settings.Load(saved)
         sellJunk = boolean(comfort.sellJunk, false),
         tooltipItemLevel = boolean(comfort.tooltipItemLevel, false),
     }
+    local durability = tableOrEmpty(saved.durability)
+    local durabilityThreshold = durability.threshold
+    if not finite(durabilityThreshold) or durabilityThreshold < 5 or durabilityThreshold > 90 then durabilityThreshold = 20 end
+    result.durability = {warn = boolean(durability.warn, true), threshold = math.floor(durabilityThreshold)}
     local reagents = tableOrEmpty(saved.reagents)
     local reagentThreshold = reagents.threshold
     if not finite(reagentThreshold) or reagentThreshold < 0 or reagentThreshold > 50 then reagentThreshold = 5 end

@@ -269,10 +269,10 @@ local function judgementSealOption(parent, y)
     end)
 end
 
-local function reagentOptions(parent, y)
+local function numberOption(parent, y, text, minimum, maximum, invalid, read, write)
     local label = UI.Text(parent, 12, T.text)
     label:SetPoint("TOPLEFT", 24, y)
-    label:SetText(ns.L.REAGENTS_THRESHOLD)
+    label:SetText(text)
     label:SetWidth(300)
     local input = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
     input:SetSize(50, 24)
@@ -281,12 +281,12 @@ local function reagentOptions(parent, y)
     input:SetNumeric(true)
     input:SetMaxLetters(2)
     refreshers[#refreshers + 1] = function()
-        if not input:HasFocus() then input:SetText(ns.db.reagents.threshold) end
+        if not input:HasFocus() then input:SetText(read()) end
     end
     input:SetScript("OnEnterPressed", function(self)
         local value = tonumber(self:GetText())
-        if not value or value < 0 or value > 50 then ns.Print(ns.L.INVALID_REAGENTS); return end
-        ns.db.reagents.threshold = math.floor(value)
+        if not value or value < minimum or value > maximum then ns.Print(invalid); return end
+        write(math.floor(value))
         self:ClearFocus()
         ns.Refresh()
         ns.Options.Refresh()
@@ -629,8 +629,13 @@ local function build()
         function(value) ns.db.comfort.tooltipItemLevel = value end)
     check(general, L.REAGENTS_WARN, -1308, function() return ns.db.reagents.enabled end,
         function(value) ns.db.reagents.enabled = value end)
-    reagentOptions(general, -1348)
-    general:SetHeight(1390)
+    numberOption(general, -1348, L.REAGENTS_THRESHOLD, 0, 50, L.INVALID_REAGENTS,
+        function() return ns.db.reagents.threshold end, function(value) ns.db.reagents.threshold = value end)
+    check(general, L.DURABILITY_WARN, -1384, function() return ns.db.durability.warn end,
+        function(value) ns.db.durability.warn = value end)
+    numberOption(general, -1424, L.DURABILITY_THRESHOLD, 5, 90, L.INVALID_DURABILITY,
+        function() return ns.db.durability.threshold end, function(value) ns.db.durability.threshold = value end)
+    general:SetHeight(1466)
 
     check(appearance, L.CLASS_ACCENT, -6, function() return ns.db.classAccent end,
         function(value)

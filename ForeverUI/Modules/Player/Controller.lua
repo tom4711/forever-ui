@@ -179,6 +179,10 @@ function ns.Player.Refresh()
     if not view.frame.dragging then ns.UI.Place(view.frame,"player") end
 end
 
+function ns.Player.SetDurability(summary)
+    if view and view.RenderDurability then view.RenderDurability(summary, ns.db.durability.threshold) end
+end
+
 local function refreshMoney()
     view.RenderMoney(R.Number(R.Call(GetMoney)))
 end

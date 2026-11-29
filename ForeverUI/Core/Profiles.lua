@@ -31,6 +31,7 @@ local fields = {
     inventory = {enabled = true, opacity = true},
     comfort = {autoRepair = true, sellJunk = true, tooltipItemLevel = true},
     reagents = {enabled = true, threshold = true},
+    durability = {warn = true, threshold = true},
     minimapButton = {angle = true, collect = true},
     hunter = classLayout("aspectGroup", "petGroup"),
     paladin = classLayout("auraGroup", "blessingGroup", "weaponGroup", "macroGroup", "friendlyGroup"),

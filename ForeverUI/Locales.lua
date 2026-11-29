@@ -87,6 +87,10 @@ en.REAGENT_GIFT="Gift of the Wild reagent";de.REAGENT_GIFT="Reagenz für Gabe de
 en.REAGENT_ANKH="Ankh";de.REAGENT_ANKH="Ankh"
 en.REAGENT_FLASH_POWDER="Flash Powder";de.REAGENT_FLASH_POWDER="Blitzstrahlpulver"
 en.REAGENT_BLINDING_POWDER="Blinding Powder";de.REAGENT_BLINDING_POWDER="Blendungspulver"
+en.QUEST_XP_ALL="All quests in the log";de.QUEST_XP_ALL="Alle Quests im Log"
+en.RESTED_FULL="Rested bonus is full";de.RESTED_FULL="Erholungsbonus ist voll"
+en.RESTED_FULL_IN="Rested bonus full in %s while resting";de.RESTED_FULL_IN="Erholungsbonus voll in %s beim Ausruhen"
+en.KILLS_TO_LEVEL="About %s kills to level (typical kill %s XP)";de.KILLS_TO_LEVEL="Etwa %s Gegner bis zum Aufstieg (üblich %s XP pro Gegner)"
 ns.L=setmetatable(GetLocale() == "deDE" and de or {}, {__index=en})
 en.QUEST_DISPLAY="Quest XP display";de.QUEST_DISPLAY="Quest-XP anzeigen als"
 en.RESTED_DISPLAY="Rested XP display";de.RESTED_DISPLAY="Erholungsbonus anzeigen als"

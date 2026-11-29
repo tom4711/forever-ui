@@ -36,3 +36,18 @@ test("a log changing during collection is not reported as a smaller known total"
         Complete=function()return true end,Reward=function()return 100 end}
     assert(quests().Collect(provider,{})==nil)
 end)
+
+test("all quests in the log add up once every reward is known",function()
+    local entries={{isHeader=true},{questID=101},{questID=102},{questID=103}}
+    local rewards={[101]=100,[102]=250,[103]=400}
+    local done={[101]=true}
+    local provider={Count=function()return 4,3 end,Info=function(i)return entries[i]end,
+        Complete=function(id)return done[id]==true end,Reward=function(id)return rewards[id]end}
+    local finished,all=quests().Collect(provider,{})
+    assert(finished==100 and all==750)
+    finished,all=quests().Collect(provider,{[103]=true})
+    assert(finished==100 and all==350,"turned-in quests leave both totals")
+    rewards[102]=nil
+    finished,all=quests().Collect(provider,{})
+    assert(finished==100 and all==nil,"an unloaded open quest keeps the full total unknown")
+end)

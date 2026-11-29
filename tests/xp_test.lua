@@ -207,3 +207,22 @@ test("route learning rejects partial flights and smooths completed flight sample
     for i=1,500 do data.routes[string.format("Zone%03d -> ZoneEnd",i)]=100 end
     assert(m.RecordFlight(data,"Newplace -> Faraway",100,1)==false)
 end)
+
+test("rested forecast counts time to the 150 percent cap only while resting",function()
+    local M=ns.XPModel
+    local forecast=M.RestedForecast(0,1000,true)
+    -- 1500 XP at 50 XP per 8 hours = 30 periods = 240 hours.
+    assert(forecast and not forecast.full and math.abs(forecast.seconds-240*3600)<1)
+    assert(M.RestedForecast(500,1000,false)==nil,"no forecast outside rested areas")
+    assert(M.RestedForecast(1500,1000,false).full,"a full bonus is shown anywhere")
+    assert(M.RestedForecast(nil,1000,true)==nil and M.RestedForecast(0,0,true)==nil)
+end)
+
+test("kills to level use the median recent gain and need enough samples",function()
+    local M=ns.XPModel
+    local recent={samples={{xp=100},{xp=110},{xp=90},{xp=105},{xp=2500}}}
+    local kills,typical=M.KillsToLevel(recent,1000)
+    assert(typical==105 and kills==10,"a quest turn-in does not skew the typical kill")
+    assert(M.KillsToLevel({samples={{xp=100},{xp=100}}},1000)==nil,"too few gains for an estimate")
+    assert(M.KillsToLevel(recent,0)==nil and M.KillsToLevel(nil,1000)==nil)
+end)

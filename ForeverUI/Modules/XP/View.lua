@@ -38,6 +38,15 @@ function ns.XPView.Create(name,preview)
         GameTooltip:AddLine(L.REMAINING..": "..ns.Format.Number(summary.remaining),0.79,0.85,0.84,true)
         GameTooltip:AddLine(L.QUEST_XP..": "..ns.Format.Number(summary.questXP),1,0.82,0.42,true)
         GameTooltip:AddLine(L.RESTED..": "..ns.Format.Number(summary.rested),0.57,0.75,0.96,true)
+        if summary.questPotential and summary.questPotential~=summary.questXP then
+            GameTooltip:AddLine(L.QUEST_XP_ALL..": "..ns.Format.Number(summary.questPotential),1,0.82,0.42,true)
+        end
+        local forecast=summary.restedForecast
+        if forecast and forecast.full then GameTooltip:AddLine(L.RESTED_FULL,0.57,0.75,0.96,true)
+        elseif forecast then GameTooltip:AddLine(L.RESTED_FULL_IN:format(ns.Format.Duration(forecast.seconds)),0.57,0.75,0.96,true)end
+        if summary.killsToLevel then
+            GameTooltip:AddLine(L.KILLS_TO_LEVEL:format(ns.Format.Number(summary.killsToLevel),ns.Format.Number(summary.killXP)),0.79,0.85,0.84,true)
+        end
         GameTooltip:AddLine(L.QUEST_PREVIEW_HINT,0.79,0.85,0.84,true)
         if summary.measurementReset then GameTooltip:AddLine(L.RESET_MEASUREMENT,1,0.82,0.42,true)end
         if statsAvailable and self == icon then

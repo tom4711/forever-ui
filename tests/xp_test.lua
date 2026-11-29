@@ -85,6 +85,54 @@ test("regaining access to XP does not infer gains during the inaccessible interv
 end)
 
 
+test("recent XP uses observed gains across a partial window and expires each gain after 30 minutes",function()
+    local m=model();local s=m.New(sample(10,10,100,0),0)
+    m.Observe(s,sample(10,20,100,60))
+    m.Observe(s,sample(10,30,100,60))
+    m.Observe(s,sample(10,30,100,61))
+    m.Observe(s,sample(10,50,100,120))
+    local partial=m.Summarize(s,120)
+    assert(partial.recentWindow==120 and partial.recentPerHour==1200 and partial.earned==40)
+    local beforeExpiry=m.Summarize(s,1859)
+    assert(beforeExpiry.recentWindow==1800 and beforeExpiry.recentPerHour==80)
+    local afterExpiry=m.Summarize(s,1860)
+    assert(afterExpiry.recentWindow==1800 and afterExpiry.recentPerHour==40 and afterExpiry.earned==40)
+    assert(m.Summarize(s,1920).recentPerHour==0)
+end)
+
+test("recent XP waits for a minute of reliable tracked history",function()
+    local m=model();local s=m.New(sample(10,90,100,0),0)
+    m.Observe(s,sample(11,10,150,30))
+    local early=m.Summarize(s,59)
+    assert(early.recentWindow==59 and early.recentPerHour==nil and early.earned==20)
+    assert(m.Summarize(s,60).recentPerHour==1200)
+    m.Observe(s,sample(11,nil,150,100))
+    local unavailable=m.Summarize(s,140)
+    assert(unavailable.recentWindow==nil and unavailable.recentPerHour==nil)
+    m.Observe(s,sample(11,30,150,180))
+    local reset=m.Summarize(s,180)
+    assert(reset.recentWindow==0 and reset.recentPerHour==nil and reset.measurementReset)
+    assert(m.Summarize(s,240).recentPerHour==0)
+end)
+
+test("recent XP retains at most one bucket per second within the rolling window",function()
+    local m=model();local s=m.New(sample(10,0,100000,0),0)
+    for at=1,3600 do m.Observe(s,sample(10,at,100000,at)) end
+    local restored=m.Restore(s,sample(10,3600,100000,3600),true)
+    assert(m.Summarize(restored,3600).recentPerHour==3600)
+    assert(#restored.recent.samples==1800,"expired samples remained in saved history")
+end)
+
+test("missing or invalid rolling history starts at reload without repurposing session gains",function()
+    local m=model()
+    for _,recent in ipairs({false,{startedAt=200,samples={{at=250,xp=23}}}}) do
+        local saved={version=1,startedAt=0,earned=30,reliable=true,last=sample(10,40,100,150),recent=recent or nil}
+        local restored=m.Restore(saved,sample(10,45,100,180),true)
+        local summary=m.Summarize(restored,240)
+        assert(summary.earned==35 and summary.recentWindow==60 and summary.recentPerHour==0)
+    end
+end)
+
 test("XP preview segments occupy separate consecutive ranges",function()
     local m=model();assert(m.Segments,"XP segments are not implemented")
     local r=m.Segments({current=12000,maximum=20000,questXP=2000,rested=4000,reliable=true})
@@ -118,4 +166,63 @@ test("max level and unreadable snapshots cannot divide by a missing XP maximum",
     assert(r.current.size==1 and r.quest.size==0 and r.rested.size==0)
     r=m.Segments({reliable=false})
     assert(r.current.size==0 and r.quest.size==0 and r.rested.size==0)
+end)
+
+
+test("XP labels retain absolute values or show independent percent amounts",function()
+    assert(ns.XPModel.DisplayAmount(6200,25200,"xp")==6200)
+    assert(ns.XPModel.DisplayAmount(6200,25200,"percent")==6200/25200*100)
+    assert(ns.XPModel.DisplayAmount(30000,25200,"percent")>100)
+end)
+
+test("flight estimates validate route keys, duration, geometry and progress",function()
+    local m=model();assert(m.FlightRouteKey and m.FlightEstimate and m.FlightProgress,"flight estimates are not implemented")
+    assert(m.FlightRouteKey("Stormwind","Ironforge")=="Stormwind -> Ironforge")
+    assert(m.FlightRouteKey("","Ironforge")==nil and m.FlightRouteKey(string.rep("x",151),"IF")==nil)
+    assert(m.FlightEstimate(90,2,650)==90)
+    assert(m.FlightEstimate(nil,2,100)==200)
+    assert(m.FlightEstimate(nil,0,650)==nil and m.FlightEstimate(2,0,650)==nil)
+    assert(m.FlightProgress(30,90)==1/3)
+    assert(m.FlightProgress(120,90)==1 and m.FlightProgress(1,nil)==nil)
+end)
+
+test("ForeverXPBar route data imports once without replacing local calibration",function()
+    local m=model();assert(m.ImportFlightData,"flight data migration is not implemented")
+    local localData={routes={ ["Stormwind -> Ironforge"]=80 },secondsPerUnit=700}
+    local changed=m.ImportFlightData(localData,{flightRouteDurations={ ["Stormwind -> Ironforge"]=100,["Ironforge -> Menethil"]=120,broken=9999 },flightScale=900})
+    assert(changed==true and localData.routes["Stormwind -> Ironforge"]==80)
+    assert(localData.routes["Ironforge -> Menethil"]==120 and localData.secondsPerUnit==700 and localData.importedForeverXPBar==true)
+    assert(m.ImportFlightData(localData,{flightRouteDurations={ ["Darnassus -> Auberdine"]=90 },flightScale=800})==false)
+    assert(localData.routes["Darnassus -> Auberdine"]==nil)
+end)
+
+test("route learning rejects partial flights and smooths completed flight samples",function()
+    local m=model();assert(m.RecordFlight,"flight learning is not implemented")
+    local data={routes={},secondsPerUnit=650}
+    assert(m.RecordFlight(data,"Stormwind -> Ironforge",3,1)==false)
+    assert(m.RecordFlight(data,"Stormwind -> Ironforge",100,2)==true)
+    assert(data.routes["Stormwind -> Ironforge"]==100 and math.abs(data.secondsPerUnit-470)<0.000001)
+    assert(m.RecordFlight(data,"Stormwind -> Ironforge",200,4)==true)
+    assert(math.abs(data.routes["Stormwind -> Ironforge"]-130)<0.000001 and math.abs(data.secondsPerUnit-344)<0.000001)
+    for i=1,500 do data.routes[string.format("Zone%03d -> ZoneEnd",i)]=100 end
+    assert(m.RecordFlight(data,"Newplace -> Faraway",100,1)==false)
+end)
+
+test("rested forecast counts time to the 150 percent cap only while resting",function()
+    local M=ns.XPModel
+    local forecast=M.RestedForecast(0,1000,true)
+    -- 1500 XP at 50 XP per 8 hours = 30 periods = 240 hours.
+    assert(forecast and not forecast.full and math.abs(forecast.seconds-240*3600)<1)
+    assert(M.RestedForecast(500,1000,false)==nil,"no forecast outside rested areas")
+    assert(M.RestedForecast(1500,1000,false).full,"a full bonus is shown anywhere")
+    assert(M.RestedForecast(nil,1000,true)==nil and M.RestedForecast(0,0,true)==nil)
+end)
+
+test("kills to level use the median recent gain and need enough samples",function()
+    local M=ns.XPModel
+    local recent={samples={{xp=100},{xp=110},{xp=90},{xp=105},{xp=2500}}}
+    local kills,typical=M.KillsToLevel(recent,1000)
+    assert(typical==105 and kills==10,"a quest turn-in does not skew the typical kill")
+    assert(M.KillsToLevel({samples={{xp=100},{xp=100}}},1000)==nil,"too few gains for an estimate")
+    assert(M.KillsToLevel(recent,0)==nil and M.KillsToLevel(nil,1000)==nil)
 end)

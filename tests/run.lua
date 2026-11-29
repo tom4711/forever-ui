@@ -10,10 +10,54 @@ function test(name, body)
     end
 end
 function loadAddon(path, namespace)
-    local chunk = loadfile("ForeverUI/" .. path)
-    if chunk then chunk("ForeverUI", namespace) end
+    local chunk = assert(loadfile("ForeverUI/" .. path))
+    chunk("ForeverUI", namespace)
 end
-for _, path in ipairs({"tests/settings_test.lua", "tests/read_test.lua", "tests/hunter_test.lua", "tests/combat_queue_test.lua", "tests/food_test.lua", "tests/xp_test.lua", "tests/quest_xp_test.lua"}) do
+function withGlobals(overrides, body)
+    local saved = {}
+    for name, value in pairs(overrides) do
+        saved[name] = _G[name]
+        _G[name] = value
+    end
+    local ok, message = pcall(body)
+    for name in pairs(overrides) do _G[name] = saved[name] end
+    if not ok then error(message, 0) end
+end
+for _, path in ipairs({
+    "tests/settings_test.lua",
+    "tests/layout_test.lua",
+    "tests/profiles_test.lua",
+    "tests/read_test.lua",
+    "tests/hunter_test.lua",
+    "tests/hunter_actions_test.lua",
+    "tests/paladin_test.lua",
+    "tests/paladin_controller_test.lua",
+    "tests/warlock_test.lua",
+    "tests/warlock_controller_test.lua",
+    "tests/class_views_test.lua",
+    "tests/target_test.lua",
+    "tests/party_test.lua",
+    "tests/player_castbar_test.lua",
+    "tests/companion_test.lua",
+    "tests/inventory_appearance_test.lua",
+    "tests/merchant_test.lua",
+    "tests/gold_stats_test.lua",
+    "tests/level_stats_test.lua",
+    "tests/session_stats_ui_test.lua",
+    "tests/item_tooltip_test.lua",
+    "tests/minimap_menu_test.lua",
+    "tests/action_bar_appearance_test.lua",
+    "tests/unit_frame_appearance_test.lua",
+    "tests/combat_queue_test.lua",
+    "tests/modules_test.lua",
+    "tests/format_test.lua",
+    "tests/food_test.lua",
+    "tests/reagents_test.lua",
+    "tests/durability_test.lua",
+    "tests/xp_test.lua",
+    "tests/quest_xp_test.lua",
+    "tests/xp_controller_test.lua",
+}) do
     dofile(path)
 end
 print(string.format("%d tests, %d failures", total, failed))

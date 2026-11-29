@@ -100,3 +100,9 @@ Die erste Schätzung ist grob; abgeschlossene, von ForeverUI beobachtete Flüge 
 Klassenanzeigen erscheinen nur auf der passenden Klasse und lassen sich pro Charakter in den Settings ausblenden. Paladine erhalten manuelle Buttons für gelernte Auren und Segen sowie eine aktive-Aura-Markierung. Der Ausrüstungsbutton erscheint nur mit zwei aktuellen Equipment-Sets und wechselt sie per Klick anhand des Schildstatus. Hexer sehen Dämonenstatus, Seelensplitter und gelernte Beschwörungen. Die Vorschau nutzt Beispieldaten und reine Anzeige-Buttons.
 
 112 Offline-Tests decken Klassenfilter, Set-Normalisierung und Makros, Aura- und Dämonenzustände, CombatQueue, `C_Item`-Fallbacks, Live-/Vorschau-Buttonmodi und das Layout ab. Im Client bleiben Zauberklicks, der Equipment-Wechsel inklusive Kampfverhalten und die Darstellung bei vielen gelernten Zaubern zu prüfen.
+
+## Review-Umsetzung (nach 0.1.55)
+
+Neu: Fehlerisolierung pro Modul beim Laden und Aktualisieren, gedrosselter Junk-Verkauf mit Rücksicht auf Mastercraft, gefilterte Jäger-Unit-Events, Esc schließt die Einstellungen, keine doppelte Zauberleiste beim Angeln mit Forever Fishing, versionierte Einstellungsmigrationen, Profil-Vollständigkeitstest, Zahlenformat aus den Client-Trennzeichen, Reagenzienwarnung für alle Klassen, Erholungsprognose, XP aller Quests im Log, geschätzte Gegner bis zum Aufstieg sowie Begleiter-XP und Treue.
+
+Die neuen und geänderten Offline-Tests sind geschrieben, aber noch nicht ausgeführt: Auf dem Entwicklungs-Mac war kein Lua-Interpreter installiert. Vor dem Zusammenführen `lua tests/run.lua` (Lua 5.1 oder LuaJIT) laufen lassen. Im Forever-Client zu prüfen: Zauber-IDs der Reagenziengruppen, `GetPetExperience`/`GetPetLoyalty`, `IsResting` im Gasthaus, Verkaufsabstand beim Händler, Angeln mit Forever Fishing und Esc im Einstellungsfenster.

@@ -106,6 +106,30 @@ function ns.PlayerView.Create(name,preview)
         moneyHover:SetScript("OnHide", hideGoldTooltip)
         moneyHover:Hide()
     end
+    -- Durability of the most worn item, under the portrait.
+    local durability = UI.Text(panel, 10, T.muted)
+    durability:SetPoint("TOP", portrait, "BOTTOM", 0, -4)
+    durability:SetWidth(70)
+    durability:SetJustifyH("CENTER")
+    local durabilitySummary, durabilityThreshold
+    local durabilityHover = CreateFrame("Frame", nil, panel)
+    durabilityHover:SetAllPoints(durability)
+    durabilityHover:EnableMouse(true)
+    durabilityHover:SetScript("OnEnter", function(self)
+        local summary = durabilitySummary
+        if not summary then return end
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText(L.DURABILITY, 1, 0.82, 0.42)
+        local lowestName = readOnly and L.DURABILITY_ITEM or (ns.Durability and ns.Durability.LowestItemName())
+        GameTooltip:AddLine(L.DURABILITY_LOWEST:format(lowestName or L.DURABILITY_ITEM, ns.Format.Number(math.floor(summary.lowest))), 0.79, 0.85, 0.84, true)
+        GameTooltip:AddLine(L.DURABILITY_AVERAGE:format(ns.Format.Number(math.floor(summary.average))), 0.79, 0.85, 0.84, true)
+        if summary.broken > 0 then GameTooltip:AddLine(L.DURABILITY_BROKEN:format(summary.broken), 1, 0.35, 0.27, true) end
+        GameTooltip:Show()
+    end)
+    durabilityHover:SetScript("OnLeave", function(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
+    durabilityHover:Hide()
+    local durabilityColors = {good = T.good, worn = T.goldLight, low = {1, 0.35, 0.27, 1}, broken = {1, 0.2, 0.15, 1}}
+
     local resting = UI.Text(panel, 10, T.restedText)
     resting:SetPoint("TOPLEFT", 90, -81)
     resting:SetText(L.REST_AREA)
@@ -378,6 +402,18 @@ function ns.PlayerView.Create(name,preview)
         text = type(text) == "string" and text or ""
         money:SetText(text)
         if moneyHover then moneyHover:SetShown(text ~= "") end
+    end
+    function view.RenderDurability(summary, threshold)
+        durabilitySummary, durabilityThreshold = summary, threshold
+        if not summary then
+            durability:SetText("")
+            durabilityHover:Hide()
+            return
+        end
+        local level = ns.Durability and ns.Durability.Level(summary, threshold) or "good"
+        durability:SetText(L.DURABILITY_SHORT:format(ns.Format.Number(math.floor(summary.lowest))))
+        durability:SetTextColor(unpack(durabilityColors[level] or T.muted))
+        durabilityHover:Show()
     end
     function view.SetPriorityAuras(spellIDs)
         local container = buffs.priorityContainer

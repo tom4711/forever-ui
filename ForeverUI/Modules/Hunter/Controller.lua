@@ -5,6 +5,7 @@ ns.Hunter={}
 local view,events,isHunter,previousLow
 local ammoCount,ammoIcon
 local aspects={}
+local RANGE_ITEM=8149
 local function boolean(fn,...)return R.Boolean(R.Call(fn,...))end
 local function number(fn,...)return R.Number(R.Call(fn,...))end
 local function range()
@@ -18,7 +19,7 @@ local function range()
     if valid~=true then return M.ResolveZone(valid)end
     return M.ResolveZone(valid,
         boolean(C_Spell and C_Spell.IsSpellInRange,75,"target"),
-        boolean(C_Item and C_Item.IsItemInRange,8149,"target"),
+        boolean(C_Item and C_Item.IsItemInRange,RANGE_ITEM,"target"),
         boolean(CheckInteractDistance,"target",3))
 end
 local function updateAmmo()
@@ -40,6 +41,21 @@ end
 local function refreshActiveAspect()
     if ns.HunterActions then ns.HunterActions.SetActiveAspect(readActiveAspect())end
 end
+local function petProgress()
+    if boolean(UnitExists,"pet")~=true then return nil end
+    local xp,nextXP,rate
+    if type(GetPetExperience)=="function" then
+        local ok,current,needed=pcall(GetPetExperience)
+        if ok then xp,nextXP=R.Number(current),R.Number(needed)end
+    end
+    if type(GetPetHappiness)=="function" then
+        -- Returns happiness, damage percent and the loyalty rate.
+        local ok,_,_,loyaltyRate=pcall(GetPetHappiness)
+        if ok then rate=R.Number(loyaltyRate)end
+    end
+    local loyalty=R.Call(GetPetLoyalty)
+    return M.PetProgress(number(UnitLevel,"pet"),xp,nextXP,type(loyalty)=="string" and loyalty or nil,rate)
+end
 local function update()
     if not view or not view.frame:IsShown() then return end
     local low,warn=M.AmmoTransition(previousLow,ammoCount,ns.db.hunter.ammoWarning)
@@ -51,7 +67,7 @@ local function update()
     end
     view.Render({zone=range(),ammoCount=ammoCount,ammoIcon=ammoIcon,ammoLow=low,
         petState=M.ResolvePet(boolean(UnitExists,"pet"),boolean(UnitIsDeadOrGhost,"pet"),
-            number(C_PetInfo and C_PetInfo.GetPetHappiness))})
+            number(C_PetInfo and C_PetInfo.GetPetHappiness)),pet=petProgress()})
 end
 function ns.Hunter.Refresh()
     if not view then return end
@@ -85,12 +101,17 @@ function ns.Hunter.Init()
     if not isHunter then return end
     previousLow=false
     view=ns.HunterView.Create("ForeverUI_Hunter",false)
-    if C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(8149)end
+    if C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(RANGE_ITEM)end
     events=CreateFrame("Frame")
-    for _,event in ipairs({"PLAYER_TARGET_CHANGED","BAG_UPDATE_DELAYED","PLAYER_EQUIPMENT_CHANGED","UNIT_PET","UNIT_FLAGS","UNIT_AURA","PLAYER_ENTERING_WORLD","GET_ITEM_INFO_RECEIVED"})do events:RegisterEvent(event)end
+    for _,event in ipairs({"PLAYER_TARGET_CHANGED","BAG_UPDATE_DELAYED","PLAYER_EQUIPMENT_CHANGED","PLAYER_ENTERING_WORLD","GET_ITEM_INFO_RECEIVED"})do events:RegisterEvent(event)end
+    -- Unit events fire for every group member; only the player, pet and target matter here.
+    events:RegisterUnitEvent("UNIT_PET","player")
+    events:RegisterUnitEvent("UNIT_FLAGS","pet","target")
+    events:RegisterUnitEvent("UNIT_AURA","player")
     for _,event in ipairs(A.SpellEvents)do events:RegisterEvent(event)end
     events:SetScript("OnEvent",function(_,event,unit)
-        if event=="UNIT_AURA" then if unit=="player" then refreshActiveAspect()end;return end
+        if event=="UNIT_AURA" then refreshActiveAspect();return end
+        if event=="GET_ITEM_INFO_RECEIVED" and unit~=RANGE_ITEM then return end
         if event=="BAG_UPDATE_DELAYED" or event=="PLAYER_EQUIPMENT_CHANGED" or event=="PLAYER_ENTERING_WORLD" then updateAmmo()end
         if event=="PLAYER_ENTERING_WORLD" then refreshActiveAspect()end
         if event=="SPELLS_CHANGED" or event=="LEARNED_SPELL_IN_SKILL_LINE" then ns.Hunter.Refresh() else update() end

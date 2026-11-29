@@ -184,6 +184,21 @@ function Q.Total(entries,allLoaded)
     end
     return total
 end
+-- Every quest in the log, finished or not. Unknown rewards keep the total unknown.
+function Q.Potential(entries,allLoaded)
+    if not allLoaded then return nil end
+    local total,seen=0,{}
+    for _,entry in ipairs(entries)do
+        if not seen[entry.id]then
+            seen[entry.id]=true
+            if not entry.ignored then
+                if not finite(entry.rewardXP)or entry.rewardXP<0 then return nil end
+                total=total+entry.rewardXP
+            end
+        end
+    end
+    return total
+end
 function Q.Collect(provider,ignored)
     local count,expected=provider.Count()
     if not finite(count)or not finite(expected)or count<0 or count>1000 or expected<0 then return nil end
@@ -199,11 +214,39 @@ function Q.Collect(provider,ignored)
                 seen[id]=true;found=found+1
                 local complete=provider.Complete(id)
                 entries[#entries+1]={id=id,complete=complete,ignored=ignored and ignored[id],
-                    rewardXP=complete==true and provider.Reward(id)or nil}
+                    rewardXP=provider.Reward(id)}
             end
         end
     end
-    return Q.Total(entries,allLoaded and found==expected)
+    local loaded=allLoaded and found==expected
+    return Q.Total(entries,loaded),Q.Potential(entries,loaded)
+end
+
+-- Classic rested rules: 5 % of a level per 8 hours in an inn or city, capped at
+-- 150 % of a level. Nothing accrues while online outside a rested area.
+local RESTED_PER_SECOND=0.05/(8*3600)
+local RESTED_CAP=1.5
+function M.RestedForecast(rested,maximum,resting)
+    if not finite(maximum) or maximum<=0 or not finite(rested) or rested<0 then return nil end
+    local cap=maximum*RESTED_CAP
+    if rested>=cap then return {full=true,seconds=0} end
+    if resting~=true then return nil end
+    return {full=false,seconds=(cap-rested)/(maximum*RESTED_PER_SECOND)}
+end
+
+-- Typical gain per kill from recent gains. The median ignores the occasional quest turn-in.
+local MIN_KILL_SAMPLES=5
+function M.KillsToLevel(recent,remaining)
+    if type(recent)~="table" or type(recent.samples)~="table" or not finite(remaining) or remaining<=0 then return nil end
+    local values={}
+    for _,sample in ipairs(recent.samples)do
+        if finite(sample.xp) and sample.xp>0 then values[#values+1]=sample.xp end
+    end
+    if #values<MIN_KILL_SAMPLES then return nil end
+    table.sort(values)
+    local middle=math.floor((#values+1)/2)
+    local median=#values%2==1 and values[middle] or (values[middle]+values[middle+1])/2
+    return math.ceil(remaining/median),median
 end
 
 function M.DisplayAmount(amount,maximum,mode)

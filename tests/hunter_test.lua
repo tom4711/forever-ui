@@ -57,3 +57,14 @@ test("missing dead and unhappy pets remain distinguishable",function()
     assert(m.ResolvePet(true,false,3)=="happy")
     assert(m.ResolvePet(true,false,nil)=="unknown")
 end)
+
+test("pet progress keeps readable XP and loyalty and drops the rest", function()
+    local ns = {}
+    loadAddon("Modules/Hunter/Model.lua", ns)
+    local P = ns.HunterModel.PetProgress
+    local info = P(24, 300, 1200, "Loyalty Level 3 (Faithful)", -1)
+    assert(info.level == 24 and info.fraction == 0.25 and info.loyalty:find("Faithful") and info.trend == "falling")
+    assert(P(24, 300, 0, nil, nil).fraction == nil, "a zero XP goal cannot form a bar")
+    assert(P(nil, nil, nil, "", nil) == nil, "nothing readable means no pet details")
+    assert(P(10, 50, 100, nil, 0).trend == "steady")
+end)

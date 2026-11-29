@@ -30,7 +30,7 @@ end
 ns.XP={}
 local state,view,events,pending,pendingQuests
 local sessionReady=false
-local questXP
+local questXP,questPotential
 local ignoredQuests={}
 local flight={active=false,startedAt=nil,route=nil,routeLength=nil,recordable=false}
 local pendingFlight
@@ -205,6 +205,9 @@ local function render()
     if not view or not state then return end
     local summary=ns.XP.GetSummary()
     summary.questXP=questXP
+    summary.questPotential=questPotential
+    summary.restedForecast=M.RestedForecast(summary.rested,summary.maximum,R.Boolean(R.Call(IsResting)))
+    if not summary.atCap then summary.killsToLevel,summary.killXP=M.KillsToLevel(state.recent,summary.remaining) end
     summary.flight=ns.XP.FlightSnapshot()
     view.Render(summary)
     local visible = ns.db.xp.enabled and not ns.Preview.IsEnabled() and (not summary.atCap or ns.db.xp.showAtCap)
@@ -225,7 +228,7 @@ local function scheduleQuests()
     if pendingQuests then return end
     pendingQuests=true
     local function collect()
-        pendingQuests=false;questXP=ns.QuestXP.Read(ignoredQuests);render()
+        pendingQuests=false;questXP,questPotential=ns.QuestXP.Read(ignoredQuests);render()
     end
     if C_Timer and C_Timer.After then C_Timer.After(0,collect)else collect()end
 end
@@ -251,7 +254,7 @@ function ns.XP.Init()
     if taxiState()==true then flight={active=true,startedAt=flightNow(),route=nil,routeLength=nil,recordable=false}end
     ns.XP.Refresh()
     events=CreateFrame("Frame")
-    for _,event in ipairs({"PLAYER_ENTERING_WORLD","PLAYER_XP_UPDATE","PLAYER_LEVEL_UP","UPDATE_EXHAUSTION","PLAYER_LOGOUT","QUEST_LOG_UPDATE","QUEST_TURNED_IN","QUEST_REMOVED","QUEST_ACCEPTED","QUEST_DATA_LOAD_RESULT"})do events:RegisterEvent(event)end
+    for _,event in ipairs({"PLAYER_UPDATE_RESTING","PLAYER_ENTERING_WORLD","PLAYER_XP_UPDATE","PLAYER_LEVEL_UP","UPDATE_EXHAUSTION","PLAYER_LOGOUT","QUEST_LOG_UPDATE","QUEST_TURNED_IN","QUEST_REMOVED","QUEST_ACCEPTED","QUEST_DATA_LOAD_RESULT"})do events:RegisterEvent(event)end
     events:SetScript("OnEvent",function(_,event,initial,reloaded)
         if event=="PLAYER_ENTERING_WORLD"then
             local current=snapshot()

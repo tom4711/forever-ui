@@ -30,6 +30,8 @@ local fields = {
     actionBars = {enabled = true, opacity = true, hideEmpty = true},
     inventory = {enabled = true, opacity = true},
     comfort = {autoRepair = true, sellJunk = true, tooltipItemLevel = true},
+    reagents = {enabled = true, threshold = true},
+    durability = {warn = true, threshold = true},
     minimapButton = {angle = true, collect = true},
     hunter = classLayout("aspectGroup", "petGroup"),
     paladin = classLayout("auraGroup", "blessingGroup", "weaponGroup", "macroGroup", "friendlyGroup"),
@@ -41,6 +43,30 @@ local fields = {
     rogue = classLayout("interruptGroup"),
     warrior = classLayout("stanceGroup", "interruptGroup"),
 }
+
+fields.shaman.showTotemStatus = true
+
+-- Settings that deliberately stay with one character. Class module and group
+-- "enabled" switches are per character as well (see Profiles.IsExcluded).
+local excluded = {
+    schemaVersion = true, bindings = true, goldStats = true, levelStats = true, xpSession = true,
+    xp = {flight = true},
+    hunter = {food = true, ammoWarning = true, compactLayout = true},
+    paladin = {weaponSets = true, judgementSeal = true},
+}
+local classModules = {hunter = true, paladin = true, warlock = true, priest = true, mage = true,
+    shaman = true, druid = true, rogue = true, warrior = true}
+
+Profiles.Fields, Profiles.Excluded = fields, excluded
+function Profiles.IsExcluded(path)
+    if classModules[path[1]] and path[#path] == "enabled" then return true end
+    local rule = excluded
+    for _, key in ipairs(path) do
+        rule = type(rule) == "table" and rule[key]
+        if rule == true then return true end
+    end
+    return false
+end
 
 local function copyFields(source, destination, allowed)
     for key, rule in pairs(allowed) do
@@ -112,9 +138,8 @@ function Profiles.Apply(value, current)
     local candidate = {}
     copyFields(current, candidate, fields)
     copyFields(snapshot, candidate, fields)
-    -- These coordinates already use the compact layout. Do not repeat the legacy migration.
-    candidate.hunter = candidate.hunter or {}
-    candidate.hunter.compactLayout = true
+    -- Profile coordinates are already current. Do not repeat legacy migrations.
+    candidate.schemaVersion = ns.Settings.SCHEMA_VERSION
     copyFields(ns.Settings.Load(candidate), current, fields)
     return true
 end

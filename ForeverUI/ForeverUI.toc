@@ -8,6 +8,7 @@
 
 Locales.lua
 Core/Read.lua
+Core/Modules.lua
 Modules/Stats/Gold.lua
 Modules/Stats/Level.lua
 Core/Settings.lua
@@ -43,6 +44,8 @@ Modules/Priest/Controller.lua
 Modules/Companion.lua
 Modules/Totems.lua
 Modules/ClassSupport.lua
+Modules/Reagents.lua
+Modules/Durability.lua
 Modules/Target/Model.lua
 Modules/Target/View.lua
 Modules/Target/Controller.lua

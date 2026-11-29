@@ -327,7 +327,7 @@ test("XP view adds a compact flight row only while flying and sizes its progress
             Text=function()local t=widget();labels[#labels+1]=t;return t end,
             Rect=function(_,color)local t=widget();textures[#textures+1]=t;t.color=color;return t end,
             MakeMovable=function()end},db={xp={questDisplay="xp",restedDisplay="xp"}},
-        XPModel=nil,Format={Number=function(v)return tostring(v or "?")end,Duration=function(v)return tostring(v or "?")end}}
+        XPModel=nil,Format={Number=function(v)return tostring(v or "?")end,Duration=function(v)return tostring(v or "?")end,Decimal=function(v)return tostring(v or "?")end}}
     local modelNS={};loadAddon("Modules/XP/Model.lua",modelNS);ns.XPModel=modelNS.XPModel
     UIParent={};GetLocale=function()return "deDE"end;GameTooltip={}
     loadAddon("Modules/XP/View.lua",ns)

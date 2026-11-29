@@ -21,10 +21,24 @@ function ns.HunterView.Create(name,preview)
     local moodHover=CreateFrame("Frame",nil,frame)
     moodHover:SetPoint("TOPLEFT",324,-27);moodHover:SetSize(122,28);moodHover:EnableMouse(true)
     local petState="unknown"
+    local petInfo
+    -- A slim pet XP bar under the mood, shown only when the client reports pet XP.
+    local petTrack=UI.Rect(frame,T.inset,"ARTWORK");petTrack:SetPoint("TOPLEFT",326,-53);petTrack:SetSize(120,3);petTrack:Hide()
+    local petFill=UI.Rect(frame,T.teal,"OVERLAY");petFill:SetPoint("TOPLEFT",petTrack,"TOPLEFT",0,0);petFill:SetHeight(3);petFill:Hide()
     moodHover:SetScript("OnEnter",function(self)
         GameTooltip:SetOwner(self,"ANCHOR_TOP");GameTooltip:SetText(L.PET,1,0.82,0.42)
         GameTooltip:AddLine(L["PET_"..petState],0.79,0.85,0.84,true)
-        GameTooltip:AddLine(L["PET_HINT_"..petState],0.79,0.85,0.84,true);GameTooltip:Show()
+        GameTooltip:AddLine(L["PET_HINT_"..petState],0.79,0.85,0.84,true)
+        if petInfo then
+            if petInfo.level then GameTooltip:AddLine(L.LEVEL_PREFIX.." "..ns.Format.Number(petInfo.level),0.79,0.85,0.84,true)end
+            if petInfo.xp then
+                GameTooltip:AddLine(L.PET_XP:format(ns.Format.Number(petInfo.xp),ns.Format.Number(petInfo.nextXP),
+                    ns.Format.Decimal(petInfo.fraction*100,0)),0.16,0.79,0.79,true)
+            end
+            if petInfo.loyalty then GameTooltip:AddLine(petInfo.loyalty,1,0.82,0.42,true)end
+            if petInfo.trend then GameTooltip:AddLine(L["PET_LOYALTY_"..petInfo.trend],0.79,0.85,0.84,true)end
+        end
+        GameTooltip:Show()
     end)
     moodHover:SetScript("OnLeave",function()GameTooltip:Hide()end)
     local view={frame=root}
@@ -96,6 +110,11 @@ function ns.HunterView.Create(name,preview)
         if atlas and C_Texture and C_Texture.GetAtlasInfo(atlas) then moodIcon:SetAtlas(atlas)
         else moodIcon:SetTexture(T.icons.pet)end
         moodIcon:SetDesaturated(state=="missing" or state=="dead")
+        petInfo=data.pet
+        local fraction=petInfo and petInfo.fraction
+        petTrack:SetShown(fraction~=nil)
+        petFill:SetShown(fraction~=nil and fraction>0)
+        if fraction then petFill:SetWidth(math.max(0.01,120*fraction))end
     end
     root:Hide()
     return view

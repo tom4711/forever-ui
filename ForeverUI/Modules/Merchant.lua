@@ -30,31 +30,63 @@ local function transact(kind, expected, action, ...)
     return R.Try(action, ...)
 end
 
-local function sellJunk(current)
-    local container = C_Container
-    if not container or not canSell(current) then return end
+local SALE_GAP = 0.15
 
+-- Mastercraft ships its own junk seller (on by default) and auto-repair. When it
+-- handles a task, Forever UI leaves that task alone instead of racing it.
+function Merchant.ExternalOwner(kind)
+    local isLoaded = C_AddOns and C_AddOns.IsAddOnLoaded
+    if not isLoaded or R.Call(isLoaded, "Mastercraft") ~= true then return nil end
+    local db = type(MastercraftDB) == "table" and MastercraftDB.settings
+    if type(db) ~= "table" then return nil end
+    if kind == "sale" and db.autoJunk ~= false then return "Mastercraft" end
+    if kind == "repair" and db.autoRepair == true then return "Mastercraft" end
+end
+
+local function sellable(entry)
+    return type(entry) == "table" and R.Number(entry.quality) == (Enum and Enum.ItemQuality and Enum.ItemQuality.Poor or 0)
+        and R.Boolean(entry.hasNoValue) == false and R.Boolean(entry.isLocked) == false
+end
+
+local function junkSlots(container)
+    local slots = {}
     local firstBag = Enum and Enum.BagIndex and Enum.BagIndex.Backpack or 0
     local lastBag = R.Number(NUM_BAG_FRAMES) or 4
-    local poorQuality = Enum and Enum.ItemQuality and Enum.ItemQuality.Poor or 0
     for bag = firstBag, lastBag do
         local size = R.Number(R.Call(container.GetContainerNumSlots, bag)) or 0
         for slot = 1, size do
-            local entry = R.Call(container.GetContainerItemInfo, bag, slot)
-            if type(entry) == "table" and R.Number(entry.quality) == poorQuality
-                and R.Boolean(entry.hasNoValue) == false and R.Boolean(entry.isLocked) == false then
-                -- Using a bag slot outside a vendor can consume or equip its item.
-                if not canSell(current) then return end
-                local value = ns.GoldStats and saleValue(entry)
-                if transact("sale", value, container.UseContainerItem, bag, slot) then current.saleRequested = true end
-            end
+            if sellable(R.Call(container.GetContainerItemInfo, bag, slot)) then slots[#slots + 1] = {bag, slot} end
         end
     end
+    return slots
+end
+
+-- Sells one stack at a time: the server can drop sales that arrive in the same frame.
+local function sellJunk(current, done)
+    local container = C_Container
+    if not container or not canSell(current) or Merchant.ExternalOwner("sale") then return done() end
+    local slots = junkSlots(container)
+    local index = 0
+    local function sellNext()
+        index = index + 1
+        local target = slots[index]
+        if not target then return done() end
+        -- Using a bag slot outside a vendor can consume or equip its item.
+        if not canSell(current) then return end
+        local entry = R.Call(container.GetContainerItemInfo, target[1], target[2])
+        if sellable(entry) then
+            local value = ns.GoldStats and saleValue(entry)
+            if transact("sale", value, container.UseContainerItem, target[1], target[2]) then current.saleRequested = true end
+        end
+        C_Timer.After(SALE_GAP, sellNext)
+    end
+    sellNext()
 end
 
 local function repair(current)
     current.waitingForMoney = false
-    if not isOpen(current) or not ns.db.comfort.autoRepair or R.Call(CanMerchantRepair) ~= true then return end
+    if not isOpen(current) or not ns.db.comfort.autoRepair or Merchant.ExternalOwner("repair")
+        or R.Call(CanMerchantRepair) ~= true then return end
 
     local ok, cost, canRepair = pcall(GetRepairAllCost)
     if not ok or R.Boolean(canRepair) ~= true then return end
@@ -81,8 +113,7 @@ local function onEvent(_, event)
         C_Timer.After(0, function()
             -- Allow the stock merchant window to finish opening first.
             if not isOpen(current) then return end
-            sellJunk(current)
-            repair(current)
+            sellJunk(current, function() repair(current) end)
         end)
     end
 end

@@ -38,6 +38,15 @@ function ns.XPView.Create(name,preview)
         GameTooltip:AddLine(L.REMAINING..": "..ns.Format.Number(summary.remaining),0.79,0.85,0.84,true)
         GameTooltip:AddLine(L.QUEST_XP..": "..ns.Format.Number(summary.questXP),1,0.82,0.42,true)
         GameTooltip:AddLine(L.RESTED..": "..ns.Format.Number(summary.rested),0.57,0.75,0.96,true)
+        if summary.questPotential and summary.questPotential~=summary.questXP then
+            GameTooltip:AddLine(L.QUEST_XP_ALL..": "..ns.Format.Number(summary.questPotential),1,0.82,0.42,true)
+        end
+        local forecast=summary.restedForecast
+        if forecast and forecast.full then GameTooltip:AddLine(L.RESTED_FULL,0.57,0.75,0.96,true)
+        elseif forecast then GameTooltip:AddLine(L.RESTED_FULL_IN:format(ns.Format.Duration(forecast.seconds)),0.57,0.75,0.96,true)end
+        if summary.killsToLevel then
+            GameTooltip:AddLine(L.KILLS_TO_LEVEL:format(ns.Format.Number(summary.killsToLevel),ns.Format.Number(summary.killXP)),0.79,0.85,0.84,true)
+        end
         GameTooltip:AddLine(L.QUEST_PREVIEW_HINT,0.79,0.85,0.84,true)
         if summary.measurementReset then GameTooltip:AddLine(L.RESET_MEASUREMENT,1,0.82,0.42,true)end
         if statsAvailable and self == icon then
@@ -74,9 +83,7 @@ function ns.XPView.Create(name,preview)
         local value=ns.XPModel.DisplayAmount(amount,maximum,mode)
         if value==nil then return "–" end
         if mode=="percent" then
-            local text=string.format("%.1f",value)
-            if GetLocale()=="deDE" then text=text:gsub("%.",",") end
-            return text.." %"
+            return ns.Format.Decimal(value,1).." %"
         end
         return "+"..ns.Format.Number(value).." XP"
     end
@@ -114,9 +121,7 @@ function ns.XPView.Create(name,preview)
         end
         title:SetText(data.atCap and L.MAX_LEVEL or L.LEVEL_PREFIX.." "..ns.Format.Number(data.level))
         local p=data.percent
-        local pText=p and string.format("%.1f",p)or "–"
-        if GetLocale()=="deDE"then pText=pText:gsub("%.",",")end
-        percent:SetText(pText.." %")
+        percent:SetText(ns.Format.Decimal(p,1).." %")
         local segments=ns.XPModel.Segments(data)
         segment(fill,segments.current);segment(quest,segments.quest);segment(rested,segments.rested)
         shine:SetShown(segments.current.size>0)

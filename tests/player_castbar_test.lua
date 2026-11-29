@@ -389,3 +389,20 @@ test("disabling the replacement preserves an active stock channel and its curren
         assert(stock:HasVisibleFill() and stock:GetAlpha() == 0.75 and not replacement:IsShown())
     end)
 end)
+
+test("the cast bar leaves fishing to Forever Fishing while its bar is shown", function()
+    local ns = {UI = {}, Theme = {}, L = {}}
+    local shown = true
+    withGlobals({
+        ForeverFishing = {bar = {IsShown = function() return shown end}},
+        C_Spell = {GetSpellName = function(id) return id == 7620 and "Fishing" or nil end},
+    }, function()
+        loadAddon("Core/Read.lua", ns)
+        loadAddon("Modules/CastBar.lua", ns)
+        local owns = ns.CastBar.ForeverFishingOwns
+        assert(owns(7620, "Fishing") and owns(nil, "Fishing"), "fishing belongs to Forever Fishing")
+        assert(not owns(5143, "Arcane Missiles"), "other channels stay on the Forever UI bar")
+        shown = false
+        assert(not owns(7620, "Fishing"), "without the Forever Fishing bar the channel is shown here")
+    end)
+end)

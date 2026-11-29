@@ -163,10 +163,19 @@ local classOptions = {
     }},
 }
 
+-- Window geometry. Content controls anchor to both edges, so a wider window spreads them.
+local WIDTH, HEIGHT, CONTENT_WIDTH = 540, 700, 470
+local SECTION_LINE = {0.24, 0.42, 0.45, 0.8}
+
+-- Section title with a rule running to the right edge, as in Forever Fishing.
 local function heading(parent, label, y)
     local text = UI.Text(parent, 15, T.goldLight)
     text:SetPoint("TOPLEFT", 6, y)
     text:SetText(label)
+    local line = UI.Rect(parent, SECTION_LINE, "BORDER")
+    line:SetPoint("LEFT", text, "RIGHT", 12, 0)
+    line:SetPoint("RIGHT", parent, "RIGHT", -6, 0)
+    line:SetHeight(1)
 end
 
 local function auraPinOption(parent, y)
@@ -269,6 +278,34 @@ local function judgementSealOption(parent, y)
     end)
 end
 
+local function numberOption(parent, y, text, minimum, maximum, invalid, read, write)
+    local label = UI.Text(parent, 12, T.text)
+    label:SetPoint("TOPLEFT", 24, y)
+    label:SetText(text)
+    label:SetWidth(300)
+    local input = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
+    input:SetSize(50, 24)
+    input:SetPoint("TOPRIGHT", -10, y + 8)
+    input:SetAutoFocus(false)
+    input:SetNumeric(true)
+    input:SetMaxLetters(2)
+    refreshers[#refreshers + 1] = function()
+        if not input:HasFocus() then input:SetText(read()) end
+    end
+    input:SetScript("OnEnterPressed", function(self)
+        local value = tonumber(self:GetText())
+        if not value or value < minimum or value > maximum then ns.Print(invalid); return end
+        write(math.floor(value))
+        self:ClearFocus()
+        ns.Refresh()
+        ns.Options.Refresh()
+    end)
+    input:SetScript("OnEscapePressed", function(self)
+        self:ClearFocus()
+        ns.Options.Refresh()
+    end)
+end
+
 local function ammoOptions(parent, y)
     local label = UI.Text(parent, 12, T.text)
     label:SetPoint("TOPLEFT", 24, y)
@@ -350,7 +387,7 @@ local function buildProfileOptions(parent)
     local L, profiles = ns.L, ns.Profiles
     local description = UI.Text(parent, 12, T.muted)
     description:SetPoint("TOPLEFT", 24, -6)
-    description:SetWidth(324)
+    description:SetWidth(CONTENT_WIDTH - 40)
     description:SetText(L.PROFILE_SCOPE)
 
     local label = UI.Text(parent, 13, T.text)
@@ -372,7 +409,7 @@ local function buildProfileOptions(parent)
     load:SetPoint("TOPRIGHT", -14, -124)
     local status = UI.Text(parent, 12, T.muted)
     status:SetPoint("TOPLEFT", 24, -173)
-    status:SetWidth(324)
+    status:SetWidth(CONTENT_WIDTH - 40)
 
     local pending = false
     local function refresh()
@@ -428,45 +465,96 @@ local function buildProfileOptions(parent)
     return input
 end
 
+local function setFade(texture, alphaTop, alphaBottom)
+    local r, g, b = T.background[1], T.background[2], T.background[3]
+    texture:SetColorTexture(1, 1, 1, 1)
+    if CreateColor and texture.SetGradient then
+        local ok = pcall(texture.SetGradient, texture, "VERTICAL", CreateColor(r, g, b, alphaBottom), CreateColor(r, g, b, alphaTop))
+        if ok then return end
+    end
+    if texture.SetGradientAlpha then
+        texture:SetGradientAlpha("VERTICAL", r, g, b, alphaBottom, r, g, b, alphaTop)
+    else
+        texture:SetColorTexture(r, g, b, (alphaTop + alphaBottom) / 2)
+    end
+end
+
 local function scrollPage(parent)
     local page = CreateFrame("Frame", nil, parent)
     page:SetAllPoints(parent)
     local scroll = CreateFrame("ScrollFrame", nil, page)
-    scroll:SetPoint("TOPLEFT", 18, -92)
-    scroll:SetPoint("BOTTOMRIGHT", -34, 145)
+    scroll:SetPoint("TOPLEFT", 30, -132)
+    scroll:SetPoint("BOTTOMRIGHT", -40, 124)
     scroll:EnableMouseWheel(true)
     if scroll.SetPropagateMouseWheel then scroll:SetPropagateMouseWheel(true) end
     local content = CreateFrame("Frame", nil, scroll)
-    content:SetSize(364, 1)
+    content:SetSize(CONTENT_WIDTH, 1)
     scroll:SetScrollChild(content)
 
+    -- Always-visible scroll bar: a dark track with a gold thumb sized to the visible share.
     local bar = CreateFrame("Slider", nil, page)
     bar:SetOrientation("VERTICAL")
-    bar:SetWidth(12)
-    bar:SetPoint("TOPRIGHT", -12, -96)
-    bar:SetPoint("BOTTOMRIGHT", -12, 150)
-    local track = UI.Rect(bar, T.inset, "BACKGROUND")
-    track:SetPoint("TOPLEFT", 3, -3)
-    track:SetPoint("BOTTOMRIGHT", -3, 3)
-    local thumb = UI.Rect(bar, "edge", "OVERLAY")
-    thumb:SetSize(8, 42)
+    bar:SetWidth(10)
+    bar:SetPoint("TOPRIGHT", -24, -132)
+    bar:SetPoint("BOTTOMRIGHT", -24, 124)
+    local track = UI.Rect(bar, {0.07, 0.13, 0.15, 1}, "BACKGROUND")
+    track:SetAllPoints()
+    local trackEdge = UI.Rect(bar, SECTION_LINE, "BORDER")
+    trackEdge:SetPoint("TOPLEFT", -1, 1)
+    trackEdge:SetPoint("BOTTOMRIGHT", 1, -1)
+    trackEdge:SetDrawLayer("BACKGROUND", -1)
+    local thumb = UI.Rect(bar, T.gold, "OVERLAY")
+    thumb:SetSize(10, 42)
     bar:SetThumbTexture(thumb)
     bar:SetValueStep(1)
     bar:SetObeyStepOnDrag(true)
-    bar:SetScript("OnValueChanged", function(_, value) scroll:SetVerticalScroll(value) end)
+
+    -- Fade and hint over the lower edge while more settings are below.
+    local more = CreateFrame("Button", nil, page)
+    more:SetFrameLevel(scroll:GetFrameLevel() + 10)
+    more:SetPoint("BOTTOMLEFT", scroll, "BOTTOMLEFT", 0, 0)
+    more:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", 0, 0)
+    more:SetHeight(40)
+    local fade = more:CreateTexture(nil, "BACKGROUND")
+    fade:SetAllPoints()
+    setFade(fade, 0, 0.95)
+    local moreText = UI.Text(more, 11, T.goldLight)
+    moreText:SetPoint("BOTTOM", 8, 4)
+    moreText:SetText(ns.L.SCROLL_MORE)
+    local arrow = more:CreateTexture(nil, "OVERLAY")
+    arrow:SetSize(18, 18)
+    arrow:SetPoint("RIGHT", moreText, "LEFT", -2, 0)
+    arrow:SetTexture("Interface\\Buttons\\UI-ScrollBar-ScrollDownButton-Up")
+    more:Hide()
+
+    local function updateHint()
+        local _, maximum = bar:GetMinMaxValues()
+        more:SetShown(maximum > 0 and bar:GetValue() < maximum - 4)
+    end
+    local function scrollTo(value)
+        local _, maximum = bar:GetMinMaxValues()
+        bar:SetValue(math.max(0, math.min(maximum, value)))
+    end
+    bar:SetScript("OnValueChanged", function(_, value)
+        scroll:SetVerticalScroll(value)
+        updateHint()
+    end)
+    more:SetScript("OnClick", function() scrollTo(bar:GetValue() + scroll:GetHeight() * 0.8) end)
 
     local function updateRange()
         local maximum = scroll:GetVerticalScrollRange()
         bar:SetMinMaxValues(0, maximum)
         bar:SetShown(maximum > 0)
+        local visible = scroll:GetHeight()
+        if visible and visible > 0 then
+            thumb:SetHeight(math.max(28, visible * visible / (visible + maximum)))
+        end
         if bar:GetValue() > maximum then bar:SetValue(maximum) end
+        updateHint()
     end
     scroll:SetScript("OnScrollRangeChanged", updateRange)
     scroll:SetScript("OnShow", updateRange)
-    scroll:SetScript("OnMouseWheel", function(_, delta)
-        local _, maximum = bar:GetMinMaxValues()
-        bar:SetValue(math.max(0, math.min(maximum, bar:GetValue() - delta * 48)))
-    end)
+    scroll:SetScript("OnMouseWheel", function(_, delta) scrollTo(bar:GetValue() - delta * 48) end)
     updateRange()
     return content, page
 end
@@ -474,12 +562,26 @@ end
 local function build()
     local L=ns.L
     refreshers={}
-    frame=UI.CreatePanel(UIParent,"ForeverUI_Options");frame:SetSize(430,760);frame:SetPoint("CENTER")
+    frame=UI.CreatePanel(UIParent,"ForeverUI_Options");frame:SetSize(WIDTH,HEIGHT);frame:SetPoint("CENTER")
+    -- Escape closes the window like other game panels.
+    if type(UISpecialFrames)=="table" then table.insert(UISpecialFrames,"ForeverUI_Options") end
     frame:SetFrameStrata("DIALOG");frame:SetMovable(true);frame:EnableMouse(true);frame:RegisterForDrag("LeftButton")
     frame:SetScript("OnDragStart",function(self) if not InCombatLockdown() then self:StartMoving() end end)
     frame:SetScript("OnDragStop",function(self) self:StopMovingOrSizing() end)
-    local title=UI.Text(frame,21,T.goldLight);title:SetPoint("TOPLEFT",24,-20);title:SetText(L.TITLE)
+    local emblem=UI.CreateIconButton(frame,nil,true);emblem:SetSize(46,46);emblem:SetPoint("TOPLEFT",20,-16)
+    emblem.icon:SetTexture(T.icons.settings);emblem:EnableMouse(false)
+    local title=UI.Text(frame,22,T.goldLight);title:SetPoint("TOPLEFT",78,-20);title:SetText(L.TITLE)
+    local subtitle=UI.Text(frame,11,T.gold);subtitle:SetPoint("TOPLEFT",78,-48);subtitle:SetText(L.OPTIONS_SUBTITLE)
     UI.CloseButton(frame,function() frame:Hide() end)
+    -- Inset panel behind every page's scroll area.
+    local inset=CreateFrame("Frame",nil,frame)
+    inset:SetPoint("TOPLEFT",18,-120);inset:SetPoint("BOTTOMRIGHT",-18,112)
+    local insetFill=UI.Rect(inset,T.inset,"BACKGROUND");insetFill:SetAllPoints()
+    for _,edge in ipairs({{"TOPLEFT","TOPRIGHT",true},{"BOTTOMLEFT","BOTTOMRIGHT",true},{"TOPLEFT","BOTTOMLEFT"},{"TOPRIGHT","BOTTOMRIGHT"}})do
+        local line=UI.Rect(inset,{0.55,0.36,0.16,0.85},"BORDER")
+        line:SetPoint(edge[1]);line:SetPoint(edge[2])
+        if edge[3] then line:SetHeight(1) else line:SetWidth(1) end
+    end
 
     local general, generalPage = scrollPage(frame)
     local appearance, appearancePage = scrollPage(frame)
@@ -490,13 +592,11 @@ local function build()
     local bindings = CreateFrame("Frame", nil, classes)
     bindings:SetPoint("TOPLEFT", classes, "TOPLEFT", 0, -classHeight)
     local bindingHeight = UI.BuildBindingOptions(bindings, frame, refreshers)
-    bindings:SetSize(364, math.max(1, bindingHeight))
+    bindings:SetSize(CONTENT_WIDTH, math.max(1, bindingHeight))
     classes:SetHeight(classHeight + bindingHeight)
 
-    local function divider(parent,y)
-        local line=UI.Rect(parent,{0.55,0.36,0.16,0.65},"BORDER")
-        line:SetPoint("TOPLEFT",6,y);line:SetPoint("TOPRIGHT",-6,y);line:SetHeight(1)
-    end
+    -- Section rules now come with each heading.
+    local function divider() end
     local tabs = {
         {key = "general", label = L.TAB_GENERAL, page = generalPage},
         {key = "classes", label = L.TAB_CLASSES, page = classesPage},
@@ -509,13 +609,25 @@ local function build()
         for _, tab in ipairs(tabs) do
             local active = tab.key == selected
             tab.page:SetShown(active)
-            tab.button.label:SetTextColor(unpack(active and T.goldLight or T.muted))
+            tab.button.label:SetTextColor(unpack(active and T.goldLight or T.text))
+            tab.button.underline:SetColorTexture(unpack(active and T.goldLight or SECTION_LINE))
+            tab.button.underline:SetHeight(active and 3 or 2)
         end
     end
+    -- Flat tabs with an underline; the active one is gold.
+    local tabWidth = (WIDTH - 48 - (#tabs - 1) * 12) / #tabs
     for index, tab in ipairs(tabs) do
-        local button = UI.Button(frame, tab.label, 91)
-        button:SetHeight(30)
-        button:SetPoint("TOPLEFT", 24 + (index - 1) * 97, -50)
+        local button = CreateFrame("Button", nil, frame)
+        button:SetSize(tabWidth, 30)
+        button:SetPoint("TOPLEFT", 24 + (index - 1) * (tabWidth + 12), -78)
+        button.label = UI.Text(button, 14, T.text)
+        button.label:SetPoint("CENTER", 0, 2)
+        button.label:SetText(tab.label)
+        button.underline = button:CreateTexture(nil, "ARTWORK")
+        button.underline:SetPoint("BOTTOMLEFT")
+        button.underline:SetPoint("BOTTOMRIGHT")
+        button:SetHighlightTexture("Interface\\Buttons\\UI-Listbox-Highlight2", "ADD")
+        button:GetHighlightTexture():SetAlpha(0.18)
         button:SetScript("OnClick", function() selectTab(tab.key) end)
         tab.button = button
     end
@@ -592,12 +704,20 @@ local function build()
     divider(general, -1170)
     heading(general, L.COMFORT, -1186)
     check(general, L.AUTO_REPAIR, -1212, function() return ns.db.comfort.autoRepair end,
-        function(value) ns.db.comfort.autoRepair = value end)
+        function(value) ns.db.comfort.autoRepair = value; if value then ns.Options.WarnExternalMerchant("repair") end end)
     check(general, L.SELL_JUNK, -1244, function() return ns.db.comfort.sellJunk end,
-        function(value) ns.db.comfort.sellJunk = value end)
+        function(value) ns.db.comfort.sellJunk = value; if value then ns.Options.WarnExternalMerchant("sale") end end)
     check(general, L.SHOW_TOOLTIP_ITEM_LEVEL, -1276, function() return ns.db.comfort.tooltipItemLevel end,
         function(value) ns.db.comfort.tooltipItemLevel = value end)
-    general:SetHeight(1318)
+    check(general, L.REAGENTS_WARN, -1308, function() return ns.db.reagents.enabled end,
+        function(value) ns.db.reagents.enabled = value end)
+    numberOption(general, -1348, L.REAGENTS_THRESHOLD, 0, 50, L.INVALID_REAGENTS,
+        function() return ns.db.reagents.threshold end, function(value) ns.db.reagents.threshold = value end)
+    check(general, L.DURABILITY_WARN, -1384, function() return ns.db.durability.warn end,
+        function(value) ns.db.durability.warn = value end)
+    numberOption(general, -1424, L.DURABILITY_THRESHOLD, 5, 90, L.INVALID_DURABILITY,
+        function() return ns.db.durability.threshold end, function(value) ns.db.durability.threshold = value end)
+    general:SetHeight(1466)
 
     check(appearance, L.CLASS_ACCENT, -6, function() return ns.db.classAccent end,
         function(value)
@@ -629,10 +749,10 @@ local function build()
         function(value) ns.db.minimapButton.collect = value end)
     appearance:SetHeight(554)
 
-    local preview=UI.Button(frame,L.PREVIEW_SHOW,175);preview:SetPoint("BOTTOMLEFT",24,95)
+    local preview=UI.Button(frame,L.PREVIEW_SHOW,200);preview:SetPoint("BOTTOMLEFT",24,66)
     preview:SetScript("OnClick",function() ns.Preview.SetEnabled(not ns.Preview.IsEnabled()) end)
     refreshers[#refreshers+1]=function()preview.label:SetText(ns.Preview.IsEnabled() and L.PREVIEW_HIDE or L.PREVIEW_SHOW)end
-    local reset=UI.Button(frame,L.RESET,185);reset:SetPoint("BOTTOMRIGHT",-24,95)
+    local reset=UI.Button(frame,L.RESET,200);reset:SetPoint("BOTTOMRIGHT",-24,66)
     reset:SetScript("OnClick",function()
         local fresh=ns.Settings.Load(nil)
         ns.db.castBar.position=fresh.castBar.position
@@ -665,10 +785,15 @@ local function build()
         ns.db.priest.macroGroup.position=fresh.priest.macroGroup.position
         ns.Refresh();ns.Options.Refresh()
     end)
-    local hint=UI.Text(frame,11,T.muted);hint:SetPoint("BOTTOMLEFT",24,64);hint:SetText(IsMacClient and IsMacClient() and L.MOVE_HINT_MAC or L.MOVE_HINT)
-    local note=UI.Text(frame,11,T.muted);note:SetPoint("BOTTOMLEFT",24,22);note:SetWidth(380);note:SetText(L.ALPHA_NOTE)
+    local hint=UI.Text(frame,11,T.muted);hint:SetPoint("BOTTOMLEFT",24,42);hint:SetText(IsMacClient and IsMacClient() and L.MOVE_HINT_MAC or L.MOVE_HINT)
+    local saved=UI.Text(frame,11,T.muted);saved:SetPoint("BOTTOMLEFT",24,20);saved:SetText(L.AUTO_SAVED)
+    local note=UI.Text(frame,11,T.muted);note:SetPoint("BOTTOMRIGHT",-24,20);note:SetJustifyH("RIGHT");note:SetText(L.ALPHA_NOTE)
     selectTab("general")
     frame:Hide()
+end
+function ns.Options.WarnExternalMerchant(kind)
+    local owner = ns.Merchant and ns.Merchant.ExternalOwner and ns.Merchant.ExternalOwner(kind)
+    if owner then ns.Print(ns.L.MERCHANT_EXTERNAL:format(owner, owner)) end
 end
 function ns.Options.Refresh()
     if refreshers then for _,refresh in ipairs(refreshers)do refresh()end end

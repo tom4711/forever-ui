@@ -134,7 +134,9 @@ function ns.HunterFeed.SetDragging(value)
 end
 function ns.HunterFeed.Init()
     events=CreateFrame("Frame")
-    for _,event in ipairs({"BAG_UPDATE_DELAYED","GET_ITEM_INFO_RECEIVED","SPELLS_CHANGED","UNIT_PET","UNIT_FLAGS","PLAYER_ENTERING_WORLD"})do events:RegisterEvent(event)end
+    for _,event in ipairs({"BAG_UPDATE_DELAYED","GET_ITEM_INFO_RECEIVED","SPELLS_CHANGED","PLAYER_ENTERING_WORLD"})do events:RegisterEvent(event)end
+    events:RegisterUnitEvent("UNIT_PET","player")
+    events:RegisterUnitEvent("UNIT_FLAGS","pet")
     events:SetScript("OnEvent",function(_,event,unit)
         if event=="UNIT_FLAGS" and unit~="pet"then return end
         if event=="GET_ITEM_INFO_RECEIVED" and unit~=ns.db.hunter.food then return end

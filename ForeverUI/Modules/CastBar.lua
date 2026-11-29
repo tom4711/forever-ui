@@ -24,6 +24,20 @@ local function readDuration(api)
     if ok then return duration end
 end
 
+local fishingSpells = {[7620] = true, [7731] = true, [7732] = true, [18248] = true}
+
+-- Forever Fishing hides the stock cast bar while fishing and draws its own.
+-- Showing the same channel here would put a second bar on screen.
+local function foreverFishingOwns(spellID, name)
+    local addon = _G.ForeverFishing
+    local bar = type(addon) == "table" and addon.bar
+    if type(bar) ~= "table" or R.Call(bar.IsShown, bar) ~= true then return false end
+    if fishingSpells[R.Number(spellID)] then return true end
+    local fishing = R.Call(C_Spell and C_Spell.GetSpellName, 7620) or R.Call(GetSpellInfo, 7620)
+    return type(fishing) == "string" and type(name) == "string" and name == fishing
+end
+M.ForeverFishingOwns = foreverFishingOwns
+
 local function readCast()
     local ok, name, displayName, texture, startMs, endMs = pcall(UnitCastingInfo, "player")
     if not ok then name = nil end
@@ -35,6 +49,7 @@ local function readCast()
         kind = R.Boolean(empowered) == true and "empower" or "channel"
         if kind == "empower" then duration = readDuration(UnitEmpoweredChannelDuration) end
         if not present(duration) then duration = readDuration(UnitChannelDuration) end
+        if ok and kind == "channel" and foreverFishingOwns(spellID, name) then return nil end
     end
     if not present(duration) and (not ok or not present(name)) then return nil end
 

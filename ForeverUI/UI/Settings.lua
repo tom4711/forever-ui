@@ -475,6 +475,8 @@ local function build()
     local L=ns.L
     refreshers={}
     frame=UI.CreatePanel(UIParent,"ForeverUI_Options");frame:SetSize(430,760);frame:SetPoint("CENTER")
+    -- Escape closes the window like other game panels.
+    if type(UISpecialFrames)=="table" then table.insert(UISpecialFrames,"ForeverUI_Options") end
     frame:SetFrameStrata("DIALOG");frame:SetMovable(true);frame:EnableMouse(true);frame:RegisterForDrag("LeftButton")
     frame:SetScript("OnDragStart",function(self) if not InCombatLockdown() then self:StartMoving() end end)
     frame:SetScript("OnDragStop",function(self) self:StopMovingOrSizing() end)

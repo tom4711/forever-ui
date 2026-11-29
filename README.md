@@ -4,6 +4,8 @@ Ein eigenständiges WoW-Forever-Addon für Spieler-, Ziel- und Gruppenrahmen, Kl
 
 ## Stand
 
+**Aktueller Stand (0.1.55-alpha mit Review-Ergänzungen):** Reagenzien- und Haltbarkeitswarnungen, neue Werte im XP-Tooltip, Begleiter-XP und Treue für Jäger sowie ein überarbeitetes Einstellungsfenster mit gut sichtbarer Scrollleiste. Außerdem lädt jedes Modul jetzt einzeln, sodass ein Fehler in einem Modul die anderen nicht mehr stoppt. Was noch im Spiel zu prüfen ist, steht in [docs/testing.md](docs/testing.md#review-umsetzung-nach-0155).
+
 **0.1.35-alpha** bündelt die Korrekturen aus dem Wartungsreview. Die [aktuelle Prüfrunde](docs/testing.md#prüfrunde-0135-alpha) beschreibt die Abläufe für den Test im Forever-Client.
 
 **0.1.24-alpha** zeigt die eigene Spieler-Zauberleiste als schmales Panel mit kleinem Icon, Zaubername, Restzeit und einer dünnen Fortschrittslinie. Unter **Allgemein → Zauberleiste** kannst du auf die Blizzard-Anzeige zurückschalten oder die Größe einstellen. Zum Platzieren kannst du die Vorschau öffnen und bei entsperrten Positionen mit Alt beziehungsweise Option ziehen.
@@ -14,19 +16,30 @@ Ein eigenständiges WoW-Forever-Addon für Spieler-, Ziel- und Gruppenrahmen, Kl
 
 ## Funktionen
 
-- Hunter: Reichweitenzustände einschließlich unbekannter Werte, Munition mit einstellbarer Warnung und Begleiterstimmung.
+- Hunter: Reichweitenzustände einschließlich unbekannter Werte, Munition mit einstellbarer Warnung und Begleiterstimmung. Eine schmale Leiste unter der Stimmung zeigt die Begleiter-XP; der Tooltip nennt Stufe, XP, Treue und ob die Treue steigt oder sinkt.
 - Füttern: geeignete Futterauswahl aus den Taschen und ein sicherer Klickbutton. Geschützte Änderungen werden während des Kampfes vorgemerkt.
-- XP: getrennte Vorschausegmente für aktuelle XP (Türkis), fertige Questbelohnungen (Gold) und Erholungsbonus (Blau), dazu Sitzungsgewinn/-dauer, XP pro Stunde und geschätzte Restzeit. Die Vorschau wird auf die nächste Levelgrenze begrenzt; vollständige Bonuswerte stehen als Zahlen daneben.
+- XP: getrennte Vorschausegmente für aktuelle XP (Türkis), fertige Questbelohnungen (Gold) und Erholungsbonus (Blau), dazu Sitzungsgewinn/-dauer, XP pro Stunde und geschätzte Restzeit. Die Vorschau wird auf die nächste Levelgrenze begrenzt; vollständige Bonuswerte stehen als Zahlen daneben. Der Tooltip zeigt zusätzlich die XP aller Quests im Log, beim Ausruhen die Zeit bis zum vollen Erholungsbonus und die geschätzten Gegner bis zum Aufstieg.
 - Flugzeit: während des Fluges verstrichene Zeit und eine eigene Routenschätzung aus Taxikarten-Geometrie; abgeschlossene Flüge verbessern die persönlichen Schätzwerte. Bei verfügbarer ForeverXPBar-SavedVariables-Datei können Routendaten einmalig migriert werden.
 - Gemeinsamer Spielerrahmen für alle Klassen mit Porträt, Level, Gesundheit, Mana und getrennten Buff-/Debuff-Reihen; Auren sind reine Anzeige. Der Blizzard-Spielerrahmen kann in den allgemeinen Einstellungen wieder aktiviert werden.
+- Haltbarkeit: Unter dem Porträt steht die Haltbarkeit des am stärksten abgenutzten Gegenstands, farbig nach Zustand. Der Tooltip nennt den Gegenstand, den Durchschnitt und kaputte Teile. Unter 20 % warnt Forever UI einmal; Grenze und Warnung lassen sich unter **Allgemein → Komfort** ändern.
+- Reagenzien: Hexer, Magier, Priester, Paladine, Druiden, Schamanen und Schurken werden gewarnt, wenn ein Klassenreagenz knapp wird. Gezählt wird nur das Reagenz des höchsten bekannten Zauberrangs. Abschaltbar, Grenze einstellbar.
+- Ziel- und Gruppenrahmen, eigene Zauberleiste, Aussehen von Aktionsleisten, Taschen sowie Schlachtzugs- und Gegnerrahmen, jeweils einzeln einschaltbar.
+- Komfort: automatisch reparieren, graue Gegenstände verkaufen (ein Stapel nach dem anderen, damit der Server keinen Verkauf verwirft) und Gegenstandsstufe im Tooltip.
+- Profile übertragen Layout und Anzeigeoptionen zwischen Charakteren; der Layout-Modus (`/fui layout`) hilft mit Raster und Einrasten beim Platzieren. `/fui stats` zeigt Gold- und Levelstatistiken.
 - Getrennte Sichtbarkeit, Position und Skalierung pro Modul; zusätzliche XP-Breite von 620 bis 1600 Pixeln ohne Änderung von Höhe oder Schriftgröße; Einstellungen pro Charakter. Hunter wird nur auf Jägern, Paladin nur auf Paladinen und Hexer nur auf Hexern aktiviert; die passende Klassenanzeige ist standardmäßig sichtbar und pro Charakter abschaltbar.
 - Deutsch mit englischem Fallback; keine anderen Addons als Voraussetzung.
 
+## Zusammenspiel mit anderen Addons
+
+- **Mastercraft:** Ist dort der Junk-Verkauf oder die Reparatur aktiv, überlässt Forever UI diese Aufgabe Mastercraft und weist beim Einschalten darauf hin.
+- **Forever Fishing:** Während dessen Angelleiste sichtbar ist, zeigt die Forever-UI-Zauberleiste den Angel-Kanal nicht, damit nicht zwei Leisten erscheinen.
+- **Minimap-Buttons** anderer Addons lassen sich optional im Forever-UI-Menü sammeln, solange kein anderes Sammel-Addon geladen ist.
+
 ## Installation und Bedienung
 
-Den Ordner `ForeverUI` nach `Interface/AddOns/` im WoW-Forever-Client kopieren. Das Ergebnis muss `Interface/AddOns/ForeverUI/ForeverUI.toc` sein. Danach den Client neu starten und das Addon aktivieren.
+Den Ordner `ForeverUI` nach `Interface/AddOns/` im WoW-Forever-Client kopieren. Das Ergebnis muss `Interface/AddOns/ForeverUI/ForeverUI.toc` sein. Danach den Client neu starten und das Addon aktivieren. Nach einem Update reicht meist `/reload`; kommen neue Dateien hinzu, braucht der Client einen Neustart.
 
-- `/fui` öffnet die Einstellungen. Unter **Klassen → Tastenkürzel** lassen sich die Schnellaktionen des aktuellen Charakters belegen. Über **×** entfernst du eine Belegung. Sie wird pro Charakter gespeichert und ist aktiv, solange die Aktion in der Klassenanzeige sichtbar ist.
+- `/fui` öffnet die Einstellungen; Esc schließt sie. Änderungen werden automatisch gespeichert. Unter **Klassen → Tastenkürzel** lassen sich die Schnellaktionen des aktuellen Charakters belegen. Über **×** entfernst du eine Belegung. Sie wird pro Charakter gespeichert und ist aktiv, solange die Aktion in der Klassenanzeige sichtbar ist.
 - `/fui preview` schaltet eine ausdrücklich als Beispieldaten gekennzeichnete Vorschau um.
 - Rechtsklick auf dein Porträt öffnet das WoW-Spielermenü. Dort kannst du beispielsweise deine Gruppe verlassen.
 - Positionen zum Verschieben entsperren und die jeweilige Anzeige mit Alt (Windows) beziehungsweise Option (macOS) ziehen.
@@ -46,7 +59,7 @@ Die Blizzard-XP-Leiste bleibt erhalten. Der Blizzard-Spielerrahmen wird standard
 
 ## Entwicklung
 
-Mit einem Lua-5.1-kompatiblen Interpreter: `lua tests/run.lua`.
+Mit einem Lua-5.1-kompatiblen Interpreter: `lua tests/run.lua` oder `luajit tests/run.lua` (auf dem Mac per `brew install luajit`).
 
 Paket bauen: `python3 tools/package.py --output dist`. Python 3.9 oder neuer wird benötigt. Das ZIP enthält genau einen `ForeverUI`-Ordner mit den deklarierten Laufzeitdateien und Lizenzhinweisen.
 

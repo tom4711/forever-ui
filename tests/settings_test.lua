@@ -10,7 +10,7 @@ test("fresh characters have usable independent module defaults", function()
     assert(c.hunter.enabled and c.xp.enabled)
     assert(c.hunter.scale == 1 and c.xp.scale == 1)
     assert(c.hunter.ammoWarning == 200 and c.xp.showAtCap == true)
-    assert(c.locked == true and c.schemaVersion == 1)
+    assert(c.locked == true and c.schemaVersion == ns.Settings.SCHEMA_VERSION)
     assert(c.player.hideBlizzardAuras == false)
 end)
 

@@ -94,3 +94,25 @@ test("profiles replace the complete pin list and preserve chosen dock positions"
     assert(Profiles.Save("Empty", ns.Settings.Load(nil)))
     assert(Profiles.Apply("Empty", destination) and #destination.player.priorityAuras == 0)
 end)
+
+test("every saved setting either travels in profiles or is marked per character", function()
+    local missing = {}
+    local function walk(value, rule, path)
+        for key, child in pairs(value) do
+            local childPath = {}
+            for index, part in ipairs(path) do childPath[index] = part end
+            childPath[#childPath + 1] = key
+            local childRule = type(rule) == "table" and rule[key] or nil
+            if Profiles.IsExcluded(childPath) or childRule == true or childRule == "spellIDs" then
+                -- covered
+            elseif type(child) == "table" then
+                walk(child, childRule, childPath)
+            else
+                missing[#missing + 1] = table.concat(childPath, ".")
+            end
+        end
+    end
+    walk(ns.Settings.Load({hunter = {food = 100}, paladin = {judgementSeal = 1}}), Profiles.Fields, {})
+    table.sort(missing)
+    assert(#missing == 0, "add to Profiles fields or exclusions: " .. table.concat(missing, ", "))
+end)

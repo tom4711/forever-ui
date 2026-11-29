@@ -68,13 +68,34 @@ function ns.Settings.LoadPriorityAuras(value)
     return selected
 end
 
+-- Each step upgrades data saved by the version before it. Add a new step and bump
+-- SCHEMA_VERSION instead of keying migrations on the presence of other fields.
+ns.Settings.SCHEMA_VERSION = 2
+local migrations = {
+    -- 1 -> 2: compact hunter toolbar and the priest macro row. Version 1 data marked
+    -- itself with hunter.compactLayout / priest.macroGroup once migrated.
+    [2] = function(result, saved)
+        if not tableOrEmpty(saved.hunter).compactLayout then
+            local aspects, pet = result.hunter.aspectGroup.position, result.hunter.petGroup.position
+            if aspects.x == 16 and aspects.y == -108 then aspects.y = -72 end
+            if pet.x == 280 and pet.y == -108 then pet.y = -72 end
+        end
+        if not tableOrEmpty(saved.priest).macroGroup then
+            local buffPosition = result.priest.buffGroup.position
+            local supportPosition = result.priest.supportGroup.position
+            if buffPosition.x == 14 and buffPosition.y == -108 then buffPosition.y = -34 end
+            if supportPosition.x == 250 and supportPosition.y == -108 then supportPosition.x, supportPosition.y = 210, -34 end
+        end
+    end,
+}
+
 function ns.Settings.Load(saved)
     saved = tableOrEmpty(saved)
     local hunter, xp = tableOrEmpty(saved.hunter), tableOrEmpty(saved.xp)
     local paladin, warlock = tableOrEmpty(saved.paladin), tableOrEmpty(saved.warlock)
     local priest=tableOrEmpty(saved.priest)
     local player=tableOrEmpty(saved.player)
-    local result = {schemaVersion=1,locked=boolean(saved.locked,true),player=module(player,-70,{point="TOPLEFT",relativePoint="TOPLEFT",x=28,y=-28}),hunter=module(hunter,-70),xp=module(xp,-255),
+    local result = {schemaVersion=ns.Settings.SCHEMA_VERSION,locked=boolean(saved.locked,true),player=module(player,-70,{point="TOPLEFT",relativePoint="TOPLEFT",x=28,y=-28}),hunter=module(hunter,-70),xp=module(xp,-255),
         paladin=module(paladin,-400),warlock=module(warlock,-540),priest=module(priest,-400)}
     result.player.hideBlizzardAuras = boolean(player.hideBlizzardAuras, false)
     result.player.priorityAuras = ns.Settings.LoadPriorityAuras(player.priorityAuras)
@@ -139,11 +160,7 @@ function ns.Settings.Load(saved)
     result.paladin.judgementSeal = equipmentSetId(paladin.judgementSeal)
     result.hunter.aspectGroup=actionGroup(hunter.aspectGroup,16,-72)
     result.hunter.petGroup=actionGroup(hunter.petGroup,280,-72)
-    if not hunter.compactLayout then
-        local aspects, pet = result.hunter.aspectGroup.position, result.hunter.petGroup.position
-        if aspects.x == 16 and aspects.y == -108 then aspects.y = -72 end
-        if pet.x == 280 and pet.y == -108 then pet.y = -72 end
-    end
+    -- Older builds read this marker to skip the compact hunter migration.
     result.hunter.compactLayout = true
     result.paladin.auraGroup = actionGroup(paladin.auraGroup, 14, -39)
     result.paladin.blessingGroup = actionGroup(paladin.blessingGroup, 256, -39)
@@ -156,12 +173,6 @@ function ns.Settings.Load(saved)
     result.priest.buffGroup=actionGroup(priest.buffGroup,14,-34)
     result.priest.supportGroup=actionGroup(priest.supportGroup,210,-34)
     result.priest.macroGroup=actionGroup(priest.macroGroup,14,-102)
-    if not priest.macroGroup then
-        local buffPosition = result.priest.buffGroup.position
-        local supportPosition = result.priest.supportGroup.position
-        if buffPosition.x == 14 and buffPosition.y == -108 then buffPosition.y = -34 end
-        if supportPosition.x == 250 and supportPosition.y == -108 then supportPosition.x, supportPosition.y = 210, -34 end
-    end
     local warning = hunter.ammoWarning
     if not finite(warning) or warning < 0 or warning > 100000 then warning = 200 end
     if finite(hunter.food) and hunter.food>0 then result.hunter.food=math.floor(hunter.food)end
@@ -187,6 +198,11 @@ function ns.Settings.Load(saved)
         end
         copy.recent = ns.XPModel and ns.XPModel.LoadRecent and ns.XPModel.LoadRecent(session.recent)
         result.xpSession=copy
+    end
+    local version = saved.schemaVersion
+    if not finite(version) or version < 1 then version = 1 end
+    for target = math.floor(version) + 1, ns.Settings.SCHEMA_VERSION do
+        if migrations[target] then migrations[target](result, saved) end
     end
     for _, key in ipairs({"hunter", "paladin", "warlock", "priest", "mage", "shaman", "druid", "rogue", "warrior"}) do
         local dock = tableOrEmpty(tableOrEmpty(saved[key]).dockPosition)

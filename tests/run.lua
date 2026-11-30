@@ -25,6 +25,7 @@ function withGlobals(overrides, body)
 end
 for _, path in ipairs({
     "tests/settings_test.lua",
+    "tests/settings_window_test.lua",
     "tests/layout_test.lua",
     "tests/profiles_test.lua",
     "tests/read_test.lua",

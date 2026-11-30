@@ -79,6 +79,7 @@ end
 local function equipmentSet(parent,key,label,y)
     local text=UI.Text(parent,13,T.text);text:SetPoint("TOPLEFT",24,y);text:SetText(label)
     local value=UI.Text(parent,12,T.goldLight);value:SetPoint("TOPRIGHT",-65,y);value:SetJustifyH("RIGHT")
+    value:SetWidth(150);value:SetWordWrap(false)
     local function setIDs()
         local api=C_EquipmentSet
         if not api or type(api.GetEquipmentSetIDs)~="function"or type(api.GetEquipmentSetInfo)~="function"then return nil end
@@ -163,9 +164,37 @@ local classOptions = {
     }},
 }
 
--- Window geometry. Content controls anchor to both edges, so a wider window spreads them.
-local WIDTH, HEIGHT, CONTENT_WIDTH = 540, 700, 470
+-- Window geometry. Each tab shows two columns, as in Forever Fishing. Controls anchor to
+-- both edges of their column frame, so the column width decides where they sit.
+local WIDTH, HEIGHT = 880, 700
+local CONTENT_WIDTH = WIDTH - 70
+local COLUMN_GAP = 30
+local COLUMN_WIDTH = (CONTENT_WIDTH - COLUMN_GAP) / 2
 local SECTION_LINE = {0.24, 0.42, 0.45, 0.8}
+
+-- Two column frames inside a scroll page. Each keeps a cursor (col.y) for stacked rows.
+local function columns(content)
+    local function column(x)
+        local col = CreateFrame("Frame", nil, content)
+        col:SetPoint("TOPLEFT", x, 0)
+        col:SetSize(COLUMN_WIDTH, 1)
+        col.y = -4
+        return col
+    end
+    return column(0), column(COLUMN_WIDTH + COLUMN_GAP)
+end
+
+-- Size the columns and the scroll content to the taller column.
+local function fitColumns(content, ...)
+    local height = 1
+    for index = 1, select("#", ...) do
+        local col = select(index, ...)
+        local used = math.max(1, -col.y + 10)
+        col:SetHeight(used)
+        height = math.max(height, used)
+    end
+    content:SetHeight(height)
+end
 
 -- Section title with a rule running to the right edge, as in Forever Fishing.
 local function heading(parent, label, y)
@@ -282,7 +311,7 @@ local function numberOption(parent, y, text, minimum, maximum, invalid, read, wr
     local label = UI.Text(parent, 12, T.text)
     label:SetPoint("TOPLEFT", 24, y)
     label:SetText(text)
-    label:SetWidth(300)
+    label:SetWidth(COLUMN_WIDTH - 100)
     local input = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
     input:SetSize(50, 24)
     input:SetPoint("TOPRIGHT", -10, y + 8)
@@ -385,31 +414,33 @@ end
 
 local function buildProfileOptions(parent)
     local L, profiles = ns.L, ns.Profiles
-    local description = UI.Text(parent, 12, T.muted)
+    local left, right = columns(parent)
+    local description = UI.Text(right, 12, T.muted)
     description:SetPoint("TOPLEFT", 24, -6)
-    description:SetWidth(CONTENT_WIDTH - 40)
+    description:SetWidth(COLUMN_WIDTH - 40)
     description:SetText(L.PROFILE_SCOPE)
 
-    local label = UI.Text(parent, 13, T.text)
-    label:SetPoint("TOPLEFT", 24, -54)
+    local label = UI.Text(left, 13, T.text)
+    label:SetPoint("TOPLEFT", 24, -6)
     label:SetText(L.PROFILE_NAME)
-    local input = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
+    local input = CreateFrame("EditBox", nil, left, "InputBoxTemplate")
     input:SetSize(182, 26)
-    input:SetPoint("TOPLEFT", 24, -76)
+    input:SetPoint("TOPLEFT", 24, -28)
     input:SetAutoFocus(false)
     input:SetMaxBytes(64)
     input:SetScript("OnEnterPressed", input.ClearFocus)
     input:SetScript("OnEscapePressed", input.ClearFocus)
 
-    local picker = UI.Button(parent, L.PROFILE_PICK, 131)
-    picker:SetPoint("TOPRIGHT", -14, -75)
-    local save = UI.Button(parent, L.PROFILE_SAVE, 150)
-    save:SetPoint("TOPLEFT", 24, -124)
-    local load = UI.Button(parent, L.PROFILE_LOAD, 150)
-    load:SetPoint("TOPRIGHT", -14, -124)
-    local status = UI.Text(parent, 12, T.muted)
-    status:SetPoint("TOPLEFT", 24, -173)
-    status:SetWidth(CONTENT_WIDTH - 40)
+    local picker = UI.Button(left, L.PROFILE_PICK, 131)
+    picker:SetPoint("TOPRIGHT", -14, -27)
+    local save = UI.Button(left, L.PROFILE_SAVE, 150)
+    save:SetPoint("TOPLEFT", 24, -76)
+    local load = UI.Button(left, L.PROFILE_LOAD, 150)
+    load:SetPoint("TOPRIGHT", -14, -76)
+    local status = UI.Text(left, 12, T.muted)
+    status:SetPoint("TOPLEFT", 24, -125)
+    status:SetWidth(COLUMN_WIDTH - 40)
+    left.y, right.y = -180, -60
 
     local pending = false
     local function refresh()
@@ -461,7 +492,7 @@ local function buildProfileOptions(parent)
             ns.Options.Refresh()
         end)
     end)
-    parent:SetHeight(232)
+    fitColumns(parent, left, right)
     return input
 end
 
@@ -490,6 +521,12 @@ local function scrollPage(parent)
     local content = CreateFrame("Frame", nil, scroll)
     content:SetSize(CONTENT_WIDTH, 1)
     scroll:SetScrollChild(content)
+
+    -- Thin rule between the two columns, fixed to the visible area.
+    local split = UI.Rect(page, {SECTION_LINE[1], SECTION_LINE[2], SECTION_LINE[3], 0.45}, "BORDER")
+    split:SetWidth(1)
+    split:SetPoint("TOP", scroll, "TOPLEFT", COLUMN_WIDTH + COLUMN_GAP / 2, -4)
+    split:SetPoint("BOTTOM", scroll, "BOTTOMLEFT", COLUMN_WIDTH + COLUMN_GAP / 2, 4)
 
     -- Always-visible scroll bar: a dark track with a gold thumb sized to the visible share.
     local bar = CreateFrame("Slider", nil, page)
@@ -587,16 +624,14 @@ local function build()
     local appearance, appearancePage = scrollPage(frame)
     local classes, classesPage = scrollPage(frame)
     local profiles, profilesPage = scrollPage(frame)
-    local classHeight, input = buildClassOptions(classes)
     local profileInput = buildProfileOptions(profiles)
-    local bindings = CreateFrame("Frame", nil, classes)
-    bindings:SetPoint("TOPLEFT", classes, "TOPLEFT", 0, -classHeight)
-    local bindingHeight = UI.BuildBindingOptions(bindings, frame, refreshers)
-    bindings:SetSize(CONTENT_WIDTH, math.max(1, bindingHeight))
-    classes:SetHeight(classHeight + bindingHeight)
+    -- Classes tab: class module options on the left, key bindings on the right.
+    local classColumn, bindingColumn = columns(classes)
+    local classHeight, input = buildClassOptions(classColumn)
+    classColumn.y = -classHeight
+    bindingColumn.y = -UI.BuildBindingOptions(bindingColumn, frame, refreshers)
+    fitColumns(classes, classColumn, bindingColumn)
 
-    -- Section rules now come with each heading.
-    local function divider() end
     local tabs = {
         {key = "general", label = L.TAB_GENERAL, page = generalPage},
         {key = "classes", label = L.TAB_CLASSES, page = classesPage},
@@ -632,122 +667,147 @@ local function build()
         tab.button = button
     end
 
-    heading(general,L.EXPERIENCE,-4)
-    check(general,L.ENABLE_XP,-32,function()return ns.db.xp.enabled end,function(v)ns.db.xp.enabled=v end)
-    check(general,L.SHOW_AT_CAP,-64,function()return ns.db.xp.showAtCap end,function(v)ns.db.xp.showAtCap=v end)
-    scale(general,"xp",L.EXPERIENCE.." · "..L.SCALE,-96)
-    local widthLabel=UI.Text(general,13,T.text);widthLabel:SetPoint("TOPLEFT",24,-129);widthLabel:SetText(L.XP_WIDTH)
-    local widthValue=UI.Text(general,13,T.goldLight);widthValue:SetPoint("TOPRIGHT",-65,-129)
-    refreshers[#refreshers+1]=function()widthValue:SetText(ns.db.xp.width.." px")end
-    for _,direction in ipairs({-1,1})do
-        local step=UI.Button(general,direction==-1 and "-"or "+",25)
-        step:SetSize(25,24);step:SetPoint("TOPRIGHT",direction==-1 and -130 or -25,-124)
-        step:SetScript("OnClick",function()
-            ns.db.xp.width=math.max(620,math.min(1600,ns.db.xp.width+direction*40))
-            ns.Refresh();ns.Options.Refresh()
+    -- Stacked rows: each helper draws at the column cursor and moves it down.
+    local function add(col, height, draw) draw(col, col.y); col.y = col.y - height end
+    local function section(col, label)
+        if col.y < -4 then col.y = col.y - 16 end
+        heading(col, label, col.y)
+        col.y = col.y - 28
+    end
+    local function addCheck(col, label, read, write)
+        add(col, 32, function(p, y) check(p, label, y, read, write) end)
+    end
+    local function addScale(col, moduleName, label)
+        add(col, 34, function(p, y) scale(p, moduleName, label, y) end)
+    end
+    local function addNumber(col, ...)
+        local args = {...}
+        add(col, 44, function(p, y) numberOption(p, y - 8, unpack(args)) end)
+    end
+    local function addButton(col, label, onClick)
+        add(col, 44, function(p, y)
+            local button = UI.Button(p, label, 220)
+            button:SetPoint("TOPLEFT", 24, y)
+            button:SetScript("OnClick", onClick)
         end)
     end
-    choice(general,L.QUEST_DISPLAY,"questDisplay",-168)
-    choice(general,L.RESTED_DISPLAY,"restedDisplay",-201)
-    divider(general,-238)
 
-    heading(general, L.PLAYER_FRAME, -254)
-    check(general,L.ENABLE_PLAYER_FRAME,-280,function()return ns.db.player.enabled end,function(v)ns.Player.SetReplacementEnabled(v)end)
-    check(general, L.HIDE_BLIZZARD_AURAS, -312, function() return ns.db.player.hideBlizzardAuras end,
+    -- General, left column: player, target and party frames, cast bar.
+    local unitColumn, comfortColumn = columns(general)
+    local col = unitColumn
+    section(col, L.PLAYER_FRAME)
+    addCheck(col, L.ENABLE_PLAYER_FRAME, function() return ns.db.player.enabled end,
+        function(value) ns.Player.SetReplacementEnabled(value) end)
+    addCheck(col, L.HIDE_BLIZZARD_AURAS, function() return ns.db.player.hideBlizzardAuras end,
         function(value) ns.db.player.hideBlizzardAuras = value end)
-    scale(general,"player",L.PLAYER_FRAME_SCALE,-348)
-    auraPinOption(general, -379)
-    divider(general, -421)
+    addScale(col, "player", L.PLAYER_FRAME_SCALE)
+    add(col, 44, auraPinOption)
 
-    heading(general, L.LAYOUT, -437)
-    check(general, L.LOCK, -463, function() return ns.db.locked end, function(value) ns.db.locked = value end)
-    check(general, L.LAYOUT_GRID, -495, function() return ns.db.layout.grid end, function(value) ns.db.layout.grid = value end)
-    check(general, L.LAYOUT_SNAP, -527, function() return ns.db.layout.snap end, function(value) ns.db.layout.snap = value end)
-    check(general, L.LAYOUT_DOCK_CLASS, -559, function() return ns.db.layout.attachClass end,
+    section(col, L.TARGET_FRAME)
+    addCheck(col, L.ENABLE_TARGET_FRAME, function() return ns.db.target.enabled end,
+        function(value) ns.db.target.enabled = value end)
+    addCheck(col, L.TARGET_OWN_AURA_TIMERS, function() return ns.db.target.showOwnAuraTimers end,
+        function(value) ns.db.target.showOwnAuraTimers = value end)
+    addCheck(col, L.SHOW_TARGET_THREAT, function() return ns.db.target.showThreat end,
+        function(value) ns.db.target.showThreat = value end)
+    addScale(col, "target", L.TARGET_FRAME .. " · " .. L.SCALE)
+
+    section(col, L.PARTY_FRAMES)
+    addCheck(col, L.SHOW_PARTY_FRAMES, function() return ns.db.party.enabled end,
+        function(value) ns.db.party.enabled = value end)
+    addCheck(col, L.REPLACE_BLIZZARD_PARTY, function() return ns.db.party.replaceBlizzard end,
+        function(value) ns.db.party.replaceBlizzard = value end)
+    addCheck(col, L.PARTY_COMPACT, function() return ns.db.party.compact end,
+        function(value) ns.db.party.compact = value end)
+    addCheck(col, L.PARTY_SHOW_PORTRAITS, function() return ns.db.party.showPortrait end,
+        function(value) ns.db.party.showPortrait = value end)
+    addCheck(col, L.PARTY_SHOW_MISSING_BUFF, function() return ns.db.party.showMissingBuff end,
+        function(value) ns.db.party.showMissingBuff = value end)
+    addScale(col, "party", L.PARTY_FRAMES .. " · " .. L.SCALE)
+
+    section(col, L.CAST_BAR)
+    addCheck(col, L.ENABLE_CAST_BAR, function() return ns.db.castBar.enabled end,
+        function(value) ns.db.castBar.enabled = value end)
+    addScale(col, "castBar", L.CAST_BAR_SCALE)
+
+    -- General, right column: experience, layout, comfort.
+    col = comfortColumn
+    section(col, L.EXPERIENCE)
+    addCheck(col, L.ENABLE_XP, function() return ns.db.xp.enabled end, function(value) ns.db.xp.enabled = value end)
+    addCheck(col, L.SHOW_AT_CAP, function() return ns.db.xp.showAtCap end, function(value) ns.db.xp.showAtCap = value end)
+    addScale(col, "xp", L.EXPERIENCE .. " · " .. L.SCALE)
+    add(col, 34, function(p, y)
+        local widthLabel = UI.Text(p, 13, T.text); widthLabel:SetPoint("TOPLEFT", 24, y); widthLabel:SetText(L.XP_WIDTH)
+        local widthValue = UI.Text(p, 13, T.goldLight); widthValue:SetPoint("TOPRIGHT", -65, y)
+        refreshers[#refreshers + 1] = function() widthValue:SetText(ns.db.xp.width .. " px") end
+        for _, direction in ipairs({-1, 1}) do
+            local step = UI.Button(p, direction == -1 and "-" or "+", 25)
+            step:SetSize(25, 24); step:SetPoint("TOPRIGHT", direction == -1 and -130 or -25, y + 5)
+            step:SetScript("OnClick", function()
+                ns.db.xp.width = math.max(620, math.min(1600, ns.db.xp.width + direction * 40))
+                ns.Refresh(); ns.Options.Refresh()
+            end)
+        end
+    end)
+    add(col, 34, function(p, y) choice(p, L.QUEST_DISPLAY, "questDisplay", y) end)
+    add(col, 34, function(p, y) choice(p, L.RESTED_DISPLAY, "restedDisplay", y) end)
+
+    section(col, L.LAYOUT)
+    addCheck(col, L.LOCK, function() return ns.db.locked end, function(value) ns.db.locked = value end)
+    addCheck(col, L.LAYOUT_GRID, function() return ns.db.layout.grid end, function(value) ns.db.layout.grid = value end)
+    addCheck(col, L.LAYOUT_SNAP, function() return ns.db.layout.snap end, function(value) ns.db.layout.snap = value end)
+    addCheck(col, L.LAYOUT_DOCK_CLASS, function() return ns.db.layout.attachClass end,
         function(value) ns.db.layout.attachClass = value end)
-    local editLayout = UI.Button(general, L.LAYOUT_EDIT, 220)
-    editLayout:SetPoint("TOPLEFT", 24, -592)
-    editLayout:SetScript("OnClick", function()
+    addButton(col, L.LAYOUT_EDIT, function()
         if ns.Layout.SetEditing(true) then frame:Hide() end
     end)
 
-    divider(general, -638)
-    heading(general, L.CAST_BAR, -654)
-    check(general, L.ENABLE_CAST_BAR, -680, function() return ns.db.castBar.enabled end,
-        function(value) ns.db.castBar.enabled = value end)
-    scale(general, "castBar", L.CAST_BAR_SCALE, -716)
-
-    divider(general, -754)
-    heading(general, L.TARGET_FRAME, -770)
-    check(general, L.ENABLE_TARGET_FRAME, -796, function() return ns.db.target.enabled end,
-        function(value) ns.db.target.enabled = value end)
-    check(general, L.TARGET_OWN_AURA_TIMERS, -828, function() return ns.db.target.showOwnAuraTimers end,
-        function(value) ns.db.target.showOwnAuraTimers = value end)
-    check(general, L.SHOW_TARGET_THREAT, -860, function() return ns.db.target.showThreat end,
-        function(value) ns.db.target.showThreat = value end)
-    scale(general, "target", L.TARGET_FRAME .. " · " .. L.SCALE, -896)
-
-    divider(general, -930)
-    heading(general, L.PARTY_FRAMES, -946)
-    check(general, L.SHOW_PARTY_FRAMES, -972, function() return ns.db.party.enabled end,
-        function(value) ns.db.party.enabled = value end)
-    check(general, L.REPLACE_BLIZZARD_PARTY, -1004, function() return ns.db.party.replaceBlizzard end,
-        function(value) ns.db.party.replaceBlizzard = value end)
-    check(general, L.PARTY_COMPACT, -1036, function() return ns.db.party.compact end,
-        function(value) ns.db.party.compact = value end)
-    check(general, L.PARTY_SHOW_PORTRAITS, -1068, function() return ns.db.party.showPortrait end,
-        function(value) ns.db.party.showPortrait = value end)
-    check(general, L.PARTY_SHOW_MISSING_BUFF, -1100, function() return ns.db.party.showMissingBuff end,
-        function(value) ns.db.party.showMissingBuff = value end)
-    scale(general, "party", L.PARTY_FRAMES .. " · " .. L.SCALE, -1136)
-
-    divider(general, -1170)
-    heading(general, L.COMFORT, -1186)
-    check(general, L.AUTO_REPAIR, -1212, function() return ns.db.comfort.autoRepair end,
+    section(col, L.COMFORT)
+    addCheck(col, L.AUTO_REPAIR, function() return ns.db.comfort.autoRepair end,
         function(value) ns.db.comfort.autoRepair = value; if value then ns.Options.WarnExternalMerchant("repair") end end)
-    check(general, L.SELL_JUNK, -1244, function() return ns.db.comfort.sellJunk end,
+    addCheck(col, L.SELL_JUNK, function() return ns.db.comfort.sellJunk end,
         function(value) ns.db.comfort.sellJunk = value; if value then ns.Options.WarnExternalMerchant("sale") end end)
-    check(general, L.SHOW_TOOLTIP_ITEM_LEVEL, -1276, function() return ns.db.comfort.tooltipItemLevel end,
+    addCheck(col, L.SHOW_TOOLTIP_ITEM_LEVEL, function() return ns.db.comfort.tooltipItemLevel end,
         function(value) ns.db.comfort.tooltipItemLevel = value end)
-    check(general, L.REAGENTS_WARN, -1308, function() return ns.db.reagents.enabled end,
+    addCheck(col, L.REAGENTS_WARN, function() return ns.db.reagents.enabled end,
         function(value) ns.db.reagents.enabled = value end)
-    numberOption(general, -1348, L.REAGENTS_THRESHOLD, 0, 50, L.INVALID_REAGENTS,
+    addNumber(col, L.REAGENTS_THRESHOLD, 0, 50, L.INVALID_REAGENTS,
         function() return ns.db.reagents.threshold end, function(value) ns.db.reagents.threshold = value end)
-    check(general, L.DURABILITY_WARN, -1384, function() return ns.db.durability.warn end,
+    addCheck(col, L.DURABILITY_WARN, function() return ns.db.durability.warn end,
         function(value) ns.db.durability.warn = value end)
-    numberOption(general, -1424, L.DURABILITY_THRESHOLD, 5, 90, L.INVALID_DURABILITY,
+    addNumber(col, L.DURABILITY_THRESHOLD, 5, 90, L.INVALID_DURABILITY,
         function() return ns.db.durability.threshold end, function(value) ns.db.durability.threshold = value end)
-    general:SetHeight(1466)
+    fitColumns(general, unitColumn, comfortColumn)
 
-    check(appearance, L.CLASS_ACCENT, -6, function() return ns.db.classAccent end,
+    -- Appearance: class accent, action bars and minimap left; inventory and unit frames right.
+    local styleColumn, frameColumn = columns(appearance)
+    col = styleColumn
+    addCheck(col, L.CLASS_ACCENT, function() return ns.db.classAccent end,
         function(value)
             ns.db.classAccent = value
             T.SetClassAccent(value)
         end)
-    divider(appearance, -42)
-    heading(appearance, L.ACTION_BARS, -56)
-    check(appearance, L.STYLE_ACTION_BARS, -84, function() return ns.db.actionBars.enabled end,
+    section(col, L.ACTION_BARS)
+    addCheck(col, L.STYLE_ACTION_BARS, function() return ns.db.actionBars.enabled end,
         function(value) ns.db.actionBars.enabled = value end)
-    check(appearance, L.HIDE_EMPTY_ACTION_SLOTS, -116, function() return ns.db.actionBars.hideEmpty end,
+    addCheck(col, L.HIDE_EMPTY_ACTION_SLOTS, function() return ns.db.actionBars.hideEmpty end,
         function(value) ns.db.actionBars.hideEmpty = value end)
-    opacity(appearance, ns.db.actionBars, -154, ns.ActionBars.Refresh)
-
-    divider(appearance, -212)
-    heading(appearance, L.INVENTORY, -230)
-    check(appearance, L.STYLE_INVENTORY, -258, function() return ns.db.inventory.enabled end,
-        function(value) ns.db.inventory.enabled = value end)
-    opacity(appearance, ns.db.inventory, -296, ns.Inventory.Refresh)
-    divider(appearance, -354)
-    heading(appearance, L.UNIT_FRAME_APPEARANCE, -372)
-    check(appearance, L.STYLE_RAID_FRAMES, -401, function() return ns.db.raidFrameStyle end,
-        function(value) ns.db.raidFrameStyle = value end)
-    check(appearance, L.STYLE_ENEMY_FRAMES, -433, function() return ns.db.enemyFrameStyle end,
-        function(value) ns.db.enemyFrameStyle = value end)
-    divider(appearance, -470)
-    heading(appearance, L.MINIMAP, -486)
-    check(appearance, L.MINIMAP_COLLECT_ADDONS, -512, function() return ns.db.minimapButton.collect end,
+    add(col, 52, function(p, y) opacity(p, ns.db.actionBars, y - 6, ns.ActionBars.Refresh) end)
+    section(col, L.MINIMAP)
+    addCheck(col, L.MINIMAP_COLLECT_ADDONS, function() return ns.db.minimapButton.collect end,
         function(value) ns.db.minimapButton.collect = value end)
-    appearance:SetHeight(554)
+
+    col = frameColumn
+    section(col, L.INVENTORY)
+    addCheck(col, L.STYLE_INVENTORY, function() return ns.db.inventory.enabled end,
+        function(value) ns.db.inventory.enabled = value end)
+    add(col, 52, function(p, y) opacity(p, ns.db.inventory, y - 6, ns.Inventory.Refresh) end)
+    section(col, L.UNIT_FRAME_APPEARANCE)
+    addCheck(col, L.STYLE_RAID_FRAMES, function() return ns.db.raidFrameStyle end,
+        function(value) ns.db.raidFrameStyle = value end)
+    addCheck(col, L.STYLE_ENEMY_FRAMES, function() return ns.db.enemyFrameStyle end,
+        function(value) ns.db.enemyFrameStyle = value end)
+    fitColumns(appearance, styleColumn, frameColumn)
 
     local preview=UI.Button(frame,L.PREVIEW_SHOW,200);preview:SetPoint("BOTTOMLEFT",24,66)
     preview:SetScript("OnClick",function() ns.Preview.SetEnabled(not ns.Preview.IsEnabled()) end)

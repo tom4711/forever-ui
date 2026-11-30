@@ -106,3 +106,9 @@ Klassenanzeigen erscheinen nur auf der passenden Klasse und lassen sich pro Char
 Neu: Fehlerisolierung pro Modul beim Laden und Aktualisieren, gedrosselter Junk-Verkauf mit Rücksicht auf Mastercraft, gefilterte Jäger-Unit-Events, Esc schließt die Einstellungen, keine doppelte Zauberleiste beim Angeln mit Forever Fishing, versionierte Einstellungsmigrationen, Profil-Vollständigkeitstest, Zahlenformat aus den Client-Trennzeichen, Reagenzienwarnung für alle Klassen, Erholungsprognose, XP aller Quests im Log, geschätzte Gegner bis zum Aufstieg sowie Begleiter-XP und Treue.
 
 223 Offline-Tests bestehen mit LuaJIT 2.1 (`luajit tests/run.lua`); alle ausgelieferten Lua-Dateien kompilieren, das Paket baut mit 64 Dateien. Der neue Lokalisierungstest fand dabei einen fehlenden englischen Text für den Segen des Lichts. Im Forever-Client zu prüfen: Zauber-IDs der Reagenziengruppen, `GetPetExperience`/`GetPetLoyalty`, `IsResting` im Gasthaus, Verkaufsabstand beim Händler, Angeln mit Forever Fishing und Esc im Einstellungsfenster.
+
+## Einstellungsfenster in zwei Spalten
+
+Das Fenster ist jetzt 880 Pixel breit, und jeder Reiter zeigt zwei Spalten wie Forever Fishing. Allgemein: links Spieler-, Ziel- und Gruppenrahmen sowie Zauberleiste, rechts Erfahrung, Layout und Komfort. Klassen: links die Klassenanzeige, rechts die Tastenkürzel. Aussehen: links Klassenfarbe, Aktionsleisten und Minikarte, rechts Inventar und Einheitenrahmen. Profile: links Name und Knöpfe, rechts die Erklärung. Scrollleiste und der Hinweis „Weitere Einstellungen unten“ bleiben gleich.
+
+Ein neuer Offline-Test baut das Fenster mit Platzhalter-Widgets und prüft, dass alle vier Reiter zwei nicht überlappende Spalten haben. Im Client zu prüfen: abgeschnittene oder überlappende deutsche Texte, die Breite auf kleinen Bildschirmen, und ob Scrollleiste und Hinweis auf Allgemein weiter erscheinen.

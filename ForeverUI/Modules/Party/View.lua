@@ -241,6 +241,21 @@ local function placeBuffIcons(card)
     end
 end
 
+local function placeIdentity(card)
+    local shown = 0
+    for _, icon in ipairs(card.buffIcons) do
+        if icon:IsShown() then shown = shown + 1 end
+    end
+    local nameX, roleX = -66, -11
+    if shown > 0 then
+        local shift = (3 - shown) * iconStep
+        nameX, roleX = -111 + shift, -55 + shift
+    end
+    local nameY = card.iconY + 1
+    card.name:SetPoint("TOPRIGHT", nameX, nameY)
+    card.role:SetPoint("TOPRIGHT", roleX, nameY - 2)
+end
+
 local function layoutCard(card, index, compact, showPortrait, showMissingBuff, height, gap)
     local left = showPortrait and (compact and 43 or 56) or 11
     local nameY = compact and -4 or -8
@@ -256,9 +271,9 @@ local function layoutCard(card, index, compact, showPortrait, showMissingBuff, h
     card.portraitFrame:SetShown(showPortrait)
     card.name:ClearAllPoints()
     card.name:SetPoint("TOPLEFT", left, nameY)
-    card.name:SetPoint("TOPRIGHT", showMissingBuff and -111 or -66, nameY)
+    card.name:SetPoint("TOPRIGHT", -66, nameY)
     card.role:ClearAllPoints()
-    card.role:SetPoint("TOPRIGHT", showMissingBuff and -55 or -11, nameY - 2)
+    card.role:SetPoint("TOPRIGHT", -11, nameY - 2)
     card.iconY = nameY - 1
     placeBuffIcons(card)
 
@@ -415,6 +430,7 @@ local function showMissingBuffs(card, missing)
         icon:SetShown(entry ~= nil)
     end
     placeBuffIcons(card)
+    placeIdentity(card)
     if changed and GameTooltip and GameTooltip:IsOwned(card.button) then showUnitTooltip(card) end
 end
 

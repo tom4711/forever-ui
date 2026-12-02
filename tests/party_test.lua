@@ -408,3 +408,51 @@ test("an unknown member class marks neither Spirit nor Intellect", function()
         end
     end)
 end)
+
+local function textX(widgets, card, text)
+    for _, widget in ipairs(widgets) do
+        if widget.parent == card and widget.text == text and widget.points.TOPRIGHT then
+            return widget.points.TOPRIGHT[1]
+        end
+    end
+end
+
+test("party names keep their width until a missing buff icon is shown", function()
+    withPartyView(function(ns, state, frames, widgets)
+        local live = ns.PartyView.Create(false)
+        live.SetLive(true)
+        live.ApplySettings({showMissingBuff = true})
+        local card = frames[1]
+        live.Render()
+        state.learned, state.auras = {}, {}
+        live.Render("SPELLS_CHANGED")
+        assert(textX(widgets, card, "Tavin") == -66, "no icon should leave the name at the normal inset")
+        assert(textX(widgets, card, "Healer") == -11, "no icon should leave the role at the normal inset")
+        local name = nil
+        for _, widget in ipairs(widgets) do
+            if widget.parent == card and widget.text == "Tavin" then name = widget end
+        end
+        assert(name.points.TOPRIGHT[2] == -8, "the name keeps its vertical position")
+
+        state.class, state.learned = "PRIEST", {[1243] = true}
+        live.Render("SPELLS_CHANGED")
+        assert(familyIcon(widgets, card, "fortitude").shown)
+        assert(textX(widgets, card, "Tavin") == -83, "one icon shifts the name by one step")
+        assert(textX(widgets, card, "Healer") == -27, "one icon shifts the role by one step")
+
+        state.learned = {[1243] = true, [976] = true}
+        live.Render("SPELLS_CHANGED")
+        assert(familyIcon(widgets, card, "fortitude").shown and familyIcon(widgets, card, "shadow").shown)
+        assert(not familyIcon(widgets, card, "spirit").shown)
+        assert(textX(widgets, card, "Tavin") == -97, "two icons shift the name by two steps")
+        assert(textX(widgets, card, "Healer") == -41, "two icons shift the role by two steps")
+
+        state.learned = {[1243] = true, [14752] = true, [976] = true}
+        live.Render("SPELLS_CHANGED")
+        assert(familyIcon(widgets, card, "fortitude").shown)
+        assert(familyIcon(widgets, card, "spirit").shown)
+        assert(familyIcon(widgets, card, "shadow").shown)
+        assert(textX(widgets, card, "Tavin") == -111, "three icons use the existing wide inset")
+        assert(textX(widgets, card, "Healer") == -55, "three icons use the existing role inset")
+    end)
+end)

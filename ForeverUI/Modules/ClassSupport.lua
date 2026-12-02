@@ -77,6 +77,9 @@ local classes = {
         }},
     }},
     ROGUE = {module = "rogue", label = "ROGUE", groups = {
+        {key = "stealthGroup", label = "ROGUE_STEALTH", spells = {
+            {key = "stealth", binding = "RogueStealth", ranks = {1784, 1785, 1786, 1787}},
+        }},
         {key = "interruptGroup", label = "INTERRUPTS", spells = {
             {key = "kick", binding = "RogueKick", interrupt = true, ranks = {1766, 1767, 1768, 1769}},
         }},
@@ -97,6 +100,7 @@ local classes = {
 local stanceNames = {[2457] = "BATTLE_STANCE", [71] = "DEFENSIVE_STANCE", [2458] = "BERSERKER_STANCE"}
 local formSpellIDs = {}
 for _, id in ipairs({768, 5487, 9634, 783, 1066, 33943, 40120, 24858, 33891}) do formSpellIDs[id] = true end
+local stealthSpellIDs = {[1784] = true, [1785] = true, [1786] = true, [1787] = true}
 local comboPower = Enum and Enum.PowerType and Enum.PowerType.ComboPoints or 4
 
 local function secret(value)
@@ -172,7 +176,9 @@ local function createView(class, preview)
     local function makeButton(parent, entry)
         local hint = entry.macro and L.PRIEST_MACRO_NEAR_HINT or L.CLASS_ACTION_HINT
         local button = UI.CreateClassAction(parent, entry, preview, T.icons.xp, L[class.label], hint)
-        if stanceNames[entry.spellID] or formSpellIDs[entry.spellID] then button.activeOutline = UI.ActionOutline(button) end
+        if stanceNames[entry.spellID] or formSpellIDs[entry.spellID] or stealthSpellIDs[entry.spellID] then
+            button.activeOutline = UI.ActionOutline(button)
+        end
         return button
     end
 
@@ -191,6 +197,11 @@ local function createView(class, preview)
     local function updateStatus()
         if class.module == "rogue" then
             writeCombo(status, preview)
+            local id = preview and 1787 or activeStance()
+            local state = id and stealthSpellIDs[id] and "active" or "inactive"
+            for _, button in pairs(groups.stealthGroup.buttons) do
+                UI.SetActionState(button.activeOutline, state)
+            end
         elseif class.module == "druid" then
             local id = preview and 768 or activeStance()
             if id == 768 then
@@ -265,6 +276,8 @@ function S.Init()
     events:RegisterEvent("SPELLS_CHANGED")
     events:RegisterEvent("LEARNED_SPELL_IN_SKILL_LINE")
     if classToken == "ROGUE" then
+        events:RegisterEvent("UPDATE_SHAPESHIFT_FORM")
+        events:RegisterEvent("UPDATE_SHAPESHIFT_FORMS")
         events:RegisterUnitEvent("UNIT_POWER_UPDATE", "player")
         events:RegisterUnitEvent("UNIT_MAXPOWER", "player")
         events:RegisterEvent("PLAYER_TARGET_CHANGED")

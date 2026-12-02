@@ -40,7 +40,7 @@ local fields = {
     mage = classLayout("buffGroup", "utilityGroup", "interruptGroup"),
     shaman = classLayout("totemGroup", "buffGroup", "utilityGroup", "interruptGroup"),
     druid = classLayout("buffGroup", "supportGroup", "formGroup"),
-    rogue = classLayout("interruptGroup"),
+    rogue = classLayout("interruptGroup", "stealthGroup"),
     warrior = classLayout("stanceGroup", "interruptGroup"),
 }
 

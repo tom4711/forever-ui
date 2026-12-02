@@ -393,3 +393,25 @@ test("a secret cat combo value still reaches the druid status", function()
         assert(status, "secret combo points still produce the combo label")
     end)
 end)
+
+test("rogue stealth lights up for any stealth rank", function()
+    local formSpell = 1784
+    withClass("ROGUE", {[1784] = true, [1787] = true}, {
+        GetShapeshiftForm = function() return 1 end,
+        GetShapeshiftFormInfo = function() return "texture", true, true, formSpell end,
+        GetComboPoints = function() return 1 end,
+    }, function(ns, frames, root)
+        local stealth = assert(findSpell(frames, root, 1787), "the highest stealth rank is the button")
+        assert(ns.db.rogue.stealthGroup.position.x == 90 and ns.db.rogue.stealthGroup.position.y == -39)
+        classEvent(frames).OnEvent(classEvent(frames), "UPDATE_SHAPESHIFT_FORM")
+        assert(outlineActive(stealth), "rank 1784 still lights the stealth button")
+        local status
+        for _, label in ipairs(root.labels or {}) do
+            if label.text and label.text:find("Combo points", 1, true) then status = label end
+        end
+        assert(status, "stealth does not replace combo points")
+        formSpell = 768
+        classEvent(frames).OnEvent(classEvent(frames), "UPDATE_SHAPESHIFT_FORM")
+        assert(not outlineActive(stealth))
+    end)
+end)

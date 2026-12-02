@@ -58,7 +58,10 @@ local catalog = {
         {"DruidMoonkin", "BIND_MOONKIN_FORM"},
         {"DruidTree", "BIND_TREE_FORM"},
     },
-    ROGUE = {{"RogueKick", "ROGUE_KICK"}},
+    ROGUE = {
+        {"RogueStealth", "BIND_ROGUE_STEALTH"},
+        {"RogueKick", "ROGUE_KICK"},
+    },
     WARRIOR = {
         {"WarriorBattle", "BATTLE_STANCE"},
         {"WarriorDefensive", "DEFENSIVE_STANCE"},

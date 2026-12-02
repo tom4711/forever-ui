@@ -625,6 +625,7 @@ test("a party cast grows that card and leaves the idle layout alone", function()
         assert(frames[2].parent.parent.height == rested, "the secure frame waits until combat ends")
         assert(frames[3].parent.points.TOPLEFT[2] == idle, "the next card stays put in combat")
         assert(name.text == "Greater Heal" and bar.value > 0, "the cast still shows during combat")
+        assert(name.parent.points.TOPLEFT[2] == -49, "a combat cast sits in the debuff band")
         state.locked = false
         live.Render("PLAYER_REGEN_ENABLED")
         assert(frames[2].height == 94 and frames[2].parent.parent.height == rested + 22)
@@ -636,6 +637,16 @@ test("a party cast grows that card and leaves the idle layout alone", function()
         local compactIdle = frames[3].parent.points.TOPLEFT[2]
         live.Render("UNIT_SPELLCAST_START", "party2")
         assert(frames[2].height == 66 and frames[3].parent.points.TOPLEFT[2] == compactIdle - 22)
+        state.casts = nil
+        live.Render("UNIT_SPELLCAST_STOP", "party2")
+        state.locked = true
+        state.casts = {party2 = {name = "Greater Heal", label = "Greater Heal", icon = 135913, startMs = 1000, endMs = 4000}}
+        live.Render("UNIT_SPELLCAST_START", "party2")
+        assert(frames[2].height == 44, "compact combat does not grow the card")
+        assert(name.parent.points.TOPLEFT[2] == -4, "a compact combat cast stays above the health bar")
+        state.locked = false
+        state.casts = nil
+        live.Render("UNIT_SPELLCAST_STOP", "party2")
         live.ApplySettings({compact = true, showCasts = false})
         live.Render("UNIT_SPELLCAST_START", "party2")
         assert(frames[2].height == 44, "the switch hides the row")

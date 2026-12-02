@@ -310,10 +310,24 @@ local function layoutCard(card, y, compact, showPortrait, showMissingBuff, heigh
         holder:ClearAllPoints()
         holder:SetPoint("TOPLEFT", 0, -y)
         button:SetSize(width, height)
+        card.laidHeight = height
     end
     card.castRow:ClearAllPoints()
-    card.castRow:SetPoint("BOTTOMLEFT", 8, 4)
-    card.castRow:SetPoint("BOTTOMRIGHT", -8, 4)
+    local pending = card.castShown and card.laidHeight ~= (compact and 66 or 94)
+    if pending then
+        card.castRow:SetFrameLevel((button:GetFrameLevel() or 0) + 5)
+        if compact then
+            card.castRow:SetPoint("TOPLEFT", 8, -4)
+            card.castRow:SetPoint("TOPRIGHT", -8, -4)
+        else
+            card.castRow:SetPoint("TOPLEFT", left, -49)
+            card.castRow:SetPoint("TOPRIGHT", barRight, -49)
+        end
+    else
+        card.castRow:SetPoint("BOTTOMLEFT", 8, 4)
+        card.castRow:SetPoint("BOTTOMRIGHT", -8, 4)
+    end
+    if inCombat() then return end
 
     card.portraitFrame:ClearAllPoints()
     card.portraitFrame:SetSize(compact and 27 or 38, compact and 27 or 38)

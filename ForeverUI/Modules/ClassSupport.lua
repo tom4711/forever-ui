@@ -83,6 +83,7 @@ local classes = {
         {key = "interruptGroup", label = "INTERRUPTS", spells = {
             {key = "kick", binding = "RogueKick", interrupt = true, ranks = {1766, 1767, 1768, 1769}},
         }},
+        {key = "poisonGroup", label = "ROGUE_POISONS", spells = {}},
     }},
     WARRIOR = {module = "warrior", label = "WARRIOR", groups = {
         {key = "stanceGroup", label = "STANCES", spells = {
@@ -150,6 +151,48 @@ local function actions(group, preview)
     return entries
 end
 
+local poisonFamilies = {
+    {key = "instant", items = {6947, 6949, 6950, 8926, 8927, 8928, 21927, 43230, 43231},
+        enchants = {323, 324, 325, 623, 624, 625, 2641, 3768, 3769}},
+    {key = "deadly", items = {2892, 2893, 8984, 8985, 20844, 22053, 22054, 43232, 43233},
+        enchants = {7, 8, 626, 627, 2630, 2642, 2643, 3770, 3771}},
+    {key = "wound", items = {10918, 10920, 10921, 10922, 22055, 43234, 43235},
+        enchants = {703, 704, 705, 706, 2644, 3772, 3773}},
+    {key = "anesthetic", items = {21835, 43237}, enchants = {2640, 3774}},
+    {key = "crippling", items = {3775, 3776}, enchants = {22, 603}},
+    {key = "mindNumbing", items = {5237, 6951, 9186}, enchants = {35, 23, 643}},
+}
+
+local function poisonActions()
+    local entries = {}
+    local countOf = C_Item and C_Item.GetItemCount or GetItemCount
+    for _, family in ipairs(poisonFamilies) do
+        local itemID
+        for index = #family.items, 1, -1 do
+            local id = family.items[index]
+            local count = R.Number(R.Call(countOf, id, false, false))
+            if count and count > 0 then itemID = id break end
+        end
+        if itemID then
+            entries[#entries + 1] = {key = family.key, itemID = itemID, enchants = family.enchants,
+                macro = "/use item:" .. itemID .. "\n/use 16"}
+        end
+    end
+    return entries
+end
+
+local function plainEnchant(id)
+    if id == nil or (issecretvalue and issecretvalue(id)) then return nil end
+    return R.Number(id)
+end
+
+local function weaponEnchants()
+    if type(GetWeaponEnchantInfo) ~= "function" then return end
+    local ok, _, _, _, mainID, _, _, _, offID = pcall(GetWeaponEnchantInfo)
+    if not ok then return end
+    return plainEnchant(mainID), plainEnchant(offID)
+end
+
 local function createView(class, preview)
     local L = ns.L
     local hasStatus = class.module == "rogue" or class.module == "warrior" or class.module == "druid"
@@ -176,7 +219,8 @@ local function createView(class, preview)
     local function makeButton(parent, entry)
         local hint = entry.macro and L.PRIEST_MACRO_NEAR_HINT or L.CLASS_ACTION_HINT
         local button = UI.CreateClassAction(parent, entry, preview, T.icons.xp, L[class.label], hint)
-        if stanceNames[entry.spellID] or formSpellIDs[entry.spellID] or stealthSpellIDs[entry.spellID] then
+        if entry.enchants then button.enchants = entry.enchants end
+        if entry.enchants or stanceNames[entry.spellID] or formSpellIDs[entry.spellID] or stealthSpellIDs[entry.spellID] then
             button.activeOutline = UI.ActionOutline(button)
         end
         return button
@@ -201,6 +245,14 @@ local function createView(class, preview)
             local state = id and stealthSpellIDs[id] and "active" or "inactive"
             for _, button in pairs(groups.stealthGroup.buttons) do
                 UI.SetActionState(button.activeOutline, state)
+            end
+            local mainID, offID = weaponEnchants()
+            for _, button in pairs(groups.poisonGroup.buttons) do
+                local lit = false
+                for _, id in ipairs(button.enchants or {}) do
+                    if id == mainID or id == offID then lit = true break end
+                end
+                UI.SetActionState(button.activeOutline, lit and "active" or "inactive")
             end
         elseif class.module == "druid" then
             local id = preview and 768 or activeStance()
@@ -237,7 +289,8 @@ local function createView(class, preview)
         local showRoot = false
         for _, group in ipairs(class.groups) do
             local settings = config[group.key]
-            local entries = visible and settings.enabled and actions(group, preview) or {}
+            local entries = visible and settings.enabled
+                and (group.key == "poisonGroup" and poisonActions() or actions(group, preview)) or {}
             UI.RenderClassGroup(groups[group.key], settings, entries, visible, makeButton)
             showRoot = showRoot or #entries > 0
         end
@@ -281,6 +334,8 @@ function S.Init()
         events:RegisterUnitEvent("UNIT_POWER_UPDATE", "player")
         events:RegisterUnitEvent("UNIT_MAXPOWER", "player")
         events:RegisterEvent("PLAYER_TARGET_CHANGED")
+        events:RegisterEvent("BAG_UPDATE")
+        events:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player")
     elseif classToken == "WARRIOR" then
         events:RegisterEvent("UPDATE_SHAPESHIFT_FORM")
         events:RegisterEvent("UPDATE_SHAPESHIFT_FORMS")
@@ -293,7 +348,8 @@ function S.Init()
     end
     events:SetScript("OnEvent", function(_, event)
         if event == "PLAYER_ENTERING_WORLD" or event == "SPELLS_CHANGED"
-            or event == "LEARNED_SPELL_IN_SKILL_LINE" or event == "UPDATE_SHAPESHIFT_FORMS" then
+            or event == "LEARNED_SPELL_IN_SKILL_LINE" or event == "UPDATE_SHAPESHIFT_FORMS"
+            or event == "BAG_UPDATE" then
             S.Refresh()
         else
             updateStatus()

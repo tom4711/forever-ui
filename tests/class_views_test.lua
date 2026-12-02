@@ -8,7 +8,7 @@ for _, name in ipairs({
     "EnableMouse", "RegisterEvent", "RegisterForClicks", "RegisterForDrag", "SetAllPoints", "SetClampedToScreen",
     "SetColorTexture", "SetFont", "SetHeight", "SetJustifyH", "SetMinMaxValues", "SetMovable", "SetRotation",
     "SetScale", "SetScript", "SetShadowColor", "SetShadowOffset", "SetStatusBarColor", "SetStatusBarTexture",
-    "SetTexCoord", "SetTextColor", "SetTexture", "SetValue", "SetVertexColor", "SetWidth",
+    "SetTexCoord", "SetTextColor", "SetValue", "SetVertexColor", "SetWidth",
 }) do
     methods[name] = function() end
 end
@@ -18,6 +18,7 @@ function methods:SetSize(width, height) self.width, self.height = width, height 
 function methods:SetPoint(...) self.point = {...} end
 function methods:ClearAllPoints() self.point = nil end
 function methods:SetText(text) self.text = text end
+function methods:SetTexture(value) self.texture = value end
 function methods:GetStringWidth() return #self.text * 5 end
 function methods:SetAttribute(key, value) self.attributes[key] = value end
 function methods:SetShown(shown) self.shown = shown end
@@ -413,5 +414,46 @@ test("rogue stealth lights up for any stealth rank", function()
         formSpell = 768
         classEvent(frames).OnEvent(classEvent(frames), "UPDATE_SHAPESHIFT_FORM")
         assert(not outlineActive(stealth))
+    end)
+end)
+
+local function findMacro(frames, root, needle)
+    for _, frame in ipairs(frames) do
+        local macro = frame.attributes and frame.attributes.macrotext1
+        if frame.shown ~= false and frame.parent and frame.parent.parent == root and type(macro) == "string"
+            and macro:find(needle, 1, true) then
+            return frame
+        end
+    end
+end
+
+test("rogue poison buttons use the best bag item and light either weapon", function()
+    local bags = {[2892] = 1, [43233] = 1}
+    local enchantMain, enchantOff = nil, 3771
+    withClass("ROGUE", {}, {
+        GetItemCount = function(id) return bags[id] or 0 end,
+        GetItemIcon = function(id) return id end,
+        GetItemInfo = function(id) return "Item " .. id end,
+        GetWeaponEnchantInfo = function() return true, 0, 0, enchantMain, true, 0, 0, enchantOff end,
+        GetComboPoints = function() return 0 end,
+    }, function(ns, frames, root)
+        local deadly = assert(findMacro(frames, root, "item:43233"), "the highest deadly item in the bags wins")
+        assert(findMacro(frames, root, "item:2892") == nil)
+        assert(deadly.attributes.macrotext1 == "/use item:43233\n/use 16")
+        local icon = false
+        for _, texture in ipairs(deadly.textures or {}) do
+            if texture.texture == 43233 then icon = true end
+        end
+        assert(icon, "the button icon is the item icon")
+        assert(findMacro(frames, root, "item:6947") == nil, "an absent family has no button")
+        assert(ns.db.rogue.poisonGroup.position.x == 14 and ns.db.rogue.poisonGroup.position.y == -107)
+        classEvent(frames).OnEvent(classEvent(frames), "UNIT_INVENTORY_CHANGED", "player")
+        assert(outlineActive(deadly), "an off-hand deadly enchant lights the button")
+        enchantOff = nil
+        classEvent(frames).OnEvent(classEvent(frames), "UNIT_INVENTORY_CHANGED", "player")
+        assert(not outlineActive(deadly))
+        bags[43233] = nil
+        classEvent(frames).OnEvent(classEvent(frames), "BAG_UPDATE")
+        assert(findMacro(frames, root, "item:43233") == nil, "removing the item removes the button")
     end)
 end)

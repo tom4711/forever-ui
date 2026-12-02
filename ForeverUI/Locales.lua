@@ -303,6 +303,8 @@ en.SHOW_WARRIOR_STANCES = "Show stance actions"; de.SHOW_WARRIOR_STANCES = "Halt
 en.ROGUE_KICK = "Kick"; de.ROGUE_KICK = "Tritt"
 en.ROGUE_STEALTH = "Stealth"; de.ROGUE_STEALTH = "Verstohlenheit"
 en.SHOW_ROGUE_STEALTH = "Show Stealth"; de.SHOW_ROGUE_STEALTH = "Verstohlenheit einblenden"
+en.ROGUE_POISONS = "Poisons"; de.ROGUE_POISONS = "Gifte"
+en.SHOW_ROGUE_POISONS = "Show poisons"; de.SHOW_ROGUE_POISONS = "Gifte einblenden"
 en.BIND_ROGUE_STEALTH = "Stealth"; de.BIND_ROGUE_STEALTH = "Verstohlenheit"
 en.COMBO_POINTS = "Combo points"; de.COMBO_POINTS = "Combopunkte"
 en.STANCES = "Stances"; de.STANCES = "Haltungen"

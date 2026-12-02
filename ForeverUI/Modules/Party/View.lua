@@ -24,6 +24,16 @@ local priestFamilies = {fortitude = "fortitude", spirit = "divineSpirit", shadow
 local classFamilies = {intellect = "MAGE", mark = "DRUID"}
 local blessingKeys = {might = true, greaterMight = true, wisdom = true, greaterWisdom = true,
     kings = true, greaterKings = true, salvation = true}
+local blessingLines = {
+    {25782, 25916},
+    {19740, 19834, 19835, 19836, 19837, 19838, 25291, 27140, 48931, 48932},
+    {25894, 25918},
+    {19742, 19850, 19852, 19853, 19854, 25290, 27142, 48935, 48936},
+    {25898},
+    {20217},
+    {25895},
+    {1038},
+}
 local previewSpells = {fortitude = 1243, spirit = 14752, shadow = 976}
 
 local function secret(value)
@@ -358,6 +368,16 @@ local function familySpells(family)
     return lists
 end
 
+local function knownBlessing(ids)
+    for _, line in ipairs(blessingLines) do
+        local known
+        for _, id in ipairs(line) do
+            if ids[id] and R.SpellKnown(id) then known = id end
+        end
+        if known then return known end
+    end
+end
+
 local function learnedFamilies()
     local result = {}
     for _, family in ipairs(familyOrder) do
@@ -368,6 +388,7 @@ local function learnedFamilies()
                 if R.SpellKnown(id) and (not best or id > best) then best = id end
             end
         end
+        if family == "blessing" then best = knownBlessing(ids) end
         if best then
             result[#result + 1] = {family = family, ids = ids, spellName = spellName(best),
                 texture = spellTexture(best), manaOnly = manaFamilies[family] == true}

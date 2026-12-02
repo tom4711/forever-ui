@@ -456,3 +456,28 @@ test("party names keep their width until a missing buff icon is shown", function
         assert(textX(widgets, card, "Healer") == -55, "three icons use the existing role inset")
     end)
 end)
+
+test("the missing blessing icon prefers a greater blessing over a higher normal rank", function()
+    withPartyView(function(ns, state, frames, widgets)
+        local live = ns.PartyView.Create(false)
+        live.SetLive(true)
+        live.ApplySettings({showMissingBuff = true})
+        local card = frames[1]
+        state.class, state.auras = "PALADIN", {}
+
+        state.learned = {[48932] = true, [25782] = true}
+        live.Render("SPELLS_CHANGED")
+        assert(familyIcon(widgets, card, "blessing").texture == 25782,
+            "Greater Might wins over the higher normal Might rank")
+
+        state.learned = {[19740] = true, [48932] = true}
+        live.Render("SPELLS_CHANGED")
+        assert(familyIcon(widgets, card, "blessing").texture == 48932,
+            "the last learned Might rank is the icon when no greater blessing is known")
+
+        state.learned = {[20217] = true, [1038] = true}
+        live.Render("SPELLS_CHANGED")
+        assert(familyIcon(widgets, card, "blessing").texture == 20217,
+            "Kings wins over Salvation when no earlier blessing line is known")
+    end)
+end)

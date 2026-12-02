@@ -54,6 +54,21 @@ local function refreshHealth()
         R.Call(UnitCanAttack, "player", "target") == true)
 end
 
+local powerTokens = {[0] = "MANA", [1] = "RAGE", [2] = "FOCUS", [3] = "ENERGY"}
+local function targetPowerType()
+    if type(UnitPowerType) ~= "function" then return nil end
+    local ok, id, token = pcall(UnitPowerType, "target")
+    if not ok then return nil end
+    if type(token) == "string" and token ~= "" and not (issecretvalue and issecretvalue(token)) then
+        return token
+    end
+    return powerTokens[R.Number(id)]
+end
+
+local function refreshPower()
+    view.Power(M.Value(UnitPower, "target"), M.Value(UnitPowerMax, "target"), targetPowerType())
+end
+
 local function refreshAuras()
     view.Buffs(M.Auras(view.AuraLimit, "HELPFUL", true))
     local showTimers = ns.db.target.showOwnAuraTimers ~= false
@@ -74,10 +89,12 @@ local function refreshTarget()
         refreshIdentity()
         refreshDestination()
         refreshHealth()
+        refreshPower()
         refreshAuras()
         refreshCast()
         refreshThreat()
     else
+        view.Power(nil, nil, nil)
         view.Destination(nil, false)
         view.Cast(nil)
         view.Threat(nil)
@@ -145,6 +162,8 @@ local function onEvent(_, event, unit)
         if event == "UNIT_HEALTH" or event == "UNIT_MAXHEALTH" then
             refreshHealth()
             if R.Call(UnitIsDead, "target") == true then view.Threat(nil) end
+        elseif event == "UNIT_POWER_UPDATE" or event == "UNIT_MAXPOWER" then
+            refreshPower()
         elseif event == "UNIT_TARGET" or (event == "UNIT_NAME_UPDATE" and unit == "targettarget") then
             refreshDestination()
         elseif event == "UNIT_NAME_UPDATE" or event == "UNIT_LEVEL" or event == "UNIT_PORTRAIT_UPDATE" then
@@ -198,7 +217,8 @@ function Target.Init()
         "PLAYER_ROLES_ASSIGNED", "GROUP_ROSTER_UPDATE"}) do
         events:RegisterEvent(event)
     end
-    for _, event in ipairs({"UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_LEVEL", "UNIT_PORTRAIT_UPDATE", "UNIT_TARGET"}) do
+    for _, event in ipairs({"UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_LEVEL", "UNIT_PORTRAIT_UPDATE", "UNIT_TARGET",
+        "UNIT_POWER_UPDATE", "UNIT_MAXPOWER"}) do
         events:RegisterUnitEvent(event, "target")
     end
     events:RegisterUnitEvent("UNIT_NAME_UPDATE", "target", "targettarget")

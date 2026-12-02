@@ -50,7 +50,7 @@ test("target frame clears its destination and follows changes to the target's ta
             UI = {Place = noop},
             TargetView = {Create = function()
                 return {
-                    frame = frame, SetUnitWatch = noop, Health = noop, Cast = noop, AuraLimit = 10,
+                    frame = frame, SetUnitWatch = noop, Health = noop, Power = noop, Cast = noop, AuraLimit = 10,
                     Identity = function(_, _, className) targetClass = className end,
                     NativeBuffs = true, NativeDebuffs = true, RefreshNativeAuras = noop,
                     Buffs = function(auras, blocked) buffs, nativeFallback = auras, blocked end,
@@ -242,6 +242,7 @@ local function withTargetAuraView(native, body)
         SetFormattedText = function(self, format, ...) self.text = format:format(...) end,
         SetTexture = function(self, value) self.texture = value end,
         SetValue = function(self, value) self.value = value end,
+        SetMinMaxValues = function(self, minValue, maxValue) self.min, self.max = minValue, maxValue end,
         SetStatusBarColor = function(self, ...) self.color = {...} end,
         SetScript = function(self, key, callback) self[key] = callback end,
         GetFrameLevel = function() return 1 end,
@@ -479,5 +480,30 @@ test("readable target buffs show compact countdowns from other casters and clear
         local row = icon.parent.parent
         row.OnUpdate(row, 0.25)
         assert(timer.text == "" and rawget(row, "OnUpdate") == nil)
+    end)
+end)
+
+test("target resource bar shows mana and rage and hides an unreadable power value", function()
+    withTargetAuraView(false, function(view, widgets)
+        local function powerBar()
+            for _, widget in ipairs(widgets) do
+                if widget.kind == "StatusBar" and widget.powerBar then return widget end
+            end
+        end
+        view.Power(40, 100, "MANA")
+        local bar = assert(powerBar())
+        assert(bar.shown and bar.value == 40 and bar.max == 100)
+        assert(bar.color[2] > bar.color[1], "mana is not the rage red")
+        view.Power(30, 100, "RAGE")
+        assert(bar.shown and bar.color[1] > bar.color[2])
+        view.Power(nil, nil, nil)
+        assert(not bar.shown)
+        view.Power(0, 0, "MANA")
+        assert(not bar.shown)
+        local panel
+        for _, widget in ipairs(widgets) do
+            if widget.kind == "Frame" and widget.height == 97 then panel = widget end
+        end
+        assert(panel, "the target panel grows by 12 pixels")
     end)
 end)

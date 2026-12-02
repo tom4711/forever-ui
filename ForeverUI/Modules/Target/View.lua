@@ -3,7 +3,7 @@ local UI, T, R, M, L = ns.UI, ns.Theme, ns.Read, ns.TargetModel, ns.L
 local TargetView = {}
 ns.TargetView = TargetView
 
-local width, panelHeight, castHeight, threatHeight, gap = 304, 85, 26, 24, 4
+local width, panelHeight, castHeight, threatHeight, gap = 304, 97, 26, 24, 4
 local auraSize, auraGap, auraLimit = 24, 4, 10
 local auraRowHeight = auraSize + 12
 local barTexture = [[Interface\TargetingFrame\UI-StatusBar]]
@@ -245,10 +245,16 @@ function TargetView.Create(name, preview)
     healthTrack:SetPoint("TOPRIGHT", -12, -47)
     healthTrack:SetHeight(8)
     local healthBar = makeBar(panel, healthTrack)
+    local powerTrack = UI.Rect(panel, T.inset, "BACKGROUND")
+    powerTrack:SetPoint("TOPLEFT", 67, -59)
+    powerTrack:SetPoint("TOPRIGHT", -12, -59)
+    powerTrack:SetHeight(8)
+    local powerBar = makeBar(panel, powerTrack)
+    powerBar.powerBar = true
 
     local destinationRow = CreateFrame("Frame", nil, panel)
-    destinationRow:SetPoint("TOPLEFT", 10, -61)
-    destinationRow:SetPoint("TOPRIGHT", -10, -61)
+    destinationRow:SetPoint("TOPLEFT", 10, -73)
+    destinationRow:SetPoint("TOPRIGHT", -10, -73)
     destinationRow:SetHeight(17)
     UI.DecorateGroup(destinationRow)
     local destinationLabel = UI.Text(destinationRow, 10, T.muted)
@@ -425,6 +431,20 @@ function TargetView.Create(name, preview)
         setHealth(healthBar, healthAmount, current, maximum)
     end
 
+    local powerFallback = {RAGE = {0.82, 0.23, 0.2}, ENERGY = {0.93, 0.76, 0.22}, FOCUS = {0.93, 0.76, 0.22}}
+    function view.Power(current, maximum, powerType)
+        local numericMax = R.Number(maximum)
+        local show = powerType ~= nil and numericMax ~= nil and numericMax > 0
+        powerBar:SetShown(show)
+        powerTrack:SetShown(show)
+        if not show then return end
+        local color = PowerBarColor and PowerBarColor[powerType]
+        if color then powerBar:SetStatusBarColor(color.r, color.g, color.b)
+        else powerBar:SetStatusBarColor(unpack(powerFallback[powerType] or T.teal)) end
+        powerBar:SetMinMaxValues(0, maximum)
+        powerBar:SetValue(R.Number(current) or 0)
+    end
+
     function view.Threat(data)
         local shown = data ~= nil
         if threatPanel:IsShown() ~= shown then
@@ -562,6 +582,7 @@ function TargetView.Create(name, preview)
         view.Identity(L.TARGET_DEMO, 32, L.MAGE)
         view.Destination(nil, true)
         view.Health(7580, 9400, true)
+        view.Power(80, 100, "MANA")
         view.Threat(showThreat ~= false and {percent = 92, state = "warning"} or nil)
         view.Cast({name = L.TARGET_CAST_DEMO, icon = 135812, startTime = now - 1.1, endTime = now + 1.4, interruptible = true})
         view.Buffs({{name = L.BUFFS, icon = 135906, duration = 1800, expirationTime = now + 1200}})

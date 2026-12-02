@@ -49,8 +49,8 @@ de.LEVEL_PREFIX="Stufe";de.MAX_LEVEL="Maximallevel";de.MAX_LEVEL_HINT="Maximalle
 de.RESET_MEASUREMENT="Messung nach einer Datenlücke neu begonnen; fehlende Gewinne wurden nicht geschätzt.";
 en.SHOW_AT_CAP="Show XP panel at maximum level"
 de.SHOW_AT_CAP="XP-Anzeige am Maximallevel zeigen"
-en.ALPHA_NOTE="Alpha version · Please verify behavior in game."
-de.ALPHA_NOTE="Alpha-Version · Bitte Verhalten im Spiel prüfen."
+en.ALPHA_NOTE="Version 0.2"
+de.ALPHA_NOTE="Version 0.2"
 en.FEED_STATE_unlearned="Learn Feed Pet first.";en.FEED_STATE_missing="Call your pet first.";en.FEED_STATE_dead="Revive your pet before feeding it."
 en.FEED_STATE_unselected="Right-click to select food.";en.FEED_STATE_loading="Food data is loading; try again shortly."
 en.FEED_STATE_empty="The selected food is used up. Right-click to choose another.";en.FEED_STATE_unsuitable="Your current pet cannot eat this food. Right-click to choose another."

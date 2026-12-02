@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: Forever UI
-## Notes: Class controls and XP tools in an ornate gold and petrol style. Alpha build.
+## Notes: Class controls and XP tools in an ornate gold and petrol style.
 ## Author: tom4711
-## Version: 0.1.55-alpha
+## Version: 0.2
 ## SavedVariables: ForeverUIProfilesDB
 ## SavedVariablesPerCharacter: ForeverUICharDB
 

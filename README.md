@@ -4,15 +4,9 @@ Ein eigenständiges WoW-Forever-Addon für Spieler-, Ziel- und Gruppenrahmen, Kl
 
 ## Stand
 
-**Aktueller Stand (0.1.55-alpha mit Review-Ergänzungen):** Reagenzien- und Haltbarkeitswarnungen, neue Werte im XP-Tooltip, Begleiter-XP und Treue für Jäger sowie ein überarbeitetes Einstellungsfenster mit gut sichtbarer Scrollleiste. Außerdem lädt jedes Modul jetzt einzeln, sodass ein Fehler in einem Modul die anderen nicht mehr stoppt. Was noch im Spiel zu prüfen ist, steht in [docs/testing.md](docs/testing.md#review-umsetzung-nach-0155).
+**0.2** ist der aktuelle Stand für den eigenen Forever-Client. Das Einstellungsfenster ist 880 Pixel breit; jeder Reiter zeigt zwei Spalten. Allgemein liegt links bei den Rahmen und der Zauberleiste, rechts bei Erfahrung, Layout und Komfort. Klassen zeigt links die Klassenanzeige und rechts die Tastenkürzel. Aussehen trennt Gestaltung und Einheitenrahmen, Profile trennt die Knöpfe von der Erklärung.
 
-**0.1.35-alpha** bündelt die Korrekturen aus dem Wartungsreview. Die [aktuelle Prüfrunde](docs/testing.md#prüfrunde-0135-alpha) beschreibt die Abläufe für den Test im Forever-Client.
-
-**0.1.24-alpha** zeigt die eigene Spieler-Zauberleiste als schmales Panel mit kleinem Icon, Zaubername, Restzeit und einer dünnen Fortschrittslinie. Unter **Allgemein → Zauberleiste** kannst du auf die Blizzard-Anzeige zurückschalten oder die Größe einstellen. Zum Platzieren kannst du die Vorschau öffnen und bei entsperrten Positionen mit Alt beziehungsweise Option ziehen.
-
-**0.1.18-alpha** bringt kompakte Klassenanzeigen für Jäger, Paladin und Hexer. Beim Jäger ergänzt die Begleitergruppe Rufen und Freigeben. Der Paladin kann Freiheit und Schutz auf sich selbst wirken. Der Hexer erhält Lebenslinie und die Herstellung eines Gesundheitssteins als Schnellzauber. Die Gruppen lassen sich in den Klassenoptionen einzeln einblenden und bei entsperrten Positionen verschieben.
-
-**0.1.17-alpha** zeigt Buffs und Debuffs im Spielerrahmen in zwei festen Zeilen. Für zeitlich begrenzte Auren erscheint die Restzeit, soweit der Client sie bereitstellt. Weitere Icons einer Zeile sind per Mausrad erreichbar. Im Forever-Client zeichnet der native Aura-Container des Spiels die Icons und Restzeiten auch im Kampf. Das Priester-Control zeigt seine Zauber und Schnellzauber in kompakten Gruppen. Den aktuellen Stand der Prüfung im Spiel führt [docs/testing.md](docs/testing.md).
+Enthalten sind Reagenzien- und Haltbarkeitswarnungen, die zusätzlichen XP-Tooltip-Werte, Begleiter-XP und Treue für Jäger sowie das getrennte Laden der Module. Was im Spiel noch offen ist, steht in [docs/testing.md](docs/testing.md).
 
 ## Funktionen
 

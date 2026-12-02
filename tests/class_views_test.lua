@@ -218,3 +218,61 @@ test("a mage action group keeps its saved class anchor without a standalone titl
         assert(not group.moving and ns.db.mage.utilityGroup.position.x == 178 and ns.db.mage.utilityGroup.position.y == -54)
     end)
 end)
+
+test("brilliance and gift are friendly macros and rebirth targets the current unit", function()
+    local function withClass(classToken, known, check)
+        local frames = {}
+        withGlobals({
+            UIParent = {},
+            GetLocale = function() return "enUS" end,
+            InCombatLockdown = function() return false end,
+            IsAltKeyDown = function() return false end,
+            IsShiftKeyDown = function() return false end,
+            UnitClass = function() return classToken, classToken end,
+            IsPlayerSpell = function(id) return known[id] == true end,
+            C_SpellBook = false, C_Spell = false, IsSpellKnown = false,
+            GetSpellTexture = function(id) return id end,
+            GetSpellInfo = function(id) return "Spell " .. id end,
+            CreateFrame = function(kind, _, parent, template)
+                local frame = widget(kind, parent, template)
+                function frame:SetScript(event, callback) self[event] = callback end
+                function frame:GetPoint() return unpack(self.point or {}) end
+                frames[#frames + 1] = frame
+                return frame
+            end,
+        }, function()
+            local ns = {}
+            for _, file in ipairs({
+                "Locales.lua", "Core/Read.lua", "Core/CombatQueue.lua", "Core/Bindings.lua", "Core/FriendlyBuffs.lua",
+                "Core/Settings.lua", "UI/Theme.lua", "UI/Widgets.lua", "Modules/ClassSupport.lua",
+            }) do
+                loadAddon(file, ns)
+            end
+            ns.db = ns.Settings.Load(nil)
+            ns.Preview = {IsEnabled = function() return false end}
+            ns.Refresh = ns.ClassSupport.Refresh
+            ns.Bindings.Refresh = function() end
+            ns.UI.TrackSpellCooldown = function() end
+            ns.UI.TrackSpellPower = function() end
+            ns.ClassSupport.Init()
+            check(ns, frames, frames[1])
+        end)
+    end
+
+    withClass("MAGE", {[23028] = true, [27126] = true}, function(_, frames, root)
+        local brilliance = assert(findSpell(frames, root, 27126), "highest known brilliance rank")
+        assert(brilliance.attributes.type1 == "macro")
+        assert(brilliance.attributes.macrotext1:find("Spell 27126", 1, true))
+        assert(brilliance.attributes.macrotext1:find("[@mouseover,help,nodead]", 1, true))
+    end)
+
+    withClass("DRUID", {[21849] = true, [21850] = true, [20748] = true, [20484] = true}, function(ns, frames, root)
+        local gift = assert(findSpell(frames, root, 21850), "highest known gift rank")
+        assert(gift.attributes.type1 == "macro")
+        assert(gift.attributes.macrotext1:find("Spell 21850", 1, true))
+        local rebirth = assert(findSpell(frames, root, 20748), "highest known rebirth rank")
+        assert(rebirth.attributes.type1 == "spell" and rebirth.attributes.spell == 20748)
+        assert(rebirth.attributes.macrotext1 == nil and rebirth.attributes.unit == nil)
+        assert(ns.db.druid.supportGroup and ns.db.druid.supportGroup.position.x == 166)
+    end)
+end)

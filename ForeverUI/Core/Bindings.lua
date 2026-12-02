@@ -38,6 +38,7 @@ local catalog = {
     },
     MAGE = {
         {"MageIntellect", "BIND_ARCANE_INTELLECT"},
+        {"MageBrilliance", "BIND_ARCANE_BRILLIANCE"},
         {"MageCounterspell", "MAGE_COUNTERSPELL"},
     },
     SHAMAN = {
@@ -47,6 +48,7 @@ local catalog = {
     },
     DRUID = {
         {"DruidMark", "BIND_MARK_OF_THE_WILD"},
+        {"DruidGift", "BIND_GIFT_OF_THE_WILD"},
         {"DruidThorns", "BIND_THORNS"},
     },
     ROGUE = {{"RogueKick", "ROGUE_KICK"}},

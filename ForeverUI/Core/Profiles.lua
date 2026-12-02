@@ -39,7 +39,7 @@ local fields = {
     priest = classLayout("buffGroup", "supportGroup", "macroGroup"),
     mage = classLayout("buffGroup", "utilityGroup", "interruptGroup"),
     shaman = classLayout("totemGroup", "buffGroup", "utilityGroup", "interruptGroup"),
-    druid = classLayout("buffGroup", "supportGroup"),
+    druid = classLayout("buffGroup", "supportGroup", "formGroup"),
     rogue = classLayout("interruptGroup"),
     warrior = classLayout("stanceGroup", "interruptGroup"),
 }

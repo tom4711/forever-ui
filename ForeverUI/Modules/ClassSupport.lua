@@ -66,6 +66,15 @@ local classes = {
         {key = "supportGroup", label = "DRUID_REBIRTH", spells = {
             {key = "rebirth", ranks = {20484, 20739, 20742, 20747, 20748}},
         }},
+        {key = "formGroup", label = "DRUID_FORMS", spells = {
+            {key = "cat", binding = "DruidCat", ranks = {768}},
+            {key = "bear", binding = "DruidBear", ranks = {5487, 9634}},
+            {key = "travel", binding = "DruidTravel", ranks = {783}},
+            {key = "aquatic", binding = "DruidAquatic", ranks = {1066}},
+            {key = "flight", binding = "DruidFlight", ranks = {33943, 40120}},
+            {key = "moonkin", binding = "DruidMoonkin", ranks = {24858}},
+            {key = "tree", binding = "DruidTree", ranks = {33891}},
+        }},
     }},
     ROGUE = {module = "rogue", label = "ROGUE", groups = {
         {key = "interruptGroup", label = "INTERRUPTS", spells = {
@@ -86,6 +95,8 @@ local classes = {
 }
 
 local stanceNames = {[2457] = "BATTLE_STANCE", [71] = "DEFENSIVE_STANCE", [2458] = "BERSERKER_STANCE"}
+local formSpellIDs = {}
+for _, id in ipairs({768, 5487, 9634, 783, 1066, 33943, 40120, 24858, 33891}) do formSpellIDs[id] = true end
 local comboPower = Enum and Enum.PowerType and Enum.PowerType.ComboPoints or 4
 
 local function secret(value)
@@ -137,7 +148,7 @@ end
 
 local function createView(class, preview)
     local L = ns.L
-    local hasStatus = class.module == "rogue" or class.module == "warrior"
+    local hasStatus = class.module == "rogue" or class.module == "warrior" or class.module == "druid"
     local root
     if hasStatus then
         root = UI.CreatePanel(UIParent)
@@ -161,20 +172,37 @@ local function createView(class, preview)
     local function makeButton(parent, entry)
         local hint = entry.macro and L.PRIEST_MACRO_NEAR_HINT or L.CLASS_ACTION_HINT
         local button = UI.CreateClassAction(parent, entry, preview, T.icons.xp, L[class.label], hint)
-        if stanceNames[entry.spellID] then button.activeOutline = UI.ActionOutline(button) end
+        if stanceNames[entry.spellID] or formSpellIDs[entry.spellID] then button.activeOutline = UI.ActionOutline(button) end
         return button
+    end
+
+    local function writeCombo(target, previewValues)
+        local current, maximum
+        if previewValues then current, maximum = 3, 5 else current, maximum = comboPoints() end
+        if secret(current) or secret(maximum) then
+            if pcall(target.SetFormattedText, target, "%s %s/%s", L.COMBO_POINTS, current, maximum) then return end
+            target:SetText(L.COMBO_POINTS .. " –")
+        else
+            local amount = current and (current .. "/" .. maximum) or "–"
+            target:SetText(L.COMBO_POINTS .. " " .. amount)
+        end
     end
 
     local function updateStatus()
         if class.module == "rogue" then
-            local current, maximum
-            if preview then current, maximum = 3, 5 else current, maximum = comboPoints() end
-            if secret(current) or secret(maximum) then
-                if pcall(status.SetFormattedText, status, "%s %s/%s", L.COMBO_POINTS, current, maximum) then return end
-                status:SetText(L.COMBO_POINTS .. " –")
+            writeCombo(status, preview)
+        elseif class.module == "druid" then
+            local id = preview and 768 or activeStance()
+            if id == 768 then
+                writeCombo(status, preview)
+            elseif id then
+                local name = R.Call(GetSpellInfo, id)
+                status:SetText(type(name) == "string" and name or "")
             else
-                local amount = current and (current .. "/" .. maximum) or "–"
-                status:SetText(L.COMBO_POINTS .. " " .. amount)
+                status:SetText("")
+            end
+            for _, button in pairs(groups.formGroup.buttons) do
+                UI.SetActionState(button.activeOutline, button.spellID == id and "active" or "inactive")
             end
         elseif class.module == "warrior" then
             local id = preview and 2457 or activeStance()
@@ -243,6 +271,12 @@ function S.Init()
     elseif classToken == "WARRIOR" then
         events:RegisterEvent("UPDATE_SHAPESHIFT_FORM")
         events:RegisterEvent("UPDATE_SHAPESHIFT_FORMS")
+    elseif classToken == "DRUID" then
+        events:RegisterEvent("UPDATE_SHAPESHIFT_FORM")
+        events:RegisterEvent("UPDATE_SHAPESHIFT_FORMS")
+        events:RegisterUnitEvent("UNIT_POWER_UPDATE", "player")
+        events:RegisterUnitEvent("UNIT_MAXPOWER", "player")
+        events:RegisterEvent("PLAYER_TARGET_CHANGED")
     end
     events:SetScript("OnEvent", function(_, event)
         if event == "PLAYER_ENTERING_WORLD" or event == "SPELLS_CHANGED"

@@ -160,6 +160,7 @@ local classOptions = {
     DRUID = {enable = "ENABLE_DRUID", groups = {
         {"buffGroup", "SHOW_FRIENDLY_BUFFS"},
         {"supportGroup", "SHOW_DRUID_REBIRTH"},
+        {"formGroup", "SHOW_DRUID_FORMS"},
     }},
     ROGUE = {enable = "ENABLE_ROGUE", groups = {{"interruptGroup", "SHOW_INTERRUPTS"}}},
     WARRIOR = {enable = "ENABLE_WARRIOR", groups = {
@@ -831,7 +832,7 @@ local function build()
         for _, moduleName in ipairs({"mage", "shaman", "druid", "rogue", "warrior"}) do
             local current, defaults = ns.db[moduleName], fresh[moduleName]
             current.position = defaults.position
-            for _, key in ipairs({"totemGroup", "buffGroup", "supportGroup", "utilityGroup", "stanceGroup", "interruptGroup"}) do
+            for _, key in ipairs({"totemGroup", "buffGroup", "supportGroup", "utilityGroup", "formGroup", "stanceGroup", "interruptGroup"}) do
                 if defaults[key] then current[key].position = defaults[key].position end
             end
         end

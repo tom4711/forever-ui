@@ -236,6 +236,7 @@ test("brilliance and gift are friendly macros and rebirth targets the current un
             CreateFrame = function(kind, _, parent, template)
                 local frame = widget(kind, parent, template)
                 function frame:SetScript(event, callback) self[event] = callback end
+                function frame:RegisterUnitEvent() end
                 function frame:GetPoint() return unpack(self.point or {}) end
                 frames[#frames + 1] = frame
                 return frame
@@ -274,5 +275,121 @@ test("brilliance and gift are friendly macros and rebirth targets the current un
         assert(rebirth.attributes.type1 == "spell" and rebirth.attributes.spell == 20748)
         assert(rebirth.attributes.macrotext1 == nil and rebirth.attributes.unit == nil)
         assert(ns.db.druid.supportGroup and ns.db.druid.supportGroup.position.x == 166)
+    end)
+end)
+
+local function withClass(classToken, known, extra, check)
+    local frames = {}
+    local globals = {
+        UIParent = {},
+        GetLocale = function() return "enUS" end,
+        InCombatLockdown = function() return false end,
+        IsAltKeyDown = function() return false end,
+        IsShiftKeyDown = function() return false end,
+        UnitClass = function() return classToken, classToken end,
+        IsPlayerSpell = function(id) return known[id] == true end,
+        C_SpellBook = false, C_Spell = false, IsSpellKnown = false,
+        GetSpellTexture = function(id) return id end,
+        GetSpellInfo = function(id) return "Spell " .. id end,
+        CreateFrame = function(kind, _, parent, template)
+            local frame = widget(kind, parent, template)
+            function frame:SetScript(event, callback) self[event] = callback end
+            function frame:RegisterUnitEvent() end
+            function frame:GetPoint() return unpack(self.point or {}) end
+            function frame:SetTexture(value) self.texture = value end
+            frames[#frames + 1] = frame
+            return frame
+        end,
+    }
+    for key, value in pairs(extra or {}) do globals[key] = value end
+    withGlobals(globals, function()
+        local ns = {}
+        for _, file in ipairs({
+            "Locales.lua", "Core/Read.lua", "Core/CombatQueue.lua", "Core/Bindings.lua", "Core/FriendlyBuffs.lua",
+            "Core/Settings.lua", "UI/Theme.lua", "UI/Widgets.lua", "Modules/ClassSupport.lua",
+        }) do
+            loadAddon(file, ns)
+        end
+        ns.db = ns.Settings.Load(nil)
+        ns.Preview = {IsEnabled = function() return false end}
+        ns.Refresh = ns.ClassSupport.Refresh
+        ns.Bindings.Refresh = function() end
+        ns.UI.TrackSpellCooldown = function() end
+        ns.UI.TrackSpellPower = function() end
+        ns.ClassSupport.Init()
+        check(ns, frames, frames[1])
+    end)
+end
+
+local function classEvent(frames)
+    for index = #frames, 1, -1 do
+        if frames[index].OnEvent then return frames[index] end
+    end
+end
+
+local function outlineActive(button)
+    if not button.activeOutline then return false end
+    for _, texture in ipairs(button.activeOutline) do
+        if not texture.shown then return false end
+    end
+    return true
+end
+
+test("druid forms keep the highest rank and combo points only in cat form", function()
+    local formSpell = 768
+    local points = 2
+    local shapeshift = {
+        GetShapeshiftForm = function() return 1 end,
+        GetShapeshiftFormInfo = function() return "texture", true, true, formSpell end,
+        GetComboPoints = function() return points end,
+    }
+    withClass("DRUID", {[768] = true, [5487] = true, [9634] = true}, shapeshift, function(ns, frames, root)
+        local bear = assert(findSpell(frames, root, 9634), "dire bear replaces bear")
+        assert(findSpell(frames, root, 5487) == nil)
+        assert(ns.db.druid.formGroup.position.x == 14 and ns.db.druid.formGroup.position.y == -107)
+        local cat = assert(findSpell(frames, root, 768))
+        classEvent(frames).OnEvent(classEvent(frames), "UPDATE_SHAPESHIFT_FORM")
+        local status
+        for _, label in ipairs(root.labels or {}) do
+            if label.text and label.text:find("Combo points", 1, true) then status = label end
+        end
+        assert(status and status.text == "Combo points 2/5")
+        assert(outlineActive(cat) and not outlineActive(bear))
+        formSpell = 9634
+        classEvent(frames).OnEvent(classEvent(frames), "UPDATE_SHAPESHIFT_FORM")
+        assert(outlineActive(bear) and not outlineActive(cat))
+        assert(not status.text:find("Combo points", 1, true) and status.text == "Spell 9634")
+        formSpell = nil
+        classEvent(frames).OnEvent(classEvent(frames), "UPDATE_SHAPESHIFT_FORM")
+        assert(status.text == "")
+        local bound = false
+        for _, action in ipairs(ns.Bindings.Actions()) do
+            if action[1] == "DruidCat" then bound = true end
+        end
+        assert(bound, "cat form has a keybind")
+    end)
+    withClass("DRUID", {[5487] = true}, nil, function(_, frames, root)
+        assert(findSpell(frames, root, 5487), "bear alone stays the bear button")
+        assert(findSpell(frames, root, 9634) == nil)
+    end)
+    withClass("DRUID", {}, nil, function(_, _, root)
+        assert(root.shown, "the druid bar stays up while the module is on")
+    end)
+end)
+
+test("a secret cat combo value still reaches the druid status", function()
+    local secret = {}
+    withClass("DRUID", {[768] = true}, {
+        GetShapeshiftForm = function() return 1 end,
+        GetShapeshiftFormInfo = function() return "texture", true, true, 768 end,
+        GetComboPoints = function() return secret end,
+        issecretvalue = function(value) return value == secret end,
+    }, function(_, frames, root)
+        classEvent(frames).OnEvent(classEvent(frames), "UPDATE_SHAPESHIFT_FORM")
+        local status
+        for _, label in ipairs(root.labels or {}) do
+            if label.text and label.text:find("Combo points", 1, true) then status = label end
+        end
+        assert(status, "secret combo points still produce the combo label")
     end)
 end)

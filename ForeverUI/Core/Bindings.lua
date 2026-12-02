@@ -50,6 +50,13 @@ local catalog = {
         {"DruidMark", "BIND_MARK_OF_THE_WILD"},
         {"DruidGift", "BIND_GIFT_OF_THE_WILD"},
         {"DruidThorns", "BIND_THORNS"},
+        {"DruidCat", "BIND_CAT_FORM"},
+        {"DruidBear", "BIND_BEAR_FORM"},
+        {"DruidTravel", "BIND_TRAVEL_FORM"},
+        {"DruidAquatic", "BIND_AQUATIC_FORM"},
+        {"DruidFlight", "BIND_FLIGHT_FORM"},
+        {"DruidMoonkin", "BIND_MOONKIN_FORM"},
+        {"DruidTree", "BIND_TREE_FORM"},
     },
     ROGUE = {{"RogueKick", "ROGUE_KICK"}},
     WARRIOR = {

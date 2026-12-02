@@ -7,17 +7,24 @@ local auraSize, auraGap, auraLimit = 17, 4, 4
 local auraFilter = "HARMFUL|RAID"
 local statusTexture = [[Interface\TargetingFrame\UI-StatusBar]]
 local roleLabels = {TANK = "PARTY_TANK", HEALER = "PARTY_HEALER", DAMAGER = "PARTY_DAMAGE"}
+local iconSize, iconStep = 12, 14
+local manaClasses = {HUNTER = true, PALADIN = true, SHAMAN = true, MAGE = true,
+    WARLOCK = true, PRIEST = true, DRUID = true}
+local familyOrder = {"fortitude", "spirit", "shadow", "intellect", "mark", "blessing"}
+local manaFamilies = {spirit = true, intellect = true}
 local groupRanks = {
-    PRIEST = {21562, 21564, 25392, 48161, 48162},
-    MAGE = {23028, 27126, 27127, 42995, 43002},
-    DRUID = {21849, 21850, 26990, 26991, 48469, 48470},
+    fortitude = {21562, 21564, 25392, 48161, 48162},
+    spirit = {27681, 32999, 48073, 48074},
+    shadow = {27683, 39374, 48169, 48170},
+    intellect = {23028, 27126, 27127, 42995, 43002},
+    mark = {21849, 21850, 26990, 26991, 48469, 48470},
+    blessing = {25895},
 }
-local blessingFamilies = {
-    might = "might", greaterMight = "might",
-    wisdom = "wisdom", greaterWisdom = "wisdom",
-    kings = "kings", greaterKings = "kings",
-    salvation = "salvation",
-}
+local priestFamilies = {fortitude = "fortitude", spirit = "divineSpirit", shadow = "shadowProtection"}
+local classFamilies = {intellect = "MAGE", mark = "DRUID"}
+local blessingKeys = {might = true, greaterMight = true, wisdom = true, greaterWisdom = true,
+    kings = true, greaterKings = true, salvation = true}
+local previewSpells = {fortitude = 1243, spirit = 14752, shadow = 976}
 
 local function secret(value)
     return issecretvalue and issecretvalue(value)
@@ -147,7 +154,14 @@ local function showUnitTooltip(card)
     if GameTooltip_SetDefaultAnchor then GameTooltip_SetDefaultAnchor(tooltip, button)
     else tooltip:SetOwner(button, "ANCHOR_RIGHT") end
     if tooltip:SetUnit(unit) then
-        if card.missingBuff:IsShown() and L.PARTY_MISSING_BUFF then
+        local unnamed
+        for _, icon in ipairs(card.buffIcons) do
+            if icon:IsShown() then
+                if icon.spellName then tooltip:AddLine(icon.spellName, unpack(T.goldLight))
+                else unnamed = true end
+            end
+        end
+        if unnamed and L.PARTY_MISSING_BUFF then
             tooltip:AddLine(L.PARTY_MISSING_BUFF, unpack(T.goldLight))
         end
         tooltip:Show()
@@ -173,9 +187,15 @@ local function createCard(root, index, preview)
     local name = UI.Text(button, 13, T.goldLight)
     name:SetWordWrap(false)
     local role = UI.Text(button, 9, T.muted)
-    local missingBuff = UI.Text(button, 10, T.goldLight)
-    missingBuff:SetText("•")
-    missingBuff:Hide()
+    local buffIcons = {}
+    for position, family in ipairs(familyOrder) do
+        local icon = button:CreateTexture(nil, "OVERLAY")
+        icon:SetSize(iconSize, iconSize)
+        icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        icon:Hide()
+        icon.family = family
+        buffIcons[position] = icon
+    end
     local health, healthTrack = createBar(button)
     health:SetStatusBarColor(unpack(T.good))
     local amount = UI.Text(health, 9, T.text)
@@ -187,7 +207,7 @@ local function createCard(root, index, preview)
     dock:SetSize(auraLimit * (auraSize + auraGap), auraSize)
     local native = not preview and nativeAuras(dock, unit)
     local card = {button = button, unit = unit, portraitFrame = portraitFrame, portrait = portrait,
-        name = name, role = role, missingBuff = missingBuff,
+        name = name, role = role, buffIcons = buffIcons,
         health = health, healthTrack = healthTrack, amount = amount, power = power, powerTrack = powerTrack,
         dock = dock, outline = UI.ActionOutline(button),
         auras = not native and fallbackAuras(dock) or nil,
@@ -210,6 +230,17 @@ local function placeTrack(track, left, right, y, height)
     track:SetHeight(height)
 end
 
+local function placeBuffIcons(card)
+    local shown = 0
+    for _, icon in ipairs(card.buffIcons) do
+        icon:ClearAllPoints()
+        if icon:IsShown() then
+            icon:SetPoint("TOPRIGHT", -10 - shown * iconStep, card.iconY)
+            shown = shown + 1
+        end
+    end
+end
+
 local function layoutCard(card, index, compact, showPortrait, showMissingBuff, height, gap)
     local left = showPortrait and (compact and 43 or 56) or 11
     local nameY = compact and -4 or -8
@@ -225,11 +256,11 @@ local function layoutCard(card, index, compact, showPortrait, showMissingBuff, h
     card.portraitFrame:SetShown(showPortrait)
     card.name:ClearAllPoints()
     card.name:SetPoint("TOPLEFT", left, nameY)
-    card.name:SetPoint("TOPRIGHT", showMissingBuff and -79 or -66, nameY)
+    card.name:SetPoint("TOPRIGHT", showMissingBuff and -111 or -66, nameY)
     card.role:ClearAllPoints()
-    card.role:SetPoint("TOPRIGHT", showMissingBuff and -23 or -11, nameY - 2)
-    card.missingBuff:ClearAllPoints()
-    card.missingBuff:SetPoint("TOPRIGHT", -10, nameY - 1)
+    card.role:SetPoint("TOPRIGHT", showMissingBuff and -55 or -11, nameY - 2)
+    card.iconY = nameY - 1
+    placeBuffIcons(card)
 
     placeTrack(card.healthTrack, left, barRight, compact and -22 or -26, compact and 8 or 11)
     placeTrack(card.powerTrack, left, barRight, compact and -34 or -41, compact and 3 or 4)
@@ -286,71 +317,105 @@ local function updateRange(card)
     card.button:SetAlpha(dim and 0.55 or 1)
 end
 
-local function knowsAnyRank(ranks)
-    for _, id in ipairs(ranks or {}) do
-        if R.SpellKnown(id) then return true end
+local function spellName(id)
+    local info = R.Call(C_Spell and C_Spell.GetSpellInfo or GetSpellInfo, id)
+    if type(info) == "table" then info = info.name end
+    return type(info) == "string" and info ~= "" and info or nil
+end
+
+local function spellTexture(id)
+    return R.Call(C_Spell and C_Spell.GetSpellTexture or GetSpellTexture, id) or T.icons.xp
+end
+
+local function familySpells(family)
+    local lists = {groupRanks[family]}
+    if priestFamilies[family] then
+        for _, entry in ipairs(ns.PriestModel and ns.PriestModel.SpellActions or {}) do
+            if entry.key == priestFamilies[family] then lists[#lists + 1] = entry.spells end
+        end
+    elseif classFamilies[family] then
+        lists[#lists + 1] = ns.ClassSupport and ns.ClassSupport.GroupBuffRanks(classFamilies[family])
+    elseif family == "blessing" then
+        for _, entry in ipairs(ns.PaladinModel and ns.PaladinModel.SpellGroups or {}) do
+            if blessingKeys[entry.key] then lists[#lists + 1] = entry.spells end
+        end
     end
-    return false
+    return lists
 end
 
-local function addLearnedFamily(result, ranks, equivalent)
-    if not knowsAnyRank(ranks) and not knowsAnyRank(equivalent) then return end
-    for _, id in ipairs(ranks or {}) do result[id] = true end
-    for _, id in ipairs(equivalent or {}) do result[id] = true end
+local function learnedFamilies()
+    local result = {}
+    for _, family in ipairs(familyOrder) do
+        local ids, best = {}, nil
+        for _, list in ipairs(familySpells(family)) do
+            for _, id in ipairs(list) do
+                ids[id] = true
+                if R.SpellKnown(id) and (not best or id > best) then best = id end
+            end
+        end
+        if best then
+            result[#result + 1] = {family = family, ids = ids, spellName = spellName(best),
+                texture = spellTexture(best), manaOnly = manaFamilies[family] == true}
+        end
+    end
+    if #result > 0 then return result end
 end
 
-local function learnedGroupBuffs()
+local function memberUsesMana(unit)
     local class = R.Call(function()
-        local _, token = UnitClass("player")
+        local _, token = UnitClass(unit)
         return token
     end)
-    local result = {}
-    if class == "PRIEST" and ns.PriestModel then
-        for _, entry in ipairs(ns.PriestModel.SpellActions) do
-            if entry.key == "fortitude" then
-                addLearnedFamily(result, entry.spells, groupRanks.PRIEST)
-                break
-            end
-        end
-    elseif class == "PALADIN" and ns.PaladinModel then
-        local families = {salvation = {25895}}
-        for _, entry in ipairs(ns.PaladinModel.SpellGroups) do
-            local family = blessingFamilies[entry.key]
-            if family then
-                local ranks = families[family] or {}
-                for _, id in ipairs(entry.spells) do ranks[#ranks + 1] = id end
-                families[family] = ranks
-            end
-        end
-        for _, ranks in pairs(families) do addLearnedFamily(result, ranks) end
-    elseif class == "MAGE" or class == "DRUID" then
-        addLearnedFamily(result, ns.ClassSupport and ns.ClassSupport.GroupBuffRanks(class), groupRanks[class])
-    end
-    if next(result) then return result end
+    return type(class) == "string" and manaClasses[class] == true
 end
 
-local function confirmedMissingBuff(unit, buffs)
-    if not buffs or R.Boolean(R.Call(UnitIsConnected, unit)) ~= true
+local function missingFamilies(unit, families)
+    local missing = {}
+    if not families or R.Boolean(R.Call(UnitIsConnected, unit)) ~= true
         or R.Boolean(R.Call(UnitIsDeadOrGhost, unit)) ~= false
-        or R.Boolean(R.Call(UnitIsVisible, unit)) ~= true then return false end
+        or R.Boolean(R.Call(UnitIsVisible, unit)) ~= true then return missing end
     local isRestricted = C_Secrets and C_Secrets.ShouldAurasBeSecret
-    if isRestricted and R.Boolean(R.Call(isRestricted)) ~= false then return false end
+    if isRestricted and R.Boolean(R.Call(isRestricted)) ~= false then return missing end
     local getter = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
+    local present, complete = {}, false
     for index = 1, 80 do
         local ok, aura = R.Try(getter, unit, index, "HELPFUL")
-        if not ok then return false end
-        if aura == nil then return true end
-        if type(aura) ~= "table" then return false end
+        if not ok or (aura ~= nil and type(aura) ~= "table") then return missing end
+        if aura == nil then complete = true break end
         local id = R.Number(R.Call(function() return aura.spellId end))
-        if not id or buffs[id] then return false end
+        if not id then return missing end
+        present[id] = true
     end
-    return false
+    if not complete then return missing end
+    local mana
+    for _, entry in ipairs(families) do
+        local covered = false
+        for id in pairs(entry.ids) do
+            if present[id] then covered = true break end
+        end
+        if not covered and entry.manaOnly then
+            if mana == nil then mana = memberUsesMana(unit) end
+            covered = not mana
+        end
+        if not covered then missing[entry.family] = entry end
+    end
+    return missing
 end
 
-local function showMissingBuff(card, missing)
-    if card.missingBuff:IsShown() == missing then return end
-    card.missingBuff:SetShown(missing)
-    if GameTooltip and GameTooltip:IsOwned(card.button) then showUnitTooltip(card) end
+local function showMissingBuffs(card, missing)
+    local changed = false
+    for _, icon in ipairs(card.buffIcons) do
+        local entry = missing and missing[icon.family]
+        if (entry ~= nil) ~= icon:IsShown() then changed = true end
+        icon.spellName = entry and entry.spellName or false
+        if entry then
+            icon.texture = entry.texture
+            icon:SetTexture(entry.texture)
+        end
+        icon:SetShown(entry ~= nil)
+    end
+    placeBuffIcons(card)
+    if changed and GameTooltip and GameTooltip:IsOwned(card.button) then showUnitTooltip(card) end
 end
 
 local rangeEvents = {UNIT_IN_RANGE_UPDATE = true, UNIT_CONNECTION = true, UNIT_PHASE = true,
@@ -380,7 +445,7 @@ function ns.PartyView.Create(preview)
     for index = 1, 4 do cards[index] = createCard(root, index, preview) end
 
     local view = {frame = root}
-    local live, compact, portraitEnabled, buffHintEnabled, buffs = false
+    local live, compact, portraitEnabled, buffHintEnabled, families = false
     function view.ApplySettings(config)
         local nextCompact = config.compact == true
         local nextPortrait = config.showPortrait ~= false
@@ -409,14 +474,14 @@ function ns.PartyView.Create(preview)
                 UnregisterUnitWatch(card.button)
                 card.button:Hide()
                 card.button:SetAlpha(1)
-                showMissingBuff(card, false)
+                showMissingBuffs(card, nil)
             end
         end
     end
 
     function view.Render(event, changedUnit)
         if not live then return end
-        if not event or spellEvents[event] then buffs = buffHintEnabled and learnedGroupBuffs() or nil end
+        if not event or spellEvents[event] then families = buffHintEnabled and learnedFamilies() or nil end
         for _, card in ipairs(cards) do
             local unit = card.unit
             local matchesUnit = not changedUnit or changedUnit == unit
@@ -438,7 +503,7 @@ function ns.PartyView.Create(preview)
                 if not event or event == "UNIT_AURA" then updateAuras(card) end
                 if not event or rangeEvents[event] then updateRange(card) end
                 if not event or rangeEvents[event] or spellEvents[event] or event == "UNIT_AURA" or event == "UNIT_FLAGS" then
-                    showMissingBuff(card, confirmedMissingBuff(unit, buffs))
+                    showMissingBuffs(card, missingFamilies(unit, families))
                 end
                 if not event or event == "PLAYER_TARGET_CHANGED" then
                     local selected = R.Boolean(R.Call(UnitIsUnit, unit, "target")) == true
@@ -446,7 +511,7 @@ function ns.PartyView.Create(preview)
                 end
             elseif matchesUnit then
                 card.button:SetAlpha(1)
-                showMissingBuff(card, false)
+                showMissingBuffs(card, nil)
             end
         end
     end
@@ -464,7 +529,14 @@ function ns.PartyView.Create(preview)
             updateHealth(card, health[index], 2500)
             updatePower(card, 90 - index * 10, 100, powers[index])
             card.button:SetAlpha(index == 4 and 0.55 or 1)
-            showMissingBuff(card, buffHintEnabled and index == 2)
+            local missing
+            if buffHintEnabled and index == 2 then
+                missing = {}
+                for family, id in pairs(previewSpells) do
+                    missing[family] = {texture = spellTexture(id), spellName = spellName(id)}
+                end
+            end
+            showMissingBuffs(card, missing)
             UI.SetActionState(card.outline, index == 2 and "active" or "inactive")
             card.button:Show()
         end

@@ -128,11 +128,15 @@ local function withPartyView(body)
     end
     local state = {exists = true, connected = true, visible = true, dead = false, target = "target", auraReads = 0}
     local tooltip = {
-        SetOwner = function(self, owner) self.owner, self.line = owner, nil end,
+        SetOwner = function(self, owner) self.owner, self.line, self.lines = owner, nil, nil end,
         SetUnit = function(self, unit) self.unit = unit; return true end,
         IsOwned = function(self, owner) return owner == self.owner end,
-        AddLine = function(self, line) self.line = line end,
-        Hide = function(self) self.owner = nil end,
+        AddLine = function(self, line)
+            self.lines = self.lines or {}
+            self.lines[#self.lines + 1] = line
+            self.line = line
+        end,
+        Hide = function(self) self.owner, self.line, self.lines = nil, nil, nil end,
         Show = function() end,
     }
     withGlobals({
@@ -148,9 +152,17 @@ local function withPartyView(body)
         UnitIsDeadOrGhost = function() return state.dead end,
         UnitInRange = function() return state.inRange, state.rangeChecked end,
         UnitName = function() return "Tavin" end,
-        UnitClass = function() return "Priest", state.class or "PRIEST" end,
+        UnitClass = function(unit)
+            if unit and unit ~= "player" then return "Member", state.memberClass or state.class or "PRIEST" end
+            return "Priest", state.class or "PRIEST"
+        end,
         UnitGroupRolesAssigned = function() return "HEALER" end,
-        IsPlayerSpell = function(id) return id == state.learned end,
+        IsPlayerSpell = function(id)
+            if type(state.learned) == "table" then return state.learned[id] == true end
+            return id == state.learned
+        end,
+        GetSpellTexture = function(id) return id end,
+        GetSpellInfo = function(id) return state.spellNames and state.spellNames[id] or nil end,
         issecretvalue = function(value) return value ~= nil and value == state.secret end,
         C_Secrets = {ShouldAurasBeSecret = function() return state.aurasSecret == true end},
         C_UnitAuras = {GetAuraDataByIndex = function(_, index, filter)
@@ -250,7 +262,7 @@ test("party hover exposes the native unit without targeting it and reports a con
         assert(tooltip.line == ns.L.PARTY_MISSING_BUFF)
         local mark
         for _, widget in ipairs(widgets) do
-            if widget.parent == card and widget.text == "•" then mark = widget end
+            if widget.parent == card and widget.family == "fortitude" then mark = widget end
         end
         assert(mark and mark.shown)
         state.auras = {{spellId = 21564}}
@@ -289,12 +301,13 @@ test("party buff hints accept equivalent party-cast ranks of learned class buffs
         local live = ns.PartyView.Create(false)
         live.SetLive(true)
         live.ApplySettings({showMissingBuff = true})
-        local mark
-        for _, widget in ipairs(widgets) do
-            if widget.parent == frames[1] and widget.text == "•" then mark = widget end
-        end
-        assert(mark, "the missing buff display should be present on each card")
-        for _, spec in ipairs({{"MAGE", 1459, 23028}, {"DRUID", 1126, 21849}, {"PALADIN", 19742, 25894}}) do
+        for _, spec in ipairs({{"MAGE", 1459, 23028, "intellect"}, {"DRUID", 1126, 21849, "mark"},
+            {"PALADIN", 19742, 25894, "blessing"}}) do
+            local mark
+            for _, widget in ipairs(widgets) do
+                if widget.parent == frames[1] and widget.family == spec[4] then mark = widget end
+            end
+            assert(mark, "the missing buff display should be present on each card")
             state.class, state.learned, state.auras = spec[1], spec[2], {}
             live.Render("SPELLS_CHANGED")
             assert(mark.shown, "a missing learned buff should be indicated for " .. spec[1])
@@ -302,5 +315,42 @@ test("party buff hints accept equivalent party-cast ranks of learned class buffs
             live.Render("UNIT_AURA", "party1")
             assert(not mark.shown, "the party-cast rank should cover the member for " .. spec[1])
         end
+    end)
+end)
+
+local function familyIcon(widgets, card, key)
+    for _, widget in ipairs(widgets) do
+        if widget.parent == card and widget.family == key then return widget end
+    end
+end
+
+test("missing party buffs are marked per family and skip mana buffs on warriors", function()
+    withPartyView(function(ns, state, frames, widgets, tooltip)
+        ns.db.party.showMissingBuff = true
+        state.spellNames = {[14752] = "Divine Spirit", [1243] = "Power Word: Fortitude", [976] = "Shadow Protection"}
+        state.learned = {[1243] = true, [14752] = true, [976] = true}
+        state.auras = {{spellId = 1243}}
+        local live = ns.PartyView.Create(false)
+        live.SetLive(true)
+        live.ApplySettings(ns.db.party)
+        local card = frames[1]
+        live.Render("SPELLS_CHANGED")
+        card.scripts.OnEnter(card)
+        assert(not familyIcon(widgets, card, "fortitude").shown)
+        assert(familyIcon(widgets, card, "spirit").shown)
+        assert(familyIcon(widgets, card, "shadow").shown)
+        assert(familyIcon(widgets, card, "spirit").texture == 14752)
+        assert(tooltip.lines and tooltip.lines[#tooltip.lines] == "Shadow Protection")
+        state.memberClass = "WARRIOR"
+        state.class = "MAGE"
+        state.learned = {[1459] = true}
+        state.auras = {}
+        live.Render("SPELLS_CHANGED")
+        assert(not familyIcon(widgets, card, "intellect").shown)
+        state.class, state.memberClass = "DRUID", "WARRIOR"
+        state.learned = {[1126] = true, [467] = true}
+        state.auras = {{spellId = 467}}
+        live.Render("SPELLS_CHANGED")
+        assert(familyIcon(widgets, card, "mark").shown, "thorns does not satisfy mark")
     end)
 end)

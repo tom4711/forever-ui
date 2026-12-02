@@ -213,12 +213,36 @@ local function createCard(root, index, preview)
     amount:SetPoint("RIGHT", -4, 0)
     local power, powerTrack = createBar(button)
 
+    local castRow = CreateFrame("Frame", nil, button)
+    castRow:SetHeight(16)
+    castRow:Hide()
+    local castIcon = castRow:CreateTexture(nil, "ARTWORK")
+    castIcon:SetSize(16, 16)
+    castIcon:SetPoint("LEFT", 0, 0)
+    castIcon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    castIcon.partyCastIcon = true
+    local castName = UI.Text(castRow, 11, T.text)
+    castName:SetPoint("TOPLEFT", 20, 0)
+    castName:SetPoint("TOPRIGHT", 0, 0)
+    castName:SetWordWrap(false)
+    castName.partyCastName = true
+    local castTrack = UI.Rect(castRow, T.inset, "BACKGROUND")
+    castTrack:SetPoint("BOTTOMLEFT", 20, 0)
+    castTrack:SetPoint("BOTTOMRIGHT", 0, 0)
+    castTrack:SetHeight(3)
+    local castBar = CreateFrame("StatusBar", nil, castRow)
+    castBar:SetAllPoints(castTrack)
+    castBar:SetStatusBarTexture(statusTexture)
+    castBar:SetMinMaxValues(0, 1)
+    castBar.partyCast = true
+
     local dock = CreateFrame("Frame", nil, button)
     dock:SetSize(auraLimit * (auraSize + auraGap), auraSize)
     local native = not preview and nativeAuras(dock, unit)
     local card = {button = button, unit = unit, portraitFrame = portraitFrame, portrait = portrait,
         name = name, role = role, buffIcons = buffIcons,
         health = health, healthTrack = healthTrack, amount = amount, power = power, powerTrack = powerTrack,
+        castRow = castRow, castIcon = castIcon, castName = castName, castBar = castBar,
         dock = dock, outline = UI.ActionOutline(button),
         auras = not native and fallbackAuras(dock) or nil,
     }
@@ -269,14 +293,17 @@ local function placeIdentity(card)
     card.role:SetPoint("TOPRIGHT", roleX, nameY - 2)
 end
 
-local function layoutCard(card, index, compact, showPortrait, showMissingBuff, height, gap)
+local function layoutCard(card, y, compact, showPortrait, showMissingBuff, height, gap)
     local left = showPortrait and (compact and 43 or 56) or 11
     local nameY = compact and -4 or -8
     local barRight = compact and -99 or -11
     local button = card.button
     button:SetSize(width, height)
     button:ClearAllPoints()
-    button:SetPoint("TOPLEFT", 0, -(headerHeight + gap + (index - 1) * (height + gap)))
+    button:SetPoint("TOPLEFT", 0, -y)
+    card.castRow:ClearAllPoints()
+    card.castRow:SetPoint("BOTTOMLEFT", 8, 4)
+    card.castRow:SetPoint("BOTTOMRIGHT", -8, 4)
 
     card.portraitFrame:ClearAllPoints()
     card.portraitFrame:SetSize(compact and 27 or 38, compact and 27 or 38)
@@ -292,6 +319,19 @@ local function layoutCard(card, index, compact, showPortrait, showMissingBuff, h
     card.dock:ClearAllPoints()
     if compact then card.dock:SetPoint("TOPRIGHT", -10, -22)
     else card.dock:SetPoint("TOPLEFT", left, -49) end
+end
+
+local function layoutCards(root, cards, compact, showPortrait, showMissingBuff)
+    local base, gap = compact and 44 or 72, compact and 4 or 6
+    local y, bottom = headerHeight + gap, headerHeight
+    for _, card in ipairs(cards) do
+        local height = base + (card.castShown and 22 or 0)
+        layoutCard(card, y, compact, showPortrait, showMissingBuff, height, gap)
+        bottom = y + height
+        y = bottom + gap
+    end
+    root:SetSize(width, bottom)
+    root:SetHitRectInsets(0, 0, 0, bottom - headerHeight)
 end
 
 local function amount(value)
@@ -455,6 +495,47 @@ local function showMissingBuffs(card, missing)
     if changed and GameTooltip and GameTooltip:IsOwned(card.button) then showUnitTooltip(card) end
 end
 
+local function paintCast(card, cast, progress)
+    card.castShown = true
+    card.castRow:Show()
+    setDisplay(card.castName, card.castName.SetText, cast.name, L.TARGET_CAST)
+    setDisplay(card.castIcon, card.castIcon.SetTexture, cast.icon, 134400)
+    local color = T.gold
+    if cast.interruptible == false then color = T.muted
+    elseif cast.channel then color = T.teal end
+    card.castBar:SetStatusBarColor(unpack(color))
+    setBar(card.castBar, progress or 0, 1)
+end
+
+local function hideCast(card)
+    card.castShown = false
+    card.castRow:Hide()
+end
+
+local function updateCast(card, enabled)
+    local show = enabled
+    if show then
+        local dead = R.Boolean(R.Call(UnitIsDeadOrGhost, card.unit)) == true
+        local offline = R.Boolean(R.Call(UnitIsConnected, card.unit)) == false
+        local cast = (not dead and not offline) and ns.TargetModel.Cast(card.unit) or nil
+        show = cast ~= nil
+        if show then
+            local progress = ns.TargetModel.CastProgress(cast, GetTime())
+            if cast.endTime and progress == nil then show = false end
+            if show then paintCast(card, cast, progress) end
+        end
+    end
+    if not show then hideCast(card) end
+    return show
+end
+
+local castEvents = {UNIT_SPELLCAST_START = true, UNIT_SPELLCAST_DELAYED = true,
+    UNIT_SPELLCAST_CHANNEL_START = true, UNIT_SPELLCAST_CHANNEL_UPDATE = true,
+    UNIT_SPELLCAST_EMPOWER_START = true, UNIT_SPELLCAST_EMPOWER_UPDATE = true,
+    UNIT_SPELLCAST_INTERRUPTIBLE = true, UNIT_SPELLCAST_NOT_INTERRUPTIBLE = true,
+    UNIT_SPELLCAST_STOP = true, UNIT_SPELLCAST_CHANNEL_STOP = true, UNIT_SPELLCAST_EMPOWER_STOP = true,
+    UNIT_SPELLCAST_FAILED = true, UNIT_SPELLCAST_FAILED_QUIET = true, UNIT_SPELLCAST_INTERRUPTED = true,
+    UNIT_CONNECTION = true, UNIT_FLAGS = true}
 local rangeEvents = {UNIT_IN_RANGE_UPDATE = true, UNIT_CONNECTION = true, UNIT_PHASE = true,
     PLAYER_REGEN_DISABLED = true, PLAYER_REGEN_ENABLED = true}
 local spellEvents = {SPELLS_CHANGED = true, LEARNED_SPELL_IN_SKILL_LINE = true}
@@ -482,20 +563,19 @@ function ns.PartyView.Create(preview)
     for index = 1, 4 do cards[index] = createCard(root, index, preview) end
 
     local view = {frame = root}
-    local live, compact, portraitEnabled, buffHintEnabled, families = false
+    local live, compact, portraitEnabled, buffHintEnabled, castsEnabled, families = false
     function view.ApplySettings(config)
         local nextCompact = config.compact == true
         local nextPortrait = config.showPortrait ~= false
         local nextBuffHint = config.showMissingBuff == true
-        if compact == nextCompact and portraitEnabled == nextPortrait and buffHintEnabled == nextBuffHint then return end
-        compact, portraitEnabled, buffHintEnabled = nextCompact, nextPortrait, nextBuffHint
-        local height, gap = compact and 44 or 72, compact and 4 or 6
-        local totalHeight = headerHeight + #cards * (height + gap)
-        root:SetSize(width, totalHeight)
-        root:SetHitRectInsets(0, 0, 0, totalHeight - headerHeight)
-        for index, card in ipairs(cards) do
-            layoutCard(card, index, compact, portraitEnabled, buffHintEnabled, height, gap)
+        local nextCasts = config.showCasts ~= false
+        if compact == nextCompact and portraitEnabled == nextPortrait and buffHintEnabled == nextBuffHint
+            and castsEnabled == nextCasts then return end
+        compact, portraitEnabled, buffHintEnabled, castsEnabled = nextCompact, nextPortrait, nextBuffHint, nextCasts
+        if not castsEnabled then
+            for _, card in ipairs(cards) do hideCast(card) end
         end
+        layoutCards(root, cards, compact, portraitEnabled, buffHintEnabled)
     end
 
     function view.SetLive(enabled)
@@ -519,6 +599,7 @@ function ns.PartyView.Create(preview)
     function view.Render(event, changedUnit)
         if not live then return end
         if not event or spellEvents[event] then families = buffHintEnabled and learnedFamilies() or nil end
+        local castChanged = false
         for _, card in ipairs(cards) do
             local unit = card.unit
             local matchesUnit = not changedUnit or changedUnit == unit
@@ -542,6 +623,10 @@ function ns.PartyView.Create(preview)
                 if not event or rangeEvents[event] or spellEvents[event] or event == "UNIT_AURA" or event == "UNIT_FLAGS" then
                     showMissingBuffs(card, missingFamilies(unit, families))
                 end
+                if not event or castEvents[event] then
+                    local before = card.castShown == true
+                    if updateCast(card, castsEnabled) ~= before then castChanged = true end
+                end
                 if not event or event == "PLAYER_TARGET_CHANGED" then
                     local selected = R.Boolean(R.Call(UnitIsUnit, unit, "target")) == true
                     UI.SetActionState(card.outline, selected and "active" or "inactive")
@@ -549,8 +634,11 @@ function ns.PartyView.Create(preview)
             elseif matchesUnit then
                 card.button:SetAlpha(1)
                 showMissingBuffs(card, nil)
+                if card.castShown then castChanged = true end
+                hideCast(card)
             end
         end
+        if castChanged then layoutCards(root, cards, compact, portraitEnabled, buffHintEnabled) end
     end
 
     function view.ShowPreview()
@@ -577,6 +665,11 @@ function ns.PartyView.Create(preview)
             UI.SetActionState(card.outline, index == 2 and "active" or "inactive")
             card.button:Show()
         end
+        for _, card in ipairs(cards) do hideCast(card) end
+        if castsEnabled then
+            paintCast(cards[2], {name = L.TARGET_CAST_DEMO, icon = 135812, interruptible = true}, 0.5)
+        end
+        layoutCards(root, cards, compact, portraitEnabled, buffHintEnabled)
         local sample = cards[3].auras[1]
         sample.icon:SetTexture(136016)
         sample:Show()

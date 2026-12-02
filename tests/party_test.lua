@@ -103,7 +103,7 @@ local function withPartyView(body)
     local function makeWidget(kind, _, parent, template)
         if kind == "AuraContainer" then error("Lua aura fallback") end
         local widget = {kind = kind, parent = parent, template = template or false, shown = true,
-            alpha = 1, points = {}, pointCounts = {}, scripts = {}}
+            alpha = 1, points = {}, pointCounts = {}, scripts = {}, children = {}}
         local noop = function() end
         local methods = {
             SetPoint = function(self, point, ...)
@@ -121,12 +121,27 @@ local function withPartyView(body)
             Hide = function(self) self.shown = false end,
             IsShown = function(self) return self.shown end,
             SetScript = function(self, key, callback) self.scripts[key] = callback end,
-            CreateTexture = function(self) return makeWidget("Texture", nil, self) end,
-            CreateFontString = function(self) return makeWidget("FontString", nil, self) end,
+            SetStatusBarColor = function(self, r, g, b) self.color = {r, g, b} end,
+            SetTexture = function(self, value) self.texture = value end,
+            SetValue = function(self, value) self.value = value end,
+            CreateTexture = function(self)
+                local texture = makeWidget("Texture", nil, self)
+                self.children[#self.children + 1] = texture
+                return texture
+            end,
+            CreateFontString = function(self)
+                local font = makeWidget("FontString", nil, self)
+                self.children[#self.children + 1] = font
+                return font
+            end,
         }
-        setmetatable(widget, {__index = function(_, method) return methods[method] or noop end})
+        setmetatable(widget, {__index = function(_, key)
+            if methods[key] then return methods[key] end
+            if type(key) == "string" and key:match("^%u") then return noop end
+        end})
         if kind == "Button" then frames[#frames + 1] = widget end
         widgets[#widgets + 1] = widget
+        if parent and parent.children then parent.children[#parent.children + 1] = widget end
         return widget
     end
     local state = {exists = true, connected = true, visible = true, dead = false, target = "target", auraReads = 0}
@@ -147,7 +162,25 @@ local function withPartyView(body)
         SecureUnitButton_OnLoad = function(button, unit) button.secureUnit = unit end,
         RegisterUnitWatch = function() end, UnregisterUnitWatch = function() end,
         RegisterStateDriver = function() end, UnregisterStateDriver = function() end,
-        UnitExists = function(unit) return state.exists and unit == "party1" end,
+        GetTime = function() return state.now or 0 end,
+        UnitCastingInfo = function(unit)
+            local cast = state.casts and state.casts[unit]
+            if not cast or cast.channel then return end
+            return cast.name, cast.label, cast.icon, cast.startMs, cast.endMs, false, false, cast.locked
+        end,
+        UnitCastingDuration = function(unit)
+            local cast = state.casts and state.casts[unit]
+            if cast and not cast.channel then return cast.duration end
+        end,
+        UnitChannelInfo = function(unit)
+            local cast = state.casts and state.casts[unit]
+            if not cast or not cast.channel then return end
+            return cast.name, cast.label, cast.icon, cast.startMs, cast.endMs, false, cast.locked
+        end,
+        UnitExists = function(unit)
+            if state.present then return state.present[unit] == true end
+            return state.exists and unit == "party1"
+        end,
         UnitHealth = function() return 45 end, UnitHealthMax = function() return 60 end,
         UnitPower = function() return 30 end, UnitPowerMax = function() return 95 end,
         UnitIsConnected = function() return state.connected end,
@@ -182,7 +215,7 @@ local function withPartyView(body)
     }, function()
         local ns = {db = {party = {}}}
         for _, path in ipairs({"Locales.lua", "Core/Read.lua", "Core/Format.lua", "UI/Theme.lua", "UI/Widgets.lua",
-            "Modules/Priest/Model.lua", "Modules/Paladin/Model.lua", "Modules/ClassSupport.lua", "Modules/Party/View.lua"}) do
+            "Modules/Priest/Model.lua", "Modules/Paladin/Model.lua", "Modules/ClassSupport.lua", "Modules/Target/Model.lua", "Modules/Party/View.lua"}) do
             loadAddon(path, ns)
         end
         body(ns, state, frames, widgets, tooltip)
@@ -502,5 +535,103 @@ test("the missing blessing icon prefers a greater blessing over a higher normal 
         live.Render("SPELLS_CHANGED")
         assert(familyIcon(widgets, card, "blessing").texture == 20217,
             "Kings wins over Salvation when no earlier blessing line is known")
+    end)
+end)
+
+test("a party cast grows that card and leaves the idle layout alone", function()
+    withPartyView(function(ns, state, frames)
+        local live = ns.PartyView.Create(false)
+        live.SetLive(true)
+        live.Render()
+        state.present = {party1 = true, party2 = true, party3 = true, party4 = true}
+        state.now = 2
+        local idle = frames[3].points.TOPLEFT[2]
+        local idleHeight = frames[2].parent.height
+        state.casts = {party2 = {name = "Greater Heal", label = "Greater Heal", icon = 135913, startMs = 1000, endMs = 4000}}
+        live.Render("UNIT_SPELLCAST_START", "party2")
+        assert(frames[2].height == 94, "the casting card grows by 22 pixels")
+        assert(frames[3].points.TOPLEFT[2] == idle - 22, "the next card moves down by the row")
+        assert(frames[2].parent.height == idleHeight + 22, "the party frame grows with the row")
+        local name, icon, bar
+        local function walk(widget)
+            if widget.partyCastName then name = widget end
+            if widget.partyCastIcon then icon = widget end
+            if widget.partyCast then bar = widget end
+            for _, child in ipairs(widget.children or {}) do walk(child) end
+        end
+        walk(frames[2])
+        assert(name and name.text == "Greater Heal" and name.shown ~= false)
+        assert(icon and icon.texture == 135913)
+        assert(bar and bar.color[1] == ns.Theme.gold[1] and bar.value > 0)
+        state.casts.party2 = {name = "Drain", label = "Drain", icon = 136169, startMs = 1000, endMs = 4000, channel = true}
+        live.Render("UNIT_SPELLCAST_CHANNEL_START", "party2")
+        assert(bar.color[1] == ns.Theme.teal[1], "a channel is teal")
+        state.casts.party2.locked = true
+        live.Render("UNIT_SPELLCAST_NOT_INTERRUPTIBLE", "party2")
+        assert(bar.color[1] == ns.Theme.muted[1], "an uninterruptible cast is muted")
+        local secretName = {}
+        state.secret = secretName
+        state.casts.party2 = {label = secretName, startMs = nil, endMs = nil}
+        live.Render("UNIT_SPELLCAST_START", "party2")
+        assert(name.text == secretName, "a secret name stays visible")
+        assert(icon.texture == 134400, "a missing icon keeps the existing fallback")
+        assert(bar.value == 0, "unreadable times leave the bar at 0")
+        state.casts.party2 = {icon = 135913, startMs = 1000, endMs = 4000, duration = {}}
+        live.Render("UNIT_SPELLCAST_START", "party2")
+        assert(name.text == "Target cast", "a missing name uses the existing cast label")
+        state.dead = true
+        live.Render("UNIT_FLAGS", "party2")
+        assert(frames[2].height == 72 and frames[3].points.TOPLEFT[2] == idle, "death removes the row")
+        state.dead = state.secret
+        live.Render("UNIT_FLAGS", "party2")
+        assert(frames[2].height == 94, "an unreadable death flag keeps the row")
+        state.connected = secretName
+        live.Render("UNIT_CONNECTION", "party2")
+        assert(frames[2].height == 94, "an unreadable connection keeps the row")
+        state.dead = false
+        state.connected = false
+        live.Render("UNIT_CONNECTION", "party2")
+        assert(frames[2].height == 72, "offline removes the row")
+        state.connected = true
+        state.casts = nil
+        live.Render("UNIT_SPELLCAST_STOP", "party2")
+        assert(frames[2].height == 72 and frames[3].points.TOPLEFT[2] == idle)
+        live.ApplySettings({compact = true})
+        state.casts = {party2 = {name = "Greater Heal", label = "Greater Heal", icon = 135913, startMs = 1000, endMs = 4000}}
+        local compactIdle = frames[3].points.TOPLEFT[2]
+        live.Render("UNIT_SPELLCAST_START", "party2")
+        assert(frames[2].height == 66 and frames[3].points.TOPLEFT[2] == compactIdle - 22)
+        live.ApplySettings({compact = true, showCasts = false})
+        live.Render("UNIT_SPELLCAST_START", "party2")
+        assert(frames[2].height == 44, "the switch hides the row")
+        local preview = ns.PartyView.Create(true)
+        preview.ApplySettings({showCasts = true})
+        preview.ShowPreview()
+        assert(frames[6].height == 94 and frames[5].height == 72 and frames[7].height == 72)
+        local sample
+        local function findSample(widget)
+            if widget.partyCastName and widget.shown ~= false then sample = widget end
+            for _, child in ipairs(widget.children or {}) do findSample(child) end
+        end
+        findSample(frames[6])
+        assert(sample and sample.text == "Fireball" and sample.shown ~= false)
+        local sampleIcon
+        local function findIcon(widget)
+            if widget.partyCastIcon and widget.shown ~= false then sampleIcon = widget end
+            for _, child in ipairs(widget.children or {}) do findIcon(child) end
+        end
+        findIcon(frames[6])
+        assert(sampleIcon and sampleIcon.texture == 135812)
+        preview.ApplySettings({showCasts = false})
+        preview.ShowPreview()
+        assert(frames[6].height == 72, "preview hides the sample when the switch is off")
+    end)
+    withGlobals({GetLocale = function() return "enUS" end}, function()
+        local ns = {}
+        loadAddon("Core/Settings.lua", ns)
+        loadAddon("Core/Profiles.lua", ns)
+        assert(ns.Settings.Load(nil).party.showCasts == true)
+        assert(ns.Settings.Load({party = {showCasts = false}}).party.showCasts == false)
+        assert(ns.Profiles.Fields.party.showCasts == true)
     end)
 end)

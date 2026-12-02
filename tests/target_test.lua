@@ -647,6 +647,7 @@ test("party cast reader keeps the hostile target rule and follows the unit", fun
         UnitCanAttack = function(_, unit) return attack and unit == "target" end,
         UnitCastingInfo = function(unit)
             if unit == "party1" then return nil, secret, 135812, nil, nil end
+            if unit == "party4" then return secret, nil, 135812 end
             if unit == "target" then return "Fireball", "Fireball", 135812, 1000, 4000 end
         end,
         UnitChannelInfo = function(unit)
@@ -667,6 +668,8 @@ test("party cast reader keeps the hostile target rule and follows the unit", fun
         local party = ns.TargetModel.Cast("party1")
         assert(party and party.name == secret and party.icon == 135812, "a party cast is returned")
         assert(seen == "party1", "the duration helper receives the party unit")
+        local raw = ns.TargetModel.Cast("party4")
+        assert(raw and raw.name == secret, "a secret spell name stays")
         attack = true
         local target = ns.TargetModel.Cast()
         assert(target and target.name == "Fireball" and target.channel ~= true)

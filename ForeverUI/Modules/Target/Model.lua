@@ -35,8 +35,10 @@ local function castData(unit, channel, name, label, icon, startMs, endMs, notInt
     local interruptible
     local locked = R.Boolean(notInterruptible)
     if locked ~= nil then interruptible = not locked end
+    local displayName = name
+    if M.Present(label) then displayName = label end
     return {
-        name = M.Present(label) and label or name, icon = icon,
+        name = displayName, icon = icon,
         startTime = startTime, endTime = endTime, duration = duration,
         channel = channel and not empoweredCast, interruptible = interruptible,
         notInterruptible = notInterruptible,

@@ -153,7 +153,10 @@ local function withPartyView(body)
         UnitInRange = function() return state.inRange, state.rangeChecked end,
         UnitName = function() return "Tavin" end,
         UnitClass = function(unit)
-            if unit and unit ~= "player" then return "Member", state.memberClass or state.class or "PRIEST" end
+            if unit and unit ~= "player" then
+                if state.memberClassUnknown then return nil end
+                return "Member", state.memberClass or state.class or "PRIEST"
+            end
             return "Priest", state.class or "PRIEST"
         end,
         UnitGroupRolesAssigned = function() return "HEALER" end,
@@ -352,5 +355,56 @@ test("missing party buffs are marked per family and skip mana buffs on warriors"
         state.auras = {{spellId = 467}}
         live.Render("SPELLS_CHANGED")
         assert(familyIcon(widgets, card, "mark").shown, "thorns does not satisfy mark")
+    end)
+end)
+
+test("any blessing on the member covers a different learned blessing", function()
+    withPartyView(function(ns, state, frames, widgets)
+        local live = ns.PartyView.Create(false)
+        live.SetLive(true)
+        live.ApplySettings({showMissingBuff = true})
+        local card = frames[1]
+        state.class, state.learned, state.auras = "PALADIN", {[19740] = true}, {}
+        live.Render("SPELLS_CHANGED")
+        assert(familyIcon(widgets, card, "blessing").shown, "no blessing at all should be marked")
+        state.auras = {{spellId = 20217}}
+        live.Render("UNIT_AURA", "party1")
+        assert(not familyIcon(widgets, card, "blessing").shown, "Kings covers a paladin who knows Might")
+    end)
+end)
+
+test("Divine Spirit is not marked on members who do not use mana", function()
+    withPartyView(function(ns, state, frames, widgets)
+        local live = ns.PartyView.Create(false)
+        live.SetLive(true)
+        live.ApplySettings({showMissingBuff = true})
+        local card = frames[1]
+        state.class, state.learned, state.auras = "PRIEST", {[14752] = true}, {}
+        state.memberClass = "MAGE"
+        live.Render("SPELLS_CHANGED")
+        assert(familyIcon(widgets, card, "spirit").shown, "a mana user without Spirit is marked")
+        for _, class in ipairs({"WARRIOR", "ROGUE"}) do
+            state.memberClass = class
+            live.Render("UNIT_AURA", "party1")
+            assert(not familyIcon(widgets, card, "spirit").shown, class .. " does not need Spirit")
+        end
+    end)
+end)
+
+test("an unknown member class marks neither Spirit nor Intellect", function()
+    withPartyView(function(ns, state, frames, widgets)
+        local live = ns.PartyView.Create(false)
+        live.SetLive(true)
+        live.ApplySettings({showMissingBuff = true})
+        local card = frames[1]
+        for _, spec in ipairs({{"PRIEST", 14752, "spirit"}, {"MAGE", 1459, "intellect"}}) do
+            state.class, state.learned, state.auras = spec[1], {[spec[2]] = true}, {}
+            state.memberClassUnknown, state.memberClass = false, "PRIEST"
+            live.Render("SPELLS_CHANGED")
+            assert(familyIcon(widgets, card, spec[3]).shown, spec[3] .. " is marked for a known mana class")
+            state.memberClassUnknown = true
+            live.Render("UNIT_AURA", "party1")
+            assert(not familyIcon(widgets, card, spec[3]).shown, spec[3] .. " must not be marked without a class")
+        end
     end)
 end)

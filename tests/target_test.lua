@@ -507,3 +507,26 @@ test("target resource bar shows mana and rage and hides an unreadable power valu
         assert(panel, "the target panel grows by 12 pixels")
     end)
 end)
+
+test("target resource bar passes protected power values through instead of hiding or zeroing", function()
+    withTargetAuraView(false, function(view, widgets)
+        local bar
+        for _, widget in ipairs(widgets) do
+            if widget.kind == "StatusBar" and widget.powerBar then bar = widget end
+        end
+        assert(bar)
+        local secret = {}
+        withGlobals({issecretvalue = function(value) return value == secret end}, function()
+            view.Power(secret, secret, "MANA")
+            assert(bar.shown and bar.max == secret and bar.value == secret)
+            view.Power(40, secret, "MANA")
+            assert(bar.shown and bar.max == secret and bar.value == 40)
+            view.Power(nil, 100, "MANA")
+            assert(bar.shown and bar.value == 0)
+            view.Power(secret, secret, nil)
+            assert(not bar.shown, "an unreadable power type still hides the bar")
+            view.Power(40, 0, "MANA")
+            assert(not bar.shown, "a non-positive maximum still hides the bar")
+        end)
+    end)
+end)

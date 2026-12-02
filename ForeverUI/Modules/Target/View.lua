@@ -434,15 +434,18 @@ function TargetView.Create(name, preview)
     local powerFallback = {RAGE = {0.82, 0.23, 0.2}, ENERGY = {0.93, 0.76, 0.22}, FOCUS = {0.93, 0.76, 0.22}}
     function view.Power(current, maximum, powerType)
         local numericMax = R.Number(maximum)
-        local show = powerType ~= nil and numericMax ~= nil and numericMax > 0
+        local hasMaximum = (issecretvalue and issecretvalue(maximum)) or (numericMax ~= nil and numericMax > 0)
+        local show = powerType ~= nil and hasMaximum and true or false
         powerBar:SetShown(show)
         powerTrack:SetShown(show)
         if not show then return end
         local color = PowerBarColor and PowerBarColor[powerType]
         if color then powerBar:SetStatusBarColor(color.r, color.g, color.b)
         else powerBar:SetStatusBarColor(unpack(powerFallback[powerType] or T.teal)) end
-        powerBar:SetMinMaxValues(0, maximum)
-        powerBar:SetValue(R.Number(current) or 0)
+        if not pcall(powerBar.SetMinMaxValues, powerBar, 0, maximum) then
+            powerBar:SetMinMaxValues(0, 1)
+        end
+        setValue(powerBar, powerBar.SetValue, current, 0)
     end
 
     function view.Threat(data)

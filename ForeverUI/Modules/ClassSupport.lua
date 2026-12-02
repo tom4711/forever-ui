@@ -188,7 +188,6 @@ local function poisonActions()
 end
 
 local function plainEnchant(id)
-    if id == nil or (issecretvalue and issecretvalue(id)) then return nil end
     return R.Number(id)
 end
 
@@ -223,7 +222,7 @@ local function createView(class, preview)
     end
 
     local function makeButton(parent, entry)
-        local hint = entry.macro and L.PRIEST_MACRO_NEAR_HINT or L.CLASS_ACTION_HINT
+        local hint = (entry.macro and not entry.itemID) and L.PRIEST_MACRO_NEAR_HINT or L.CLASS_ACTION_HINT
         local button = UI.CreateClassAction(parent, entry, preview, T.icons.xp, L[class.label], hint)
         if entry.enchants then button.enchants = entry.enchants end
         if entry.enchants or stanceNames[entry.spellID] or formSpellIDs[entry.spellID] or stealthSpellIDs[entry.spellID] then

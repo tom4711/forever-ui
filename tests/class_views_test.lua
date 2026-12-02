@@ -430,16 +430,29 @@ end
 test("rogue poison buttons use the best bag item and light either weapon", function()
     local bags = {[2892] = 1, [43233] = 1}
     local enchantMain, enchantOff = nil, 3771
+    local lines = {}
     withClass("ROGUE", {}, {
-        GetItemCount = function(id) return bags[id] or 0 end,
+        GetItemCount = function(id, includeBank)
+            if includeBank ~= false then return 0 end
+            return bags[id] or 0
+        end,
         GetItemIcon = function(id) return id end,
         GetItemInfo = function(id) return "Item " .. id end,
         GetWeaponEnchantInfo = function() return true, 0, 0, enchantMain, true, 0, 0, enchantOff end,
         GetComboPoints = function() return 0 end,
+        GameTooltip = {
+            SetOwner = function() end,
+            SetText = function() end,
+            AddLine = function(_, text) lines[#lines + 1] = text end,
+            Show = function() end,
+            Hide = function() end,
+        },
     }, function(ns, frames, root)
         local deadly = assert(findMacro(frames, root, "item:43233"), "the highest deadly item in the bags wins")
         assert(findMacro(frames, root, "item:2892") == nil)
         assert(deadly.attributes.macrotext1 == "/use item:43233\n/use 16")
+        deadly:OnEnter()
+        assert(lines[#lines] == "Click to cast.", "the poison hover says to click the button")
         local icon = false
         for _, texture in ipairs(deadly.textures or {}) do
             if texture.texture == 43233 then icon = true end
@@ -450,11 +463,31 @@ test("rogue poison buttons use the best bag item and light either weapon", funct
         classEvent(frames).OnEvent(classEvent(frames), "UNIT_INVENTORY_CHANGED", "player")
         assert(outlineActive(deadly), "an off-hand deadly enchant lights the button")
         enchantOff = nil
+        enchantMain = 3771
+        classEvent(frames).OnEvent(classEvent(frames), "UNIT_INVENTORY_CHANGED", "player")
+        assert(outlineActive(deadly), "a main-hand deadly enchant lights the button")
+        enchantMain = nil
         classEvent(frames).OnEvent(classEvent(frames), "UNIT_INVENTORY_CHANGED", "player")
         assert(not outlineActive(deadly))
         bags[43233] = nil
         classEvent(frames).OnEvent(classEvent(frames), "BAG_UPDATE")
         assert(findMacro(frames, root, "item:43233") == nil, "removing the item removes the button")
+    end)
+    local secret = {}
+    withClass("ROGUE", {}, {
+        GetItemCount = function(id, includeBank)
+            if includeBank ~= false then return 0 end
+            return id == 43233 and 1 or 0
+        end,
+        GetItemIcon = function(id) return id end,
+        GetItemInfo = function(id) return "Item " .. id end,
+        GetWeaponEnchantInfo = function() return true, 0, 0, secret end,
+        GetComboPoints = function() return 0 end,
+        issecretvalue = function(value) return value == secret end,
+    }, function(_, frames, root)
+        local deadly = assert(findMacro(frames, root, "item:43233"))
+        classEvent(frames).OnEvent(classEvent(frames), "UNIT_INVENTORY_CHANGED", "player")
+        assert(not outlineActive(deadly), "a secret enchant highlights nothing")
     end)
 end)
 
@@ -474,5 +507,9 @@ test("warrior shouts cast the highest rank on the player", function()
             if action[1] == "WarriorBattleShout" then bound = true end
         end
         assert(bound)
+    end)
+    withClass("WARRIOR", {[25289] = true, [2048] = true}, nil, function(_, frames, root)
+        assert(findSpell(frames, root, 2048), "rank order keeps battle shout 8 ahead of rank 7")
+        assert(findSpell(frames, root, 25289) == nil)
     end)
 end)

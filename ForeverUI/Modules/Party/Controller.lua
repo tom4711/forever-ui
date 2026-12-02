@@ -91,6 +91,15 @@ function Party.Init()
     if events then return end
     events = CreateFrame("Frame")
     for _, event in ipairs(unitEvents) do events:RegisterEvent(event) end
+    local castEvents = {
+        "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_DELAYED",
+        "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_UPDATE",
+        "UNIT_SPELLCAST_EMPOWER_START", "UNIT_SPELLCAST_EMPOWER_UPDATE",
+        "UNIT_SPELLCAST_INTERRUPTIBLE", "UNIT_SPELLCAST_NOT_INTERRUPTIBLE",
+        "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_CHANNEL_STOP", "UNIT_SPELLCAST_EMPOWER_STOP",
+        "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_FAILED_QUIET", "UNIT_SPELLCAST_INTERRUPTED",
+    }
+    for _, event in ipairs(castEvents) do events:RegisterEvent(event) end
     for _, event in ipairs({"GROUP_ROSTER_UPDATE", "PLAYER_ROLES_ASSIGNED", "PLAYER_ENTERING_WORLD",
         "PLAYER_TARGET_CHANGED", "ADDON_LOADED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
         "SPELLS_CHANGED", "LEARNED_SPELL_IN_SKILL_LINE"}) do events:RegisterEvent(event) end

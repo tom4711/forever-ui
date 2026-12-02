@@ -103,11 +103,14 @@ local function withPartyView(body)
     local function makeWidget(kind, _, parent, template)
         if kind == "AuraContainer" then error("Lua aura fallback") end
         local widget = {kind = kind, parent = parent, template = template or false, shown = true,
-            alpha = 1, points = {}, scripts = {}}
+            alpha = 1, points = {}, pointCounts = {}, scripts = {}}
         local noop = function() end
         local methods = {
-            SetPoint = function(self, point, ...) self.points[point] = {...} end,
-            ClearAllPoints = function(self) self.points = {} end,
+            SetPoint = function(self, point, ...)
+                self.points[point] = {...}
+                self.pointCounts[point] = (self.pointCounts[point] or 0) + 1
+            end,
+            ClearAllPoints = function(self) self.points, self.pointCounts = {}, {} end,
             SetSize = function(self, width, height) self.width, self.height = width, height end,
             SetHeight = function(self, height) self.height = height end,
             SetAlpha = function(self, alpha) self.alpha = alpha end,
@@ -344,6 +347,16 @@ test("missing party buffs are marked per family and skip mana buffs on warriors"
         assert(familyIcon(widgets, card, "shadow").shown)
         assert(familyIcon(widgets, card, "spirit").texture == 14752)
         assert(tooltip.lines and tooltip.lines[#tooltip.lines] == "Shadow Protection")
+        local spiritLine, shadowLine
+        for index, line in ipairs(tooltip.lines) do
+            if line == "Divine Spirit" then spiritLine = index end
+            if line == "Shadow Protection" then shadowLine = index end
+        end
+        assert(spiritLine and shadowLine, "the tooltip should list both missing buffs")
+        assert(spiritLine < shadowLine, "Spirit should be listed before Shadow Protection")
+        for _, line in ipairs(tooltip.lines) do
+            assert(line ~= "Power Word: Fortitude", "a present buff must not be listed as missing")
+        end
         state.memberClass = "WARRIOR"
         state.class = "MAGE"
         state.learned = {[1459] = true}
@@ -454,6 +467,16 @@ test("party names keep their width until a missing buff icon is shown", function
         assert(familyIcon(widgets, card, "shadow").shown)
         assert(textX(widgets, card, "Tavin") == -111, "three icons use the existing wide inset")
         assert(textX(widgets, card, "Healer") == -55, "three icons use the existing role inset")
+
+        live.Render("UNIT_AURA", "party1")
+        live.Render("UNIT_AURA", "party1")
+        local role
+        for _, widget in ipairs(widgets) do
+            if widget.parent == card and widget.text == "Healer" then role = widget end
+        end
+        assert(name.pointCounts.TOPRIGHT == 1, "the name must keep exactly one TOPRIGHT anchor after repeated renders")
+        assert(name.pointCounts.TOPLEFT == 1, "the name must keep exactly one TOPLEFT anchor after repeated renders")
+        assert(role.pointCounts.TOPRIGHT == 1, "the role must keep exactly one TOPRIGHT anchor after repeated renders")
     end)
 end)
 

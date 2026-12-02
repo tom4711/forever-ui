@@ -59,7 +59,7 @@ local function targetPowerType()
     if type(UnitPowerType) ~= "function" then return nil end
     local ok, id, token = pcall(UnitPowerType, "target")
     if not ok then return nil end
-    if type(token) == "string" and token ~= "" and not (issecretvalue and issecretvalue(token)) then
+    if not (issecretvalue and issecretvalue(token)) and type(token) == "string" and token ~= "" then
         return token
     end
     return powerTokens[R.Number(id)]

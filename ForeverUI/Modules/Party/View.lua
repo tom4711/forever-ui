@@ -261,8 +261,11 @@ local function placeIdentity(card)
         local shift = (3 - shown) * iconStep
         nameX, roleX = -111 + shift, -55 + shift
     end
-    local nameY = card.iconY + 1
+    local nameY = card.nameY
+    card.name:ClearAllPoints()
+    card.name:SetPoint("TOPLEFT", card.nameLeft, nameY)
     card.name:SetPoint("TOPRIGHT", nameX, nameY)
+    card.role:ClearAllPoints()
     card.role:SetPoint("TOPRIGHT", roleX, nameY - 2)
 end
 
@@ -279,13 +282,10 @@ local function layoutCard(card, index, compact, showPortrait, showMissingBuff, h
     card.portraitFrame:SetSize(compact and 27 or 38, compact and 27 or 38)
     card.portraitFrame:SetPoint("TOPLEFT", compact and 8 or 10, compact and -7 or -10)
     card.portraitFrame:SetShown(showPortrait)
-    card.name:ClearAllPoints()
-    card.name:SetPoint("TOPLEFT", left, nameY)
-    card.name:SetPoint("TOPRIGHT", -66, nameY)
-    card.role:ClearAllPoints()
-    card.role:SetPoint("TOPRIGHT", -11, nameY - 2)
+    card.nameLeft, card.nameY = left, nameY
     card.iconY = nameY - 1
     placeBuffIcons(card)
+    placeIdentity(card)
 
     placeTrack(card.healthTrack, left, barRight, compact and -22 or -26, compact and 8 or 11)
     placeTrack(card.powerTrack, left, barRight, compact and -34 or -41, compact and 3 or 4)

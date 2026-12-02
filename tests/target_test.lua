@@ -582,3 +582,60 @@ test("a target power type change refreshes the resource bar", function()
             "a form change should redraw the resource bar")
     end)
 end)
+
+test("a secret target power token falls back to the numeric power id", function()
+    local secretToken = "SECRET_POWER_TOKEN"
+    local registered, calls = {}, {}
+    local events = {}
+    function events:RegisterEvent() end
+    function events:RegisterUnitEvent(event, unit) registered[event] = unit end
+    function events:SetScript(key, callback) self[key] = callback end
+    withGlobals({
+        CreateFrame = function() return events end,
+        InCombatLockdown = function() return false end,
+        issecretvalue = function(value) return value == secretToken end,
+        UnitExists = function(unit) return unit == "target" end,
+        UnitName = function() return "Cat" end,
+        UnitClass = function() return "Druide", "DRUID" end,
+        UnitIsPlayer = function() return true end,
+        UnitIsUnit = function() return false end,
+        UnitPower = function() return 40 end,
+        UnitPowerMax = function() return 100 end,
+        UnitPowerType = function() return 3, secretToken end,
+    }, function()
+        local ns = {
+            db = {target = {enabled = true}},
+            UI = {Place = function() end},
+            TargetView = {Create = function()
+                return {
+                    frame = {SetScript = function() end},
+                    SetUnitWatch = function() end,
+                    Health = function() end,
+                    Power = function(current, maximum, kind)
+                        calls[#calls + 1] = {current = current, maximum = maximum, kind = kind}
+                    end,
+                    Cast = function() end,
+                    AuraLimit = 0,
+                    Identity = function() end,
+                    Buffs = function() end,
+                    Debuffs = function() end,
+                    Threat = function() end,
+                    Destination = function() end,
+                }
+            end},
+        }
+        loadAddon("Core/Read.lua", ns)
+        loadAddon("Modules/Target/Model.lua", ns)
+        loadAddon("Modules/Target/Controller.lua", ns)
+        ns.Target.Init()
+        for _, event in ipairs({"UNIT_POWER_UPDATE", "UNIT_DISPLAYPOWER"}) do
+            local before = #calls
+            local ok, err = pcall(events.OnEvent, events, event, "target")
+            assert(ok, event .. " must not throw on a secret token: " .. tostring(err))
+            assert(#calls == before + 1, event .. " must still redraw the resource bar")
+            local call = calls[#calls]
+            assert(call.kind == "ENERGY", "the power type must come from the numeric id, got " .. tostring(call.kind))
+            assert(call.current == 40 and call.maximum == 100)
+        end
+    end)
+end)

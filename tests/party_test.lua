@@ -620,12 +620,15 @@ test("a party cast grows that card and leaves the idle layout alone", function()
         state.locked = true
         state.casts = {party2 = {name = "Greater Heal", label = "Greater Heal", icon = 135913, startMs = 1000, endMs = 4000}}
         live.Render("UNIT_SPELLCAST_START", "party2")
-        assert(frames[2].parent.height == 94, "the row still grows in combat")
+        assert(frames[2].parent.height == 72, "combat leaves the card where it is")
         assert(frames[2].height == 72, "combat does not resize the secure button")
         assert(frames[2].parent.parent.height == rested, "the secure frame waits until combat ends")
+        assert(frames[3].parent.points.TOPLEFT[2] == idle, "the next card stays put in combat")
+        assert(name.text == "Greater Heal" and bar.value > 0, "the cast still shows during combat")
         state.locked = false
         live.Render("PLAYER_REGEN_ENABLED")
         assert(frames[2].height == 94 and frames[2].parent.parent.height == rested + 22)
+        assert(frames[3].parent.points.TOPLEFT[2] == idle - 22, "the next card moves once combat ends")
         state.casts = nil
         live.Render("UNIT_SPELLCAST_STOP", "party2")
         live.ApplySettings({compact = true})

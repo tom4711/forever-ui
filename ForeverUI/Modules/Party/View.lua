@@ -305,10 +305,12 @@ local function layoutCard(card, y, compact, showPortrait, showMissingBuff, heigh
     local barRight = compact and -99 or -11
     local button = card.button
     local holder = card.holder
-    holder:SetSize(width, height)
-    holder:ClearAllPoints()
-    holder:SetPoint("TOPLEFT", 0, -y)
-    if not inCombat() then button:SetSize(width, height) end
+    if not inCombat() then
+        holder:SetSize(width, height)
+        holder:ClearAllPoints()
+        holder:SetPoint("TOPLEFT", 0, -y)
+        button:SetSize(width, height)
+    end
     card.castRow:ClearAllPoints()
     card.castRow:SetPoint("BOTTOMLEFT", 8, 4)
     card.castRow:SetPoint("BOTTOMRIGHT", -8, 4)

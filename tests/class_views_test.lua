@@ -457,3 +457,22 @@ test("rogue poison buttons use the best bag item and light either weapon", funct
         assert(findMacro(frames, root, "item:43233") == nil, "removing the item removes the button")
     end)
 end)
+
+test("warrior shouts cast the highest rank on the player", function()
+    withClass("WARRIOR", {[6673] = true, [47436] = true, [469] = true, [47440] = true}, nil,
+        function(ns, frames, root)
+        local battle = assert(findSpell(frames, root, 47436), "the highest battle shout is the button")
+        assert(battle.attributes.type1 == "spell" and battle.attributes.spell == 47436)
+        assert(battle.attributes.unit == "player" and battle.attributes.macrotext1 == nil)
+        assert(findSpell(frames, root, 6673) == nil)
+        local commanding = assert(findSpell(frames, root, 47440))
+        assert(commanding.attributes.unit == "player" and commanding.attributes.macrotext1 == nil)
+        assert(ns.db.warrior.shoutGroup.position.x == 14 and ns.db.warrior.shoutGroup.position.y == -107)
+        assert(battle.activeOutline == nil, "shouts have no active outline")
+        local bound = false
+        for _, action in ipairs(ns.Bindings.Actions()) do
+            if action[1] == "WarriorBattleShout" then bound = true end
+        end
+        assert(bound)
+    end)
+end)

@@ -68,6 +68,8 @@ local catalog = {
         {"WarriorBerserker", "BERSERKER_STANCE"},
         {"WarriorPummel", "WARRIOR_PUMMEL"},
         {"WarriorShieldBash", "WARRIOR_SHIELD_BASH"},
+        {"WarriorBattleShout", "BIND_BATTLE_SHOUT"},
+        {"WarriorCommandingShout", "BIND_COMMANDING_SHOUT"},
     },
 }
 local actionIDs = {}

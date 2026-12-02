@@ -95,6 +95,12 @@ local classes = {
             {key = "pummel", binding = "WarriorPummel", interrupt = true, ranks = {6552, 6554}},
             {key = "shieldBash", binding = "WarriorShieldBash", interrupt = true, ranks = {72, 1671, 1672}},
         }},
+        {key = "shoutGroup", label = "WARRIOR_SHOUTS", spells = {
+            {key = "battle", binding = "WarriorBattleShout", self = true,
+                ranks = {6673, 5242, 6192, 11549, 11550, 11551, 25289, 2048, 47436}},
+            {key = "commanding", binding = "WarriorCommandingShout", self = true,
+                ranks = {469, 47439, 47440}},
+        }},
     }},
 }
 

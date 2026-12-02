@@ -41,7 +41,7 @@ local fields = {
     shaman = classLayout("totemGroup", "buffGroup", "utilityGroup", "interruptGroup"),
     druid = classLayout("buffGroup", "supportGroup", "formGroup"),
     rogue = classLayout("interruptGroup", "stealthGroup", "poisonGroup"),
-    warrior = classLayout("stanceGroup", "interruptGroup"),
+    warrior = classLayout("stanceGroup", "interruptGroup", "shoutGroup"),
 }
 
 fields.shaman.showTotemStatus = true

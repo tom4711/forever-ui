@@ -162,7 +162,7 @@ local function onEvent(_, event, unit)
         if event == "UNIT_HEALTH" or event == "UNIT_MAXHEALTH" then
             refreshHealth()
             if R.Call(UnitIsDead, "target") == true then view.Threat(nil) end
-        elseif event == "UNIT_POWER_UPDATE" or event == "UNIT_MAXPOWER" then
+        elseif event == "UNIT_POWER_UPDATE" or event == "UNIT_MAXPOWER" or event == "UNIT_DISPLAYPOWER" then
             refreshPower()
         elseif event == "UNIT_TARGET" or (event == "UNIT_NAME_UPDATE" and unit == "targettarget") then
             refreshDestination()
@@ -218,7 +218,7 @@ function Target.Init()
         events:RegisterEvent(event)
     end
     for _, event in ipairs({"UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_LEVEL", "UNIT_PORTRAIT_UPDATE", "UNIT_TARGET",
-        "UNIT_POWER_UPDATE", "UNIT_MAXPOWER"}) do
+        "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER"}) do
         events:RegisterUnitEvent(event, "target")
     end
     events:RegisterUnitEvent("UNIT_NAME_UPDATE", "target", "targettarget")

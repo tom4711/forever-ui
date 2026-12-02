@@ -530,3 +530,55 @@ test("target resource bar passes protected power values through instead of hidin
         end)
     end)
 end)
+
+test("a target power type change refreshes the resource bar", function()
+    local registered, power = {}, {}
+    local events = {}
+    function events:RegisterEvent() end
+    function events:RegisterUnitEvent(event, unit) registered[event] = unit end
+    function events:SetScript(key, callback) self[key] = callback end
+    local powerType = "MANA"
+    withGlobals({
+        CreateFrame = function() return events end,
+        InCombatLockdown = function() return false end,
+        UnitExists = function(unit) return unit == "target" end,
+        UnitName = function() return "Bear" end,
+        UnitClass = function() return "Druide", "DRUID" end,
+        UnitIsPlayer = function() return true end,
+        UnitIsUnit = function() return false end,
+        UnitPower = function() return 40 end,
+        UnitPowerMax = function() return 100 end,
+        UnitPowerType = function() return 0, powerType end,
+    }, function()
+        local ns = {
+            db = {target = {enabled = true}},
+            UI = {Place = function() end},
+            TargetView = {Create = function()
+                return {
+                    frame = {SetScript = function() end},
+                    SetUnitWatch = function() end,
+                    Health = function() end,
+                    Power = function(current, maximum, kind)
+                        power.current, power.maximum, power.kind = current, maximum, kind
+                    end,
+                    Cast = function() end,
+                    AuraLimit = 0,
+                    Identity = function() end,
+                    Buffs = function() end,
+                    Debuffs = function() end,
+                    Threat = function() end,
+                    Destination = function() end,
+                }
+            end},
+        }
+        loadAddon("Core/Read.lua", ns)
+        loadAddon("Modules/Target/Model.lua", ns)
+        loadAddon("Modules/Target/Controller.lua", ns)
+        ns.Target.Init()
+        assert(registered.UNIT_DISPLAYPOWER == "target", "the target power type event should be registered")
+        powerType = "ENERGY"
+        events.OnEvent(events, "UNIT_DISPLAYPOWER", "target")
+        assert(power.kind == "ENERGY" and power.current == 40 and power.maximum == 100,
+            "a form change should redraw the resource bar")
+    end)
+end)

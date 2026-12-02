@@ -27,7 +27,7 @@ local function castData(unit, channel, name, label, icon, startMs, endMs, notInt
     if startTime and endTime and endTime > startTime then
         startTime, endTime = startTime / 1000, endTime / 1000
         if empoweredCast then
-            endTime = endTime + (R.Number(R.Call(GetUnitEmpoweredHoldAtMaxTime, unit)) or 0) / 1000
+            endTime = endTime + (R.Number(R.Call(GetUnitEmpowerHoldAtMaxTime, unit)) or 0) / 1000
         end
     else
         startTime, endTime = nil, nil

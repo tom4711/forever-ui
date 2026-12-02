@@ -5,7 +5,7 @@ test("party layout previews without touching stock and restores stock on enterin
     function stock:GetParent() return self.parent end
     function stock:SetParent(parent) assert(not locked); self.parent = parent end
     local wick = {parent = original}
-    local eventFrame, live, demo
+    local eventFrame, live, demo, queued
     withGlobals({
         UIParent = {},
         PartyFrame = stock,
@@ -14,6 +14,7 @@ test("party layout previews without touching stock and restores stock on enterin
         IsInGroup = function() return true end,
         IsInRaid = function() return inRaid end,
         InCombatLockdown = function() return locked end,
+        C_Timer = {After = function(_, callback) queued = callback end},
         CreateFrame = function()
             local frame = {Hide = function(self) self.visible = false end, registered = {},
                 RegisterEvent = function(self, name) self.registered[name] = true end,
@@ -70,6 +71,10 @@ test("party layout previews without touching stock and restores stock on enterin
         assert(live.event == "UNIT_SPELLCAST_START" and live.unit == "party2")
         eventFrame.OnEvent(eventFrame, "UNIT_SPELLCAST_STOP", "raid10")
         assert(live.unit == "party2", "a raid unit does not refresh party casts")
+        eventFrame.OnEvent(eventFrame, "UNIT_SPELLCAST_STOP", "party1")
+        assert(live.unit == "party2", "a stop waits one frame")
+        queued()
+        assert(live.event == "UNIT_SPELLCAST_STOP" and live.unit == "party1")
         eventFrame.OnEvent(eventFrame, "UNIT_IN_RANGE_UPDATE", "party1")
         assert(live.event == "UNIT_IN_RANGE_UPDATE" and live.unit == "party1")
         ns.db.party.compact = true
@@ -172,6 +177,7 @@ local function withPartyView(body)
         RegisterUnitWatch = function() end, UnregisterUnitWatch = function() end,
         RegisterStateDriver = function() end, UnregisterStateDriver = function() end,
         GetTime = function() return state.now or 0 end,
+        InCombatLockdown = function() return state.locked == true end,
         UnitCastingInfo = function(unit)
             local cast = state.casts and state.casts[unit]
             if not cast or cast.channel then return end
@@ -554,13 +560,13 @@ test("a party cast grows that card and leaves the idle layout alone", function()
         live.Render()
         state.present = {party1 = true, party2 = true, party3 = true, party4 = true}
         state.now = 2
-        local idle = frames[3].points.TOPLEFT[2]
-        local idleHeight = frames[2].parent.height
+        local idle = frames[3].parent.points.TOPLEFT[2]
+        local idleHeight = frames[2].parent.parent.height
         state.casts = {party2 = {name = "Greater Heal", label = "Greater Heal", icon = 135913, startMs = 1000, endMs = 4000}}
         live.Render("UNIT_SPELLCAST_START", "party2")
         assert(frames[2].height == 94, "the casting card grows by 22 pixels")
-        assert(frames[3].points.TOPLEFT[2] == idle - 22, "the next card moves down by the row")
-        assert(frames[2].parent.height == idleHeight + 22, "the party frame grows with the row")
+        assert(frames[3].parent.points.TOPLEFT[2] == idle - 22, "the next card moves down by the row")
+        assert(frames[2].parent.parent.height == idleHeight + 22, "the party frame grows with the row")
         local name, icon, bar
         local function walk(widget)
             if widget.partyCastName then name = widget end
@@ -572,6 +578,11 @@ test("a party cast grows that card and leaves the idle layout alone", function()
         assert(name and name.text == "Greater Heal" and name.shown ~= false)
         assert(icon and icon.texture == 135913)
         assert(bar and bar.color[1] == ns.Theme.gold[1] and bar.value > 0)
+        local before = bar.value
+        state.now = 3
+        name.parent.scripts.OnUpdate()
+        assert(bar.value > before, "the bar advances while the cast continues")
+        state.now = 2
         state.casts.party2 = {name = "Drain", label = "Drain", icon = 136169, startMs = 1000, endMs = 4000, channel = true}
         live.Render("UNIT_SPELLCAST_CHANNEL_START", "party2")
         assert(bar.color[1] == ns.Theme.teal[1], "a channel is teal")
@@ -590,7 +601,7 @@ test("a party cast grows that card and leaves the idle layout alone", function()
         assert(name.text == "Target cast", "a missing name uses the existing cast label")
         state.dead = true
         live.Render("UNIT_FLAGS", "party2")
-        assert(frames[2].height == 72 and frames[3].points.TOPLEFT[2] == idle, "death removes the row")
+        assert(frames[2].height == 72 and frames[3].parent.points.TOPLEFT[2] == idle, "death removes the row")
         state.dead = state.secret
         live.Render("UNIT_FLAGS", "party2")
         assert(frames[2].height == 94, "an unreadable death flag keeps the row")
@@ -604,12 +615,24 @@ test("a party cast grows that card and leaves the idle layout alone", function()
         state.connected = true
         state.casts = nil
         live.Render("UNIT_SPELLCAST_STOP", "party2")
-        assert(frames[2].height == 72 and frames[3].points.TOPLEFT[2] == idle)
+        assert(frames[2].height == 72 and frames[3].parent.points.TOPLEFT[2] == idle)
+        local rested = frames[2].parent.parent.height
+        state.locked = true
+        state.casts = {party2 = {name = "Greater Heal", label = "Greater Heal", icon = 135913, startMs = 1000, endMs = 4000}}
+        live.Render("UNIT_SPELLCAST_START", "party2")
+        assert(frames[2].parent.height == 94, "the row still grows in combat")
+        assert(frames[2].height == 72, "combat does not resize the secure button")
+        assert(frames[2].parent.parent.height == rested, "the secure frame waits until combat ends")
+        state.locked = false
+        live.Render("PLAYER_REGEN_ENABLED")
+        assert(frames[2].height == 94 and frames[2].parent.parent.height == rested + 22)
+        state.casts = nil
+        live.Render("UNIT_SPELLCAST_STOP", "party2")
         live.ApplySettings({compact = true})
         state.casts = {party2 = {name = "Greater Heal", label = "Greater Heal", icon = 135913, startMs = 1000, endMs = 4000}}
-        local compactIdle = frames[3].points.TOPLEFT[2]
+        local compactIdle = frames[3].parent.points.TOPLEFT[2]
         live.Render("UNIT_SPELLCAST_START", "party2")
-        assert(frames[2].height == 66 and frames[3].points.TOPLEFT[2] == compactIdle - 22)
+        assert(frames[2].height == 66 and frames[3].parent.points.TOPLEFT[2] == compactIdle - 22)
         live.ApplySettings({compact = true, showCasts = false})
         live.Render("UNIT_SPELLCAST_START", "party2")
         assert(frames[2].height == 44, "the switch hides the row")

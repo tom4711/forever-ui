@@ -656,7 +656,7 @@ test("party cast reader keeps the hostile target rule and follows the unit", fun
         UnitCastingDuration = function(unit) seen = unit end,
         UnitChannelDuration = function(unit) seen = unit end,
         UnitEmpoweredChannelDuration = function(unit) seen = unit end,
-        GetUnitEmpoweredHoldAtMaxTime = function(unit) seen = unit; return 1000 end,
+        GetUnitEmpowerHoldAtMaxTime = function(unit) seen = unit; return 1000 end,
         issecretvalue = function(value) return value == secret end,
     }, function()
         local ns = {}

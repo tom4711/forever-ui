@@ -75,7 +75,17 @@ local unitEvents = {
     "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER",
     "UNIT_NAME_UPDATE", "UNIT_PORTRAIT_UPDATE", "UNIT_CONNECTION", "UNIT_FLAGS", "UNIT_AURA", "UNIT_PHASE",
 }
+local stopEvents = {
+    UNIT_SPELLCAST_STOP = true, UNIT_SPELLCAST_CHANNEL_STOP = true, UNIT_SPELLCAST_EMPOWER_STOP = true,
+    UNIT_SPELLCAST_FAILED = true, UNIT_SPELLCAST_FAILED_QUIET = true, UNIT_SPELLCAST_INTERRUPTED = true,
+}
 local function onEvent(_, event, value)
+    if stopEvents[event] and partyUnits[value] and live and C_Timer and C_Timer.After then
+        C_Timer.After(0, function()
+            if live then live.Render(event, value) end
+        end)
+        return
+    end
     if partyUnits[value] and live then
         live.Render(event, value)
     elseif event == "PLAYER_TARGET_CHANGED" or event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED"

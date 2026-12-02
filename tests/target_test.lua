@@ -639,3 +639,42 @@ test("a secret target power token falls back to the numeric power id", function(
         end
     end)
 end)
+
+test("party cast reader keeps the hostile target rule and follows the unit", function()
+    local attack, seen = false, nil
+    local secret = {}
+    withGlobals({
+        UnitCanAttack = function(_, unit) return attack and unit == "target" end,
+        UnitCastingInfo = function(unit)
+            if unit == "party1" then return nil, secret, 135812, nil, nil end
+            if unit == "target" then return "Fireball", "Fireball", 135812, 1000, 4000 end
+        end,
+        UnitChannelInfo = function(unit)
+            if unit == "party2" then return "Drain", "Drain", 136169, 1000, 4000, false, true end
+            if unit == "party3" then return "Empower", "Empower", 1, 1000, 4000, false, false, 0, true end
+        end,
+        UnitCastingDuration = function(unit) seen = unit end,
+        UnitChannelDuration = function(unit) seen = unit end,
+        UnitEmpoweredChannelDuration = function(unit) seen = unit end,
+        GetUnitEmpoweredHoldAtMaxTime = function(unit) seen = unit; return 1000 end,
+        issecretvalue = function(value) return value == secret end,
+    }, function()
+        local ns = {}
+        loadAddon("Core/Read.lua", ns)
+        loadAddon("Modules/Target/Model.lua", ns)
+        assert(ns.TargetModel.Cast() == nil, "an unattackable target has no cast")
+        assert(ns.TargetModel.Cast("target") == nil)
+        local party = ns.TargetModel.Cast("party1")
+        assert(party and party.name == secret and party.icon == 135812, "a party cast is returned")
+        assert(seen == "party1", "the duration helper receives the party unit")
+        attack = true
+        local target = ns.TargetModel.Cast()
+        assert(target and target.name == "Fireball" and target.channel ~= true)
+        local channel = ns.TargetModel.Cast("party2")
+        assert(channel and channel.channel == true and channel.interruptible == false)
+        assert(seen == "party2")
+        local empowered = ns.TargetModel.Cast("party3")
+        assert(empowered and empowered.channel ~= true and seen == "party3")
+        assert(empowered.endTime == 5, "the empower hold is added to the party unit")
+    end)
+end)

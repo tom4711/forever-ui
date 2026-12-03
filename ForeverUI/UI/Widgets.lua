@@ -363,11 +363,19 @@ function UI.CreateClassAction(parent, entry, preview, fallbackIcon, title, hint)
     end
     icon:SetTexture(texture or fallbackIcon)
     if not preview then
-        button:RegisterForClicks("LeftButtonDown", "LeftButtonUp")
+        if entry.macro2 then
+            button:RegisterForClicks("LeftButtonDown", "LeftButtonUp", "RightButtonUp")
+        else
+            button:RegisterForClicks("LeftButtonDown", "LeftButtonUp")
+        end
         button:SetAttribute("useOnKeyDown", false)
         if entry.macro then
             button:SetAttribute("type1", "macro")
             button:SetAttribute("macrotext1", entry.macro)
+            if entry.macro2 then
+                button:SetAttribute("type2", "macro")
+                button:SetAttribute("macrotext2", entry.macro2)
+            end
         elseif spellID then
             button:SetAttribute("type1", "spell")
             button:SetAttribute("spell", spellID)

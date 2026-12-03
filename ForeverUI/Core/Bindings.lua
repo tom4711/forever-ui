@@ -61,6 +61,12 @@ local catalog = {
     ROGUE = {
         {"RogueStealth", "BIND_ROGUE_STEALTH"},
         {"RogueKick", "ROGUE_KICK"},
+        {"RogueInstantPoison", "BIND_INSTANT_POISON"},
+        {"RogueDeadlyPoison", "BIND_DEADLY_POISON"},
+        {"RogueWoundPoison", "BIND_WOUND_POISON"},
+        {"RogueAnestheticPoison", "BIND_ANESTHETIC_POISON"},
+        {"RogueCripplingPoison", "BIND_CRIPPLING_POISON"},
+        {"RogueMindNumbingPoison", "BIND_MIND_NUMBING_POISON"},
     },
     WARRIOR = {
         {"WarriorBattle", "BATTLE_STANCE"},

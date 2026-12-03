@@ -162,15 +162,15 @@ local function actions(group, preview)
 end
 
 local poisonFamilies = {
-    {key = "instant", items = {6947, 6949, 6950, 8926, 8927, 8928, 21927, 43230, 43231},
+    {key = "instant", binding = "RogueInstantPoison", items = {6947, 6949, 6950, 8926, 8927, 8928, 21927, 43230, 43231},
         enchants = {323, 324, 325, 623, 624, 625, 2641, 3768, 3769}},
-    {key = "deadly", items = {2892, 2893, 8984, 8985, 20844, 22053, 22054, 43232, 43233},
+    {key = "deadly", binding = "RogueDeadlyPoison", items = {2892, 2893, 8984, 8985, 20844, 22053, 22054, 43232, 43233},
         enchants = {7, 8, 626, 627, 2630, 2642, 2643, 3770, 3771}},
-    {key = "wound", items = {10918, 10920, 10921, 10922, 22055, 43234, 43235},
+    {key = "wound", binding = "RogueWoundPoison", items = {10918, 10920, 10921, 10922, 22055, 43234, 43235},
         enchants = {703, 704, 705, 706, 2644, 3772, 3773}},
-    {key = "anesthetic", items = {21835, 43237}, enchants = {2640, 3774}},
-    {key = "crippling", items = {3775, 3776}, enchants = {22, 603}},
-    {key = "mindNumbing", items = {5237, 6951, 9186}, enchants = {35, 23, 643}},
+    {key = "anesthetic", binding = "RogueAnestheticPoison", items = {21835, 43237}, enchants = {2640, 3774}},
+    {key = "crippling", binding = "RogueCripplingPoison", items = {3775, 3776}, enchants = {22, 603}},
+    {key = "mindNumbing", binding = "RogueMindNumbingPoison", items = {5237, 6951, 9186}, enchants = {35, 23, 643}},
 }
 
 local function poisonActions()
@@ -185,7 +185,9 @@ local function poisonActions()
         end
         if itemID then
             entries[#entries + 1] = {key = family.key, itemID = itemID, enchants = family.enchants,
-                macro = "/use item:" .. itemID .. "\n/use 16"}
+                bindingID = family.binding,
+                macro = "/use item:" .. itemID .. "\n/use 16",
+                macro2 = "/use item:" .. itemID .. "\n/use 17"}
         end
     end
     return entries
@@ -226,7 +228,9 @@ local function createView(class, preview)
     end
 
     local function makeButton(parent, entry)
-        local hint = (entry.macro and not entry.itemID) and L.PRIEST_MACRO_NEAR_HINT or L.CLASS_ACTION_HINT
+        local hint = L.CLASS_ACTION_HINT
+        if entry.macro2 then hint = L.POISON_HAND_HINT
+        elseif entry.macro and not entry.itemID then hint = L.PRIEST_MACRO_NEAR_HINT end
         local button = UI.CreateClassAction(parent, entry, preview, T.icons.xp, L[class.label], hint)
         if entry.enchants then button.enchants = entry.enchants end
         if entry.enchants or stanceNames[entry.spellID] or formSpellIDs[entry.spellID] or stealthSpellIDs[entry.spellID] then

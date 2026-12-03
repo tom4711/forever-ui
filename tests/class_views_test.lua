@@ -452,13 +452,31 @@ test("rogue poison buttons use the best bag item and light either weapon", funct
         local deadly = assert(findMacro(frames, root, "item:43233"), "the highest deadly item in the bags wins")
         assert(findMacro(frames, root, "item:2892") == nil)
         assert(deadly.attributes.macrotext1 == "/use item:43233\n/use 16")
+        assert(deadly.attributes.macrotext2 == "/use item:43233\n/use 17")
+        assert(deadly.attributes.type2 == "macro")
+        local right = false
+        for _, click in ipairs(deadly.clicks) do
+            if click == "RightButtonUp" then right = true end
+        end
+        assert(right, "the poison button accepts a right click")
         deadly:OnEnter()
-        assert(lines[#lines] == "Click to cast.", "the poison hover says to click the button")
+        assert(lines[#lines] == "Left-click main hand, right-click off-hand.",
+            "the poison hover names both hands")
         local icon = false
         for _, texture in ipairs(deadly.textures or {}) do
             if texture.texture == 43233 then icon = true end
         end
         assert(icon, "the button icon is the item icon")
+        for _, id in ipairs({"RogueInstantPoison", "RogueDeadlyPoison", "RogueWoundPoison",
+            "RogueAnestheticPoison", "RogueCripplingPoison", "RogueMindNumbingPoison"}) do
+            local found = false
+            for _, action in ipairs(ns.Bindings.Actions()) do
+                if action[1] == id then found = true end
+            end
+            assert(found, id .. " is a rogue binding")
+        end
+        assert(ns.L.POISON_HAND_HINT == "Left-click main hand, right-click off-hand.")
+        assert(ns.L.BIND_DEADLY_POISON == "Deadly Poison")
         assert(findMacro(frames, root, "item:6947") == nil, "an absent family has no button")
         assert(ns.db.rogue.poisonGroup.position.x == 14 and ns.db.rogue.poisonGroup.position.y == -107)
         classEvent(frames).OnEvent(classEvent(frames), "UNIT_INVENTORY_CHANGED", "player")
@@ -489,6 +507,50 @@ test("rogue poison buttons use the best bag item and light either weapon", funct
         local deadly = assert(findMacro(frames, root, "item:43233"))
         classEvent(frames).OnEvent(classEvent(frames), "UNIT_INVENTORY_CHANGED", "player")
         assert(not outlineActive(deadly), "a secret enchant highlights nothing")
+    end)
+end)
+
+test("a poison key presses the left button", function()
+    local seen
+    withGlobals({
+        InCombatLockdown = function() return false end,
+        GetLocale = function() return "enUS" end,
+        GetBindingAction = function() return "" end,
+        SetOverrideBindingClick = function(_, _, key, name, button)
+            seen = {key = key, name = name, button = button}
+            return true
+        end,
+        ClearOverrideBindings = function() end,
+        CreateFrame = function()
+            return {RegisterEvent = function() end, SetScript = function() end}
+        end,
+    }, function()
+        local ns = {}
+        loadAddon("Locales.lua", ns)
+        loadAddon("Core/Read.lua", ns)
+        loadAddon("Core/CombatQueue.lua", ns)
+        loadAddon("Core/Settings.lua", ns)
+        loadAddon("Core/Bindings.lua", ns)
+        ns.db = ns.Settings.Load(nil)
+        ns.Bindings.Init()
+        ns.Bindings.Watch("RogueDeadlyPoison", {
+            IsVisible = function() return true end,
+            GetName = function() return "ForeverUI_Bind_RogueDeadlyPoison" end,
+        })
+        assert(ns.Bindings.Set("RogueDeadlyPoison", "P"))
+        assert(seen and seen.key == "P" and seen.name == "ForeverUI_Bind_RogueDeadlyPoison"
+            and seen.button == "LeftButton")
+    end)
+    withGlobals({GetLocale = function() return "deDE" end}, function()
+        local ns = {}
+        loadAddon("Locales.lua", ns)
+        assert(ns.L.POISON_HAND_HINT == "Linksklick Haupthand, Rechtsklick Schildhand.")
+        assert(ns.L.BIND_INSTANT_POISON == "Sofort wirkendes Gift")
+        assert(ns.L.BIND_DEADLY_POISON == "Tödliches Gift")
+        assert(ns.L.BIND_WOUND_POISON == "Wundgift")
+        assert(ns.L.BIND_ANESTHETIC_POISON == "Betäubungsgift")
+        assert(ns.L.BIND_CRIPPLING_POISON == "Verkrüppelndes Gift")
+        assert(ns.L.BIND_MIND_NUMBING_POISON == "Gedankenbenebelndes Gift")
     end)
 end)
 

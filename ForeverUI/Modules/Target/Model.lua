@@ -110,6 +110,9 @@ function M.UnitThreat(unit)
     local tanking = R.Boolean(holdingTarget)
     local rank, percent = R.Number(status), R.Number(amount)
     if percent and percent < 0 then percent, amount = nil, nil end
+    if M.Present(amount) and percent == nil then
+        return {percent = amount, tanking = tanking, state = "normal"}
+    end
     if tanking == nil and rank and rank >= 0 and rank <= 3 then tanking = rank >= 2 end
     if tanking == nil and not M.Present(amount) then return end
 

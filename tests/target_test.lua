@@ -436,6 +436,14 @@ test("unit threat uses that member's role and the existing combat gate", functio
         threat = ns.TargetModel.UnitThreat("party1")
         assert(threat.percent == secret and threat.state == "normal" and threat.tanking == nil,
             "a secret percent is returned without a comparison")
+        row.tanking, row.status, row.scaled = false, nil, nil
+        threat = ns.TargetModel.UnitThreat("party1")
+        assert(threat and threat.percent == nil and threat.tanking == false,
+            "known false aggro still returns a result without a percent")
+        row.tanking, row.status, row.scaled = secret, 3, secret
+        threat = ns.TargetModel.UnitThreat("party1")
+        assert(threat.state == "normal" and threat.tanking == nil and threat.percent == secret,
+            "a secret percent skips the state ladder and status-based tanking")
         row.tanking, row.status, row.scaled = false, 1, 93.4
         combat = false
         assert(ns.TargetModel.UnitThreat("party1") == nil, "no combat returns nil")

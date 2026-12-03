@@ -222,6 +222,10 @@ local function createCard(root, index, preview)
     local castRow = CreateFrame("Frame", nil, button)
     castRow:SetHeight(16)
     castRow:Hide()
+    local castBackdrop = UI.Rect(castRow, {T.inset[1], T.inset[2], T.inset[3], 1}, "BACKGROUND")
+    castBackdrop:SetAllPoints()
+    castBackdrop:Hide()
+    castBackdrop.partyCastBackdrop = true
     local castIcon = castRow:CreateTexture(nil, "ARTWORK")
     castIcon:SetSize(16, 16)
     castIcon:SetPoint("LEFT", 0, 0)
@@ -248,7 +252,7 @@ local function createCard(root, index, preview)
     local card = {button = button, holder = holder, unit = unit, portraitFrame = portraitFrame, portrait = portrait,
         name = name, role = role, buffIcons = buffIcons,
         health = health, healthTrack = healthTrack, amount = amount, power = power, powerTrack = powerTrack,
-        castRow = castRow, castIcon = castIcon, castName = castName, castBar = castBar,
+        castRow = castRow, castBackdrop = castBackdrop, castIcon = castIcon, castName = castName, castBar = castBar,
         dock = dock, outline = UI.ActionOutline(button),
         auras = not native and fallbackAuras(dock) or nil,
     }
@@ -314,6 +318,7 @@ local function layoutCard(card, y, compact, showPortrait, showMissingBuff, heigh
     end
     card.castRow:ClearAllPoints()
     local pending = card.castShown and card.laidHeight ~= (compact and 66 or 94)
+    card.castBackdrop:SetShown(pending)
     if pending then
         card.castRow:SetFrameLevel((button:GetFrameLevel() or 0) + 5)
         if compact then

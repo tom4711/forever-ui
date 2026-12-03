@@ -17,22 +17,22 @@ function ns.PaladinView.Create(name, preview)
     local friendly = UI.CreateClassGroup(root, "paladin", "friendlyGroup", L.FRIENDLY_BUFFS)
 
     local function makeFriendly(parent, entry)
-        return UI.CreateClassAction(parent, entry, preview, T.icons.xp,
+        return UI.CreateClassAction(parent, entry, preview, nil,
             L.FRIENDLY_BUFFS, L.PRIEST_MACRO_NEAR_HINT)
     end
 
     local function makeAction(parent, entry)
         if entry.key == "weaponSet" then
-            return UI.CreateClassAction(parent, entry, preview, T.icons.settings, L.WEAPON_SET, L.WEAPON_SET_HINT)
+            return UI.CreateClassAction(parent, entry, preview, nil, L.WEAPON_SET, L.WEAPON_SET_HINT)
         end
         if entry.key == "judgement" then
-            local button = UI.CreateClassAction(parent, entry, preview, T.icons.xp, L.PALADIN_JUDGEMENT, L.PALADIN_JUDGEMENT_HINT)
+            local button = UI.CreateClassAction(parent, entry, preview, nil, L.PALADIN_JUDGEMENT, L.PALADIN_JUDGEMENT_HINT)
             if not preview then button:RegisterForClicks("LeftButtonDown", "LeftButtonUp", "RightButtonDown", "RightButtonUp") end
             return button
         end
         local label = (entry.kind == "aura" and "AURA_" or "BLESSING_") .. entry.key
         local hint = entry.unit == "player" and L.PRIEST_MACRO_SELF_HINT or L.PALADIN_CLICK_HINT
-        local button = UI.CreateClassAction(parent, entry, preview, T.icons.xp, L[label] or entry.key, hint)
+        local button = UI.CreateClassAction(parent, entry, preview, nil, L[label] or entry.key, hint)
         if entry.kind == "aura" then button.activeOutline = UI.ActionOutline(button) end
         if entry.unit == "player" then
             local badge = UI.Text(button, 9, T.goldLight)

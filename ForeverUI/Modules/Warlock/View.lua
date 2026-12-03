@@ -24,19 +24,19 @@ function ns.WarlockView.Create(name, preview)
     local view = {frame = root}
 
     local function makeFriendly(parent, entry)
-        return UI.CreateClassAction(parent, entry, preview, T.icons.xp,
+        return UI.CreateClassAction(parent, entry, preview, nil,
             L.BIND_UNENDING_BREATH, L.PRIEST_MACRO_NEAR_HINT)
     end
 
     local function summonButton(parent, entry)
-        return UI.CreateClassAction(parent, entry, preview, T.icons.pet, L["SUMMON_" .. entry.key], L.WARLOCK_CLICK_HINT)
+        return UI.CreateClassAction(parent, entry, preview, nil, L["SUMMON_" .. entry.key], L.WARLOCK_CLICK_HINT)
     end
 
     local function quickButton(parent, entry)
         local funnel = entry.key == "healthFunnel"
         local action = {spellID = entry.spellID, unit = entry.unit,
             bindingID = funnel and "WarlockFunnel" or "WarlockHealthstone"}
-        return UI.CreateClassAction(parent, action, preview, T.icons.pet,
+        return UI.CreateClassAction(parent, action, preview, nil,
             funnel and L.WARLOCK_HEALTH_FUNNEL or L.WARLOCK_HEALTHSTONE,
             funnel and L.WARLOCK_FUNNEL_HINT or L.WARLOCK_HEALTHSTONE_HINT)
     end

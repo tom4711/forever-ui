@@ -231,7 +231,7 @@ local function createView(class, preview)
         local hint = L.CLASS_ACTION_HINT
         if entry.macro2 then hint = L.POISON_HAND_HINT
         elseif entry.macro and not entry.itemID then hint = L.PRIEST_MACRO_NEAR_HINT end
-        local button = UI.CreateClassAction(parent, entry, preview, T.icons.xp, L[class.label], hint)
+        local button = UI.CreateClassAction(parent, entry, preview, nil, L[class.label], hint)
         if entry.enchants then button.enchants = entry.enchants end
         if entry.enchants or stanceNames[entry.spellID] or formSpellIDs[entry.spellID] or stealthSpellIDs[entry.spellID] then
             button.activeOutline = UI.ActionOutline(button)

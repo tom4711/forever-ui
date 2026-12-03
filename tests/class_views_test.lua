@@ -323,6 +323,17 @@ local function withClass(classToken, known, extra, check)
     end)
 end
 
+test("a class action without a spell texture stays empty", function()
+    withClass("MAGE", {[168] = true}, {
+        GetSpellTexture = function() return nil end,
+    }, function(_, frames, root)
+        local action = assert(findSpell(frames, root, 168), "the action remains without a texture")
+        for _, texture in ipairs(action.textures) do
+            assert(texture.texture ~= 134400, "a class action without a texture stays empty")
+        end
+    end)
+end)
+
 local function classEvent(frames)
     for index = #frames, 1, -1 do
         if frames[index].OnEvent then return frames[index] end

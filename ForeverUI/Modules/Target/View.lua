@@ -173,7 +173,7 @@ end
 
 local function setAura(button, aura, showTimers)
     button.aura = aura
-    setValue(button.icon, button.icon.SetTexture, aura.icon, unknownIcon)
+    setValue(button.icon, button.icon.SetTexture, aura.icon, nil)
     local count = R.Number(aura.applications)
     if issecretvalue and issecretvalue(aura.applications) then
         setValue(button.stack, button.stack.SetText, aura.applications, "")
@@ -498,7 +498,7 @@ function TargetView.Create(name, preview)
             color, text = T.muted, L.TARGET_CAST_UNINTERRUPTIBLE
         end
         setValue(castName, castName.SetText, cast.name, L.TARGET_CAST)
-        setValue(castIcon, castIcon.SetTexture, cast.icon, unknownIcon)
+        setValue(castIcon, castIcon.SetTexture, cast.icon, nil)
         castStatus:SetText(text)
         castBar:SetShown(not native)
         nativeCastBar:SetShown(native == true)

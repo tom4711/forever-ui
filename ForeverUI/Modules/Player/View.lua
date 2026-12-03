@@ -377,7 +377,7 @@ function ns.PlayerView.Create(name,preview)
                 local column = (index - 1) % iconsPerRow
                 button:SetPoint("TOPLEFT", 4 + column * rowHeight, -2 - row * rowHeight)
             end
-            button.icon:SetTexture(entry.icon or spellTexture(entry.spellID) or T.icons.xp)
+            button.icon:SetTexture(entry.icon or spellTexture(entry.spellID))
             button.auraName, button.auraDescription = entry.name, entry.description
             UI.SetActionState(button.dispelOutline, entry.dispellable == true and "active" or nil)
             local stacked = entry.applications and entry.applications > 1

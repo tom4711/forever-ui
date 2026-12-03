@@ -215,11 +215,15 @@ local function withPartyView(body)
             if type(state.learned) == "table" then return state.learned[id] == true end
             return id == state.learned
         end,
-        GetSpellTexture = function(id) return id end,
+        GetSpellTexture = function(id)
+            if state.hideSpellTexture then return nil end
+            return id
+        end,
         GetSpellInfo = function(id) return state.spellNames and state.spellNames[id] or nil end,
         issecretvalue = function(value) return value ~= nil and value == state.secret end,
         C_Secrets = {ShouldAurasBeSecret = function() return state.aurasSecret == true end},
         C_UnitAuras = {GetAuraDataByIndex = function(_, index, filter)
+            if filter == "HARMFUL|RAID" then return (state.debuffs or {})[index] end
             if filter ~= "HELPFUL" then return nil end
             state.auraReads = state.auraReads + 1
             if state.auraError then error("unknown auras") end
@@ -629,7 +633,7 @@ test("a party cast grows that card and leaves the idle layout alone", function()
         state.casts.party2 = {label = secretName, startMs = nil, endMs = nil}
         live.Render("UNIT_SPELLCAST_START", "party2")
         assert(name.text == secretName, "a secret name stays visible")
-        assert(icon.texture == 134400, "a missing icon keeps the existing fallback")
+        assert(icon.texture == nil, "a missing cast icon stays empty")
         assert(bar.value == 0, "unreadable times leave the bar at 0")
         state.casts.party2 = {icon = 135913, startMs = 1000, endMs = 4000, duration = {}}
         live.Render("UNIT_SPELLCAST_START", "party2")
@@ -725,5 +729,37 @@ test("a party cast grows that card and leaves the idle layout alone", function()
         assert(ns.Settings.Load(nil).party.showCasts == true)
         assert(ns.Settings.Load({party = {showCasts = false}}).party.showCasts == false)
         assert(ns.Profiles.Fields.party.showCasts == true)
+    end)
+end)
+
+test("a missing party buff without a texture stays visible and keeps its name", function()
+    withPartyView(function(ns, state, frames, widgets, tooltip)
+        ns.db.party.showMissingBuff = true
+        state.spellNames = {[1243] = "Power Word: Fortitude"}
+        state.learned = {[1243] = true}
+        state.hideSpellTexture = true
+        state.auras = {}
+        local live = ns.PartyView.Create(false)
+        live.SetLive(true)
+        live.ApplySettings(ns.db.party)
+        local card = frames[1]
+        live.Render("SPELLS_CHANGED")
+        card.scripts.OnEnter(card)
+        local mark = familyIcon(widgets, card, "fortitude")
+        assert(mark.shown, "the missing buff stays visible")
+        assert(mark.texture == nil, "a missing buff texture stays empty")
+        assert(tooltip.line == "Power Word: Fortitude", "the tooltip still names the buff")
+    end)
+end)
+
+test("a party aura without an icon stays empty", function()
+    withPartyView(function(ns, state, _, widgets)
+        local live = ns.PartyView.Create(false)
+        live.SetLive(true)
+        state.debuffs = {{spellId = 1}}
+        live.Render("UNIT_AURA", "party1")
+        for _, widget in ipairs(widgets) do
+            assert(widget.texture ~= 134400, "a party aura without an icon stays empty")
+        end
     end)
 end)

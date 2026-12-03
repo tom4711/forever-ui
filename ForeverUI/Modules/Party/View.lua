@@ -136,7 +136,7 @@ local function updateAuras(card)
     for index, button in ipairs(card.auras) do
         local aura = R.Call(api, card.unit, index, auraFilter)
         if type(aura) == "table" then
-            setDisplay(button.icon, button.icon.SetTexture, aura.icon, T.icons.xp)
+            setDisplay(button.icon, button.icon.SetTexture, aura.icon, nil)
             local duration, expiry = R.Number(aura.duration), R.Number(aura.expirationTime)
             if duration and duration > 0 and expiry and expiry > GetTime() then
                 button.cooldown:SetCooldown(expiry - duration, duration, R.Number(aura.timeMod) or 1)
@@ -420,7 +420,7 @@ local function spellName(id)
 end
 
 local function spellTexture(id)
-    return R.Call(C_Spell and C_Spell.GetSpellTexture or GetSpellTexture, id) or T.icons.xp
+    return R.Call(C_Spell and C_Spell.GetSpellTexture or GetSpellTexture, id)
 end
 
 local function familySpells(family)
@@ -537,7 +537,7 @@ local function paintCast(card, cast, progress)
     card.castShown = true
     card.castRow:Show()
     setDisplay(card.castName, card.castName.SetText, cast.name, L.TARGET_CAST)
-    setDisplay(card.castIcon, card.castIcon.SetTexture, cast.icon, 134400)
+    setDisplay(card.castIcon, card.castIcon.SetTexture, cast.icon, nil)
     local color = T.gold
     if cast.interruptible == false then color = T.muted
     elseif cast.channel then color = T.teal end

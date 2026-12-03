@@ -275,8 +275,8 @@ local function withTargetAuraView(native, body)
     local now = 100
     local ns = {
         L = {TARGET_THREAT = "Bedrohung", TARGET_THREAT_ON_YOU = "Aggro bei dir"},
-        Theme = {teal = {0, 0.7, 0.7}, goldLight = {1, 0.8, 0.4}, good = {0.4, 0.8, 0.4}},
-        InterruptCue = {Outline = noop},
+        Theme = {teal = {0, 0.7, 0.7}, goldLight = {1, 0.8, 0.4}, good = {0.4, 0.8, 0.4}, gold = {0.83, 0.63, 0.27, 1}},
+        InterruptCue = {Outline = noop, SetCast = noop},
         UI = {
             CreatePanel = function(parent) return create("Frame", nil, parent) end,
             Text = function(parent) return create("FontString", nil, parent) end,
@@ -679,5 +679,23 @@ test("party cast reader keeps the hostile target rule and follows the unit", fun
         local empowered = ns.TargetModel.Cast("party3")
         assert(empowered and empowered.channel ~= true and seen == "party3")
         assert(empowered.endTime == 5, "the empower hold is added to the party unit")
+    end)
+end)
+
+test("a target portrait keeps the question mark and a missing aura or cast stays empty", function()
+    withTargetAuraView(true, function(view, widgets)
+        local function count(value)
+            local found = 0
+            for _, widget in ipairs(widgets) do
+                if widget.texture == value then found = found + 1 end
+            end
+            return found
+        end
+        view.Identity("Bear")
+        assert(count(134400) == 1, "the target portrait keeps the question mark")
+        view.Buffs({{name = "Mark"}}, false)
+        assert(count(134400) == 1, "a target aura without an icon stays empty")
+        view.Cast({name = "Fireball"})
+        assert(count(134400) == 1, "a target cast without an icon stays empty")
     end)
 end)

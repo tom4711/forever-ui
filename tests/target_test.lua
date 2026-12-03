@@ -389,6 +389,65 @@ test("target threat reads the current enemy, scaled pull percentage, and tank st
     end)
 end)
 
+test("unit threat uses that member's role and the existing combat gate", function()
+    local combat, enemy, playerTarget, dead = true, true, false, false
+    local roles = {party1 = "DAMAGER"}
+    local row = {tanking = false, status = 1, scaled = 93.4}
+    local secret = {}
+    withGlobals({
+        UnitAffectingCombat = function(unit) assert(unit == "player"); return combat end,
+        UnitCanAttack = function() return enemy end,
+        UnitIsPlayer = function() return playerTarget end,
+        UnitIsDead = function() return dead end,
+        UnitGroupRolesAssigned = function(unit) return roles[unit] end,
+        issecretvalue = function(value) return value == secret end,
+        UnitDetailedThreatSituation = function(unit, target)
+            assert(unit == "party1" and target == "target")
+            return row.tanking, row.status, row.scaled, 0, 100
+        end,
+    }, function()
+        local ns = {}
+        loadAddon("Core/Read.lua", ns)
+        loadAddon("Modules/Target/Model.lua", ns)
+        local threat = ns.TargetModel.UnitThreat("party1")
+        assert(threat.percent == 93.4 and threat.state == "warning" and threat.tanking == false,
+            "93.4 percent without aggro warns a damage role")
+        row.tanking, row.status, row.scaled = true, 3, 100
+        roles.party1 = "TANK"
+        threat = ns.TargetModel.UnitThreat("party1")
+        assert(threat.state == "tanking" and threat.tanking == true, "aggro on the tank role is tanking")
+        roles.party1 = "HEALER"
+        threat = ns.TargetModel.UnitThreat("party1")
+        assert(threat.state == "warning" and threat.tanking == true, "aggro on the healer role warns")
+        row.tanking, row.status, row.scaled = false, 0, 26
+        roles.party1 = "TANK"
+        assert(ns.TargetModel.UnitThreat("party1").state == "warning", "a tank role without aggro warns at 26 percent")
+        roles.party1 = "DAMAGER"
+        row.scaled = 75
+        assert(ns.TargetModel.UnitThreat("party1").state == "attention", "75 percent is attention")
+        row.scaled = 26
+        assert(ns.TargetModel.UnitThreat("party1").state == "normal", "26 percent at status 0 is normal")
+        row.scaled = 0
+        assert(ns.TargetModel.UnitThreat("party1").percent == 0, "a readable zero stays zero")
+        row.scaled = -5
+        threat = ns.TargetModel.UnitThreat("party1")
+        assert(threat and threat.percent == nil, "a negative percent is removed and the result remains")
+        row.tanking, row.status, row.scaled = secret, secret, secret
+        threat = ns.TargetModel.UnitThreat("party1")
+        assert(threat.percent == secret and threat.state == "normal" and threat.tanking == nil,
+            "a secret percent is returned without a comparison")
+        row.tanking, row.status, row.scaled = false, 1, 93.4
+        combat = false
+        assert(ns.TargetModel.UnitThreat("party1") == nil, "no combat returns nil")
+        combat, enemy = true, false
+        assert(ns.TargetModel.UnitThreat("party1") == nil, "a friendly target returns nil")
+        enemy, playerTarget = true, true
+        assert(ns.TargetModel.UnitThreat("party1") == nil, "a player target returns nil")
+        playerTarget, dead = false, true
+        assert(ns.TargetModel.UnitThreat("party1") == nil, "a dead target returns nil")
+    end)
+end)
+
 test("restricted target threat is forwarded for display without a false warning or ranking", function()
     local secret = {}
     withGlobals({

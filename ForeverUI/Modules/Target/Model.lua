@@ -104,6 +104,27 @@ function M.Threat()
     return {percent = amount, tanking = tanking, state = state}
 end
 
+function M.UnitThreat(unit)
+    if not canReadThreat() then return end
+    local holdingTarget, status, amount = readThreat(unit)
+    local tanking = R.Boolean(holdingTarget)
+    local rank, percent = R.Number(status), R.Number(amount)
+    if percent and percent < 0 then percent, amount = nil, nil end
+    if tanking == nil and rank and rank >= 0 and rank <= 3 then tanking = rank >= 2 end
+    if tanking == nil and not M.Present(amount) then return end
+
+    local state = "normal"
+    local tankRole = R.Call(UnitGroupRolesAssigned, unit) == "TANK"
+    if tanking == true then
+        state = tankRole and "tanking" or "warning"
+    elseif (tanking == false and tankRole) or (percent and percent >= 90) then
+        state = "warning"
+    elseif (percent and percent >= 75) or rank == 1 then
+        state = "attention"
+    end
+    return {percent = amount, tanking = tanking, state = state}
+end
+
 function M.ThreatRoster()
     local entries = {}
     if not canReadThreat() then return entries end

@@ -86,11 +86,12 @@ local function onEvent(_, event, value)
         end)
         return
     end
-    if partyUnits[value] and live then
-        live.Render(event, value)
-    elseif event == "PLAYER_TARGET_CHANGED" or event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED"
+    if event == "PLAYER_TARGET_CHANGED" or event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED"
+        or event == "UNIT_THREAT_LIST_UPDATE" or event == "UNIT_THREAT_SITUATION_UPDATE"
         or event == "SPELLS_CHANGED" or event == "LEARNED_SPELL_IN_SKILL_LINE" then
         if live then live.Render(event) end
+    elseif partyUnits[value] and live then
+        live.Render(event, value)
     elseif event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_ROLES_ASSIGNED" or event == "PLAYER_ENTERING_WORLD"
         or (event == "ADDON_LOADED" and (value == "Blizzard_CompactRaidFrames" or value == "Blizzard_UnitFrame")) then
         Party.Refresh()
@@ -112,6 +113,7 @@ function Party.Init()
     for _, event in ipairs(castEvents) do events:RegisterEvent(event) end
     for _, event in ipairs({"GROUP_ROSTER_UPDATE", "PLAYER_ROLES_ASSIGNED", "PLAYER_ENTERING_WORLD",
         "PLAYER_TARGET_CHANGED", "ADDON_LOADED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
+        "UNIT_THREAT_LIST_UPDATE", "UNIT_THREAT_SITUATION_UPDATE",
         "SPELLS_CHANGED", "LEARNED_SPELL_IN_SKILL_LINE"}) do events:RegisterEvent(event) end
     events:SetScript("OnEvent", onEvent)
     Party.Refresh()

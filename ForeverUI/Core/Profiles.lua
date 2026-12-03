@@ -24,7 +24,7 @@ local fields = {
     target = {enabled = true, scale = true, position = point, showOwnAuraTimers = true, showThreat = true},
     companion = frame, castBar = frame,
     party = {enabled = true, scale = true, position = point, replaceBlizzard = true, compact = true,
-        showPortrait = true, showMissingBuff = true, showCasts = true},
+        showPortrait = true, showMissingBuff = true, showCasts = true, showThreat = true},
     xp = {enabled = true, scale = true, position = point, width = true, showAtCap = true,
         questDisplay = true, restedDisplay = true},
     actionBars = {enabled = true, opacity = true, hideEmpty = true},

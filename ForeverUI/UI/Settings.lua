@@ -733,6 +733,8 @@ local function build()
         function(value) ns.db.party.showMissingBuff = value end)
     addCheck(col, L.PARTY_SHOW_CASTS, function() return ns.db.party.showCasts end,
         function(value) ns.db.party.showCasts = value end)
+    addCheck(col, L.PARTY_SHOW_THREAT, function() return ns.db.party.showThreat end,
+        function(value) ns.db.party.showThreat = value end)
     addScale(col, "party", L.PARTY_FRAMES .. " · " .. L.SCALE)
 
     section(col, L.CAST_BAR)

@@ -203,6 +203,10 @@ local function createCard(root, index, preview)
     local name = UI.Text(button, 13, T.goldLight)
     name:SetWordWrap(false)
     local role = UI.Text(button, 9, T.muted)
+    local threat = UI.Text(button, 11, T.teal)
+    threat:SetPoint("RIGHT", role, "LEFT", -4, 0)
+    threat:Hide()
+    threat.partyThreat = true
     local buffIcons = {}
     for position, family in ipairs(familyOrder) do
         local icon = button:CreateTexture(nil, "OVERLAY")
@@ -250,7 +254,7 @@ local function createCard(root, index, preview)
     dock:SetSize(auraLimit * (auraSize + auraGap), auraSize)
     local native = not preview and nativeAuras(dock, unit)
     local card = {button = button, holder = holder, unit = unit, portraitFrame = portraitFrame, portrait = portrait,
-        name = name, role = role, buffIcons = buffIcons,
+        name = name, role = role, threat = threat, buffIcons = buffIcons,
         health = health, healthTrack = healthTrack, amount = amount, power = power, powerTrack = powerTrack,
         castRow = castRow, castBackdrop = castBackdrop, castIcon = castIcon, castName = castName, castBar = castBar,
         dock = dock, outline = UI.ActionOutline(button),
@@ -402,6 +406,29 @@ local function updateState(card)
     elseif R.Boolean(R.Call(UnitIsDeadOrGhost, unit)) == true then label = "PARTY_DEAD"
     else label = roleLabels[R.Call(UnitGroupRolesAssigned, unit)] end
     card.role:SetText(L[label] or "")
+end
+
+local threatWarning = {0.80, 0.30, 0.25, 1}
+local threatEvents = {
+    UNIT_THREAT_LIST_UPDATE = true, UNIT_THREAT_SITUATION_UPDATE = true,
+    PLAYER_TARGET_CHANGED = true, PLAYER_REGEN_DISABLED = true, PLAYER_REGEN_ENABLED = true,
+}
+
+local function paintThreat(label, data)
+    if not data then label:Hide(); return end
+    local color = T.teal
+    if data.state == "warning" then color = threatWarning
+    elseif data.state == "attention" then color = T.goldLight
+    elseif data.state == "tanking" then color = T.good end
+    label:SetTextColor(unpack(color))
+    local percent = R.Number(data.percent)
+    if percent then
+        label:SetText(("%d%%"):format(math.floor(percent + 0.5)))
+    elseif not (ns.TargetModel and ns.TargetModel.Present(data.percent))
+        or not pcall(label.SetFormattedText, label, "%s%%", data.percent) then
+        label:SetText("–")
+    end
+    label:Show()
 end
 
 local function updateRange(card)
@@ -610,6 +637,14 @@ function ns.PartyView.Create(preview)
     local cards = {}
     for index = 1, 4 do cards[index] = createCard(root, index, preview) end
     local live, compact, portraitEnabled, buffHintEnabled, castsEnabled, families = false
+    local threatEnabled = true
+    local function updateThreat(card)
+        local data
+        if threatEnabled and ns.TargetModel and ns.TargetModel.UnitThreat then
+            data = ns.TargetModel.UnitThreat(card.unit)
+        end
+        paintThreat(card.threat, data)
+    end
     local function relayout()
         layoutCards(root, cards, compact, portraitEnabled, buffHintEnabled)
     end
@@ -621,9 +656,11 @@ function ns.PartyView.Create(preview)
         local nextPortrait = config.showPortrait ~= false
         local nextBuffHint = config.showMissingBuff == true
         local nextCasts = config.showCasts ~= false
+        local nextThreat = config.showThreat ~= false
         if compact == nextCompact and portraitEnabled == nextPortrait and buffHintEnabled == nextBuffHint
-            and castsEnabled == nextCasts then return end
-        compact, portraitEnabled, buffHintEnabled, castsEnabled = nextCompact, nextPortrait, nextBuffHint, nextCasts
+            and castsEnabled == nextCasts and threatEnabled == nextThreat then return end
+        compact, portraitEnabled, buffHintEnabled, castsEnabled, threatEnabled =
+            nextCompact, nextPortrait, nextBuffHint, nextCasts, nextThreat
         if not castsEnabled then
             for _, card in ipairs(cards) do hideCast(card) end
         end
@@ -663,6 +700,7 @@ function ns.PartyView.Create(preview)
                 if not event or event == "UNIT_CONNECTION" or event == "UNIT_FLAGS" or event == "UNIT_HEALTH" then
                     updateState(card)
                 end
+                if not event or threatEvents[event] then updateThreat(card) end
                 if not event or event == "UNIT_HEALTH" or event == "UNIT_MAXHEALTH" then
                     updateHealth(card, readDisplay(UnitHealth, unit), readDisplay(UnitHealthMax, unit))
                 end
@@ -686,6 +724,7 @@ function ns.PartyView.Create(preview)
             elseif matchesUnit then
                 card.button:SetAlpha(1)
                 showMissingBuffs(card, nil)
+                paintThreat(card.threat, nil)
                 if card.castShown then castChanged = true end
                 hideCast(card)
             end
@@ -704,6 +743,7 @@ function ns.PartyView.Create(preview)
         for index, card in ipairs(cards) do
             card.name:SetText(names[index])
             card.role:SetText(L[roles[index]])
+            paintThreat(card.threat, threatEnabled and index == 2 and {percent = 92, state = "warning"} or nil)
             portraitFallback(card.portrait, classes[index])
             updateHealth(card, health[index], 2500)
             updatePower(card, 90 - index * 10, 100, powers[index])

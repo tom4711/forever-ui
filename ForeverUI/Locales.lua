@@ -181,6 +181,7 @@ en.PARTY_COMPACT="Use compact group frames";de.PARTY_COMPACT="Kompakte Gruppenra
 en.PARTY_SHOW_PORTRAITS="Show group portraits";de.PARTY_SHOW_PORTRAITS="Gruppenporträts anzeigen"
 en.PARTY_SHOW_MISSING_BUFF="Mark missing group buffs";de.PARTY_SHOW_MISSING_BUFF="Fehlende Gruppenbuffs markieren"
 en.PARTY_SHOW_CASTS="Show party casts";de.PARTY_SHOW_CASTS="Gruppenzauber einblenden"
+en.PARTY_SHOW_THREAT="Show party threat";de.PARTY_SHOW_THREAT="Gruppenbedrohung einblenden"
 en.PARTY_MISSING_BUFF="Buff missing";de.PARTY_MISSING_BUFF="Stärkung fehlt"
 en.HIDE_EMPTY_ACTION_SLOTS="Hide empty action bar slots";de.HIDE_EMPTY_ACTION_SLOTS="Leere Aktionsplätze ausblenden"
 en.COMFORT="Convenience";de.COMFORT="Komfort"

@@ -67,6 +67,11 @@ test("party layout previews without touching stock and restores stock on enterin
         assert(eventFrame.registered.UNIT_SPELLCAST_EMPOWER_START)
         assert(eventFrame.registered.UNIT_SPELLCAST_NOT_INTERRUPTIBLE)
         assert(eventFrame.registered.UNIT_SPELLCAST_INTERRUPTED)
+        assert(eventFrame.registered.UNIT_THREAT_LIST_UPDATE)
+        assert(eventFrame.registered.UNIT_THREAT_SITUATION_UPDATE)
+        eventFrame.OnEvent(eventFrame, "UNIT_THREAT_LIST_UPDATE", "target")
+        assert(live.event == "UNIT_THREAT_LIST_UPDATE" and live.unit == nil,
+            "a target threat event refreshes every party card")
         eventFrame.OnEvent(eventFrame, "UNIT_SPELLCAST_START", "party2")
         assert(live.event == "UNIT_SPELLCAST_START" and live.unit == "party2")
         eventFrame.OnEvent(eventFrame, "UNIT_SPELLCAST_STOP", "raid10")
@@ -129,6 +134,7 @@ local function withPartyView(body)
             SetHeight = function(self, height) self.height = height end,
             SetAlpha = function(self, alpha) self.alpha = alpha end,
             SetText = function(self, value) self.text = value end,
+            SetTextColor = function(self, r, g, b) self.color = {r, g, b} end,
             SetFormattedText = function(self, format, ...) self.text = format:format(...) end,
             SetShown = function(self, shown) self.shown = shown end,
             Show = function(self) self.shown = true end,
@@ -201,6 +207,15 @@ local function withPartyView(body)
         UnitIsConnected = function() return state.connected end,
         UnitIsVisible = function() return state.visible end,
         UnitIsDeadOrGhost = function() return state.dead end,
+        UnitAffectingCombat = function() return state.combat == true end,
+        UnitCanAttack = function() return state.attackable ~= false end,
+        UnitIsPlayer = function() return state.targetPlayer == true end,
+        UnitIsDead = function() return state.targetDead == true end,
+        UnitDetailedThreatSituation = function(unit)
+            local row = state.threat and state.threat[unit]
+            if not row then return end
+            return row.tanking, row.status, row.scaled, 0, row.raw
+        end,
         UnitInRange = function() return state.inRange, state.rangeChecked end,
         UnitName = function() return "Tavin" end,
         UnitClass = function(unit)
@@ -381,6 +396,50 @@ local function familyIcon(widgets, card, key)
         if widget.parent == card and widget.family == key then return widget end
     end
 end
+
+test("a party card shows that member's threat percent without growing", function()
+    withPartyView(function(ns, state, frames, widgets)
+        local live = ns.PartyView.Create(false)
+        live.SetLive(true)
+        live.Render()
+        local card = frames[1]
+        local height = card.height
+        local role, threat
+        for _, widget in ipairs(widgets) do
+            if widget.parent == card and widget.text == "Healer" then role = widget end
+            if widget.partyThreat and widget.parent == card then threat = widget end
+        end
+        assert(role and threat, "the role and the threat text are both on the card")
+        assert(threat.points.RIGHT[1] == role and threat.points.RIGHT[3] == -4,
+            "the percent sits four pixels left of the role")
+        state.combat = true
+        state.threat = {party1 = {tanking = false, status = 1, scaled = 93.4}}
+        live.Render("UNIT_THREAT_LIST_UPDATE")
+        assert(threat.shown ~= false and threat.text == "93%", "93.4 percent rounds to 93%")
+        assert(threat.color[1] == 0.80 and threat.color[2] == 0.30 and threat.color[3] == 0.25,
+            "warning uses the target bar red")
+        assert(card.height == height and role.text == "Healer", "the card and the role stay put")
+        state.combat = false
+        live.Render("PLAYER_REGEN_ENABLED")
+        assert(threat.shown == false, "leaving combat hides the percent")
+        state.combat = true
+        live.ApplySettings({showThreat = false})
+        live.Render("PLAYER_REGEN_DISABLED")
+        assert(threat.shown == false, "the switch hides the percent")
+        local preview = ns.PartyView.Create(true)
+        preview.ApplySettings({showThreat = true})
+        preview.ShowPreview()
+        local sample
+        for _, widget in ipairs(widgets) do
+            if widget.partyThreat and widget.parent == frames[6] then sample = widget end
+        end
+        assert(sample and sample.shown ~= false and sample.text == "92%"
+            and sample.color[1] == 0.80, "preview card 2 shows 92 percent in the warning color")
+        preview.ApplySettings({showThreat = false})
+        preview.ShowPreview()
+        assert(sample.shown == false, "preview hides the sample when the switch is off")
+    end)
+end)
 
 test("missing party buffs are marked per family and skip mana buffs on warriors", function()
     withPartyView(function(ns, state, frames, widgets, tooltip)
@@ -729,6 +788,9 @@ test("a party cast grows that card and leaves the idle layout alone", function()
         assert(ns.Settings.Load(nil).party.showCasts == true)
         assert(ns.Settings.Load({party = {showCasts = false}}).party.showCasts == false)
         assert(ns.Profiles.Fields.party.showCasts == true)
+        assert(ns.Settings.Load(nil).party.showThreat == true)
+        assert(ns.Settings.Load({party = {showThreat = false}}).party.showThreat == false)
+        assert(ns.Profiles.Fields.party.showThreat == true)
     end)
 end)
 

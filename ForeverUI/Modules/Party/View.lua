@@ -513,8 +513,9 @@ local function showMissingBuffs(card, missing)
     local changed = false
     for _, icon in ipairs(card.buffIcons) do
         local entry = missing and missing[icon.family]
-        if (entry ~= nil) ~= icon:IsShown() then changed = true end
-        icon.spellName = entry and entry.spellName or false
+        local name = entry and entry.spellName or false
+        if (entry ~= nil) ~= icon:IsShown() or name ~= icon.spellName then changed = true end
+        icon.spellName = name
         if entry then
             icon.texture = entry.texture
             icon:SetTexture(entry.texture)

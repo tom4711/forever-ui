@@ -419,6 +419,41 @@ test("missing party buffs are marked per family and skip mana buffs on warriors"
     end)
 end)
 
+test("an open party tooltip follows a missing buff name while its icon stays shown", function()
+    withPartyView(function(ns, state, frames, widgets, tooltip)
+        ns.db.party.showMissingBuff = true
+        state.spellNames = {[1243] = "Power Word: Fortitude"}
+        state.learned = {[1243] = true}
+        state.auras = {}
+        local live = ns.PartyView.Create(false)
+        live.SetLive(true)
+        live.ApplySettings(ns.db.party)
+        local card = frames[1]
+        live.Render("SPELLS_CHANGED")
+        card.scripts.OnEnter(card)
+        local mark = familyIcon(widgets, card, "fortitude")
+        assert(mark.shown and tooltip.line == "Power Word: Fortitude")
+        local owners = 0
+        local setOwner = tooltip.SetOwner
+        tooltip.SetOwner = function(self, owner, ...)
+            owners = owners + 1
+            return setOwner(self, owner, ...)
+        end
+        state.spellNames[1243] = "Power Word: Fortitude Rank 2"
+        live.Render("SPELLS_CHANGED")
+        assert(mark.shown, "the same family icon stays shown")
+        assert(owners == 1, "a changed buff name rebuilds the open tooltip once")
+        assert(tooltip.line == "Power Word: Fortitude Rank 2", "the open tooltip shows the new buff name")
+        local sawOld = false
+        for _, line in ipairs(tooltip.lines) do
+            if line == "Power Word: Fortitude" then sawOld = true end
+        end
+        assert(not sawOld, "the open tooltip drops the old buff name")
+        live.Render("SPELLS_CHANGED")
+        assert(owners == 1, "the same buff name does not rebuild the tooltip")
+    end)
+end)
+
 test("any blessing on the member covers a different learned blessing", function()
     withPartyView(function(ns, state, frames, widgets)
         local live = ns.PartyView.Create(false)

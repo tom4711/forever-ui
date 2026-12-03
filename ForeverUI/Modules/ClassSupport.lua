@@ -100,6 +100,10 @@ local classes = {
                 ranks = {6673, 5242, 6192, 11549, 11550, 11551, 25289, 2048, 47436}},
             {key = "commanding", binding = "WarriorCommandingShout", self = true,
                 ranks = {469, 47439, 47440}},
+            {key = "demoralizing", binding = "WarriorDemoralizingShout", self = true,
+                ranks = {1160, 6190, 11554, 11555, 11556, 25202, 25203, 47437}},
+            {key = "challenging", binding = "WarriorChallengingShout", self = true, ranks = {1161}},
+            {key = "intimidating", binding = "WarriorIntimidatingShout", self = true, ranks = {5246}},
         }},
     }},
 }

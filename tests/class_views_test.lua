@@ -5,7 +5,7 @@ local function widget(kind, parent, template)
 end
 
 for _, name in ipairs({
-    "EnableMouse", "RegisterEvent", "RegisterForClicks", "RegisterForDrag", "SetAllPoints", "SetClampedToScreen",
+    "EnableMouse", "RegisterEvent", "RegisterForDrag", "SetAllPoints", "SetClampedToScreen",
     "SetColorTexture", "SetFont", "SetHeight", "SetJustifyH", "SetMinMaxValues", "SetMovable", "SetRotation",
     "SetScale", "SetScript", "SetShadowColor", "SetShadowOffset", "SetStatusBarColor", "SetStatusBarTexture",
     "SetTexCoord", "SetTextColor", "SetValue", "SetVertexColor", "SetWidth",
@@ -21,6 +21,7 @@ function methods:SetText(text) self.text = text end
 function methods:SetTexture(value) self.texture = value end
 function methods:GetStringWidth() return #self.text * 5 end
 function methods:SetAttribute(key, value) self.attributes[key] = value end
+function methods:RegisterForClicks(...) self.clicks = {...} end
 function methods:SetShown(shown) self.shown = shown end
 function methods:Show() self:SetShown(true) end
 function methods:Hide() self:SetShown(false) end
@@ -492,24 +493,55 @@ test("rogue poison buttons use the best bag item and light either weapon", funct
 end)
 
 test("warrior shouts cast the highest rank on the player", function()
-    withClass("WARRIOR", {[6673] = true, [47436] = true, [469] = true, [47440] = true}, nil,
-        function(ns, frames, root)
+    local function bound(ns, id)
+        for _, action in ipairs(ns.Bindings.Actions()) do
+            if action[1] == id then return true end
+        end
+    end
+    withClass("WARRIOR", {
+        [6673] = true, [47436] = true, [469] = true, [47440] = true,
+        [11556] = true, [47437] = true, [1161] = true, [5246] = true,
+    }, nil, function(ns, frames, root)
         local battle = assert(findSpell(frames, root, 47436), "the highest battle shout is the button")
         assert(battle.attributes.type1 == "spell" and battle.attributes.spell == 47436)
         assert(battle.attributes.unit == "player" and battle.attributes.macrotext1 == nil)
         assert(findSpell(frames, root, 6673) == nil)
+        assert(battle.clicks[1] == "LeftButtonDown" and battle.clicks[2] == "LeftButtonUp" and battle.clicks[3] == nil,
+            "a shout does not register the right button")
         local commanding = assert(findSpell(frames, root, 47440))
         assert(commanding.attributes.unit == "player" and commanding.attributes.macrotext1 == nil)
+        local demoralizing = assert(findSpell(frames, root, 47437), "the highest demoralizing shout is the button")
+        assert(demoralizing.attributes.type1 == "spell" and demoralizing.attributes.spell == 47437)
+        assert(demoralizing.attributes.unit == "player" and demoralizing.attributes.macrotext1 == nil)
+        assert(demoralizing.activeOutline == nil)
+        assert(findSpell(frames, root, 11556) == nil)
+        local challenging = assert(findSpell(frames, root, 1161))
+        local intimidating = assert(findSpell(frames, root, 5246))
+        assert(challenging.attributes.unit == "player" and challenging.attributes.macrotext1 == nil)
+        assert(intimidating.attributes.unit == "player" and intimidating.attributes.macrotext1 == nil)
         assert(ns.db.warrior.shoutGroup.position.x == 14 and ns.db.warrior.shoutGroup.position.y == -107)
         assert(battle.activeOutline == nil, "shouts have no active outline")
-        local bound = false
-        for _, action in ipairs(ns.Bindings.Actions()) do
-            if action[1] == "WarriorBattleShout" then bound = true end
-        end
-        assert(bound)
+        assert(bound(ns, "WarriorBattleShout"))
+        assert(bound(ns, "WarriorDemoralizingShout") and bound(ns, "WarriorChallengingShout")
+            and bound(ns, "WarriorIntimidatingShout"))
+        assert(ns.L.BIND_DEMORALIZING_SHOUT == "Demoralizing Shout")
+        assert(ns.L.BIND_CHALLENGING_SHOUT == "Challenging Shout")
+        assert(ns.L.BIND_INTIMIDATING_SHOUT == "Intimidating Shout")
+    end)
+    withGlobals({GetLocale = function() return "deDE" end}, function()
+        local ns = {}
+        loadAddon("Locales.lua", ns)
+        assert(ns.L.BIND_DEMORALIZING_SHOUT == "Demoralisierender Ruf")
+        assert(ns.L.BIND_CHALLENGING_SHOUT == "Herausfordernder Ruf")
+        assert(ns.L.BIND_INTIMIDATING_SHOUT == "Drohruf")
     end)
     withClass("WARRIOR", {[25289] = true, [2048] = true}, nil, function(_, frames, root)
         assert(findSpell(frames, root, 2048), "rank order keeps battle shout 8 ahead of rank 7")
         assert(findSpell(frames, root, 25289) == nil)
+    end)
+    withClass("WARRIOR", {[1160] = true}, nil, function(_, frames, root)
+        assert(findSpell(frames, root, 1160), "the only known demoralizing rank is the button")
+        assert(findSpell(frames, root, 47437) == nil)
+        assert(findSpell(frames, root, 1161) == nil, "an unknown shout has no button")
     end)
 end)

@@ -70,6 +70,9 @@ local catalog = {
         {"WarriorShieldBash", "WARRIOR_SHIELD_BASH"},
         {"WarriorBattleShout", "BIND_BATTLE_SHOUT"},
         {"WarriorCommandingShout", "BIND_COMMANDING_SHOUT"},
+        {"WarriorDemoralizingShout", "BIND_DEMORALIZING_SHOUT"},
+        {"WarriorChallengingShout", "BIND_CHALLENGING_SHOUT"},
+        {"WarriorIntimidatingShout", "BIND_INTIMIDATING_SHOUT"},
     },
 }
 local actionIDs = {}

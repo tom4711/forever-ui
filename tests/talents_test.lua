@@ -147,10 +147,12 @@ test("failed trait reads leave the next talent unreadable", function()
         GetDefinitionInfo = stub("GetDefinitionInfo", {spellID = 6}),
     }
     local spells = {GetSpellInfo = stub("GetSpellInfo", {name = name})}
+    local secret = {}
     withGlobals({
         C_ClassTalents = {GetActiveConfigID = function() return 1 end},
         C_Traits = traits,
         C_Spell = spells,
+        issecretvalue = function(value) return value == secret end,
     }, function()
         assert(guide.Next("HUNTER", guide.RankLookup()) == name)
         for _, api in ipairs({"GetNodeInfo", "GetTreeNodes", "GetEntryInfo", "GetDefinitionInfo", "GetSpellInfo"}) do
@@ -160,12 +162,44 @@ test("failed trait reads leave the next talent unreadable", function()
             assert(rankOf(name) == false and rankOf("Tödliche Aspekte") == false, api .. " must block all ranks")
         end
         failedRead = nil
+        traits.GetNodeInfo = function() return {currentRank = 0, entryIDs = secret} end
+        assert(guide.RankLookup()(name) == false, "secret entryIDs are unreadable")
+        traits.GetNodeInfo = function() return {currentRank = 0, entryIDs = {secret}} end
+        assert(guide.RankLookup()(name) == false, "a secret entry ID is unreadable")
+        traits.GetNodeInfo = function() return {currentRank = 0, entryIDs = {4}} end
+        local getEntryInfo = traits.GetEntryInfo
+        traits.GetEntryInfo = function() return {definitionID = secret} end
+        assert(guide.RankLookup()(name) == false, "a secret definition ID is unreadable")
+        traits.GetEntryInfo = getEntryInfo
         spells.GetSpellInfo = function() return {name = ""} end
         assert(guide.RankLookup()(name) == nil, "an empty name is not a node")
         spells.GetSpellInfo = function() end
         assert(guide.RankLookup()(name) == nil, "no spell info is not a node")
         traits.GetNodeInfo = function() end
         assert(guide.RankLookup()(name) == nil, "no node info is not a node")
+
+        local later = "Belastbarkeit-Ausbildung"
+        local emptyStage
+        traits.GetTreeNodes = function() return {3, 4} end
+        traits.GetNodeInfo = function(_, id)
+            if id == 3 and emptyStage == "node" then return true end
+            return {currentRank = 0, entryIDs = {id}}
+        end
+        traits.GetEntryInfo = function(_, id)
+            if id == 3 and emptyStage == "entry" then return true end
+            return {definitionID = id}
+        end
+        traits.GetDefinitionInfo = function(id) return {spellID = id} end
+        spells.GetSpellInfo = function(id)
+            if id == 3 and emptyStage == "spell" then return true end
+            return {name = id == 3 and name or later}
+        end
+        for _, stage in ipairs({"node", "entry", "spell"}) do
+            emptyStage = stage
+            local rankOf = guide.RankLookup()
+            assert(rankOf(name) == nil and guide.Next("HUNTER", rankOf) == later,
+                "a successful non-table " .. stage .. " result does not block a later talent")
+        end
     end)
 end)
 
@@ -215,5 +249,92 @@ test("refresh prefers a visible talent button when spell names repeat", function
         visible.IsVisible = function() return 1 end
         guide.Refresh()
         assert(hiddenBorder.shown and not visibleBorder.shown, "only boolean true counts as visible")
+    end)
+end)
+
+test("the talent list captures clicks and refresh clears unreadable recommendations", function()
+    local close
+    local ns = {
+        L = {RECOMMENDED_TALENTS = "Recommended talents"},
+        UI = {CloseButton = function(_, callback) close = callback end},
+    }
+    loadAddon("UI/Theme.lua", ns)
+    loadAddon("Modules/Talents/Model.lua", ns)
+    loadAddon("Modules/Talents/View.lua", ns)
+    local guide = ns.TalentGuide
+    local name = "Konzentriertes Feuer"
+    local function noop() end
+    local function widget()
+        return {
+            SetSize = noop, SetHeight = noop, SetPoint = noop, SetFrameStrata = noop,
+            SetAllPoints = noop, SetColorTexture = noop, SetText = noop,
+            EnableMouse = function(self, enabled) self.mouse = enabled end,
+            Show = function(self) self.shown = true end,
+            Hide = function(self) self.shown = false end,
+            IsShown = function(self) return self.shown end,
+            SetScrollChild = function(self, child) self.scrollChild = child end,
+            SetTextColor = function(self, red) self.red = red end,
+        }
+    end
+    local window, scroll
+    local border = widget()
+    local talent = {spellName = name, talentMark = border}
+    local specialFrames = {}
+    guide.RankLookup = function()
+        return function(spell) if spell == name then return 0 end end
+    end
+    withGlobals({
+        UIParent = {},
+        UISpecialFrames = specialFrames,
+        PlayerSpellsFrame = {GetChildren = function() return talent end},
+        ClassTalentFrame = false,
+        UnitClass = function() return "Jäger", "HUNTER" end,
+        CreateFrame = function(kind, frameName, parent)
+            local frame = widget()
+            frame.CreateTexture = widget
+            frame.CreateFontString = widget
+            if parent == UIParent then window = frame; window.name = frameName end
+            if kind == "ScrollFrame" then scroll = frame end
+            return frame
+        end,
+    }, function()
+        guide.Toggle()
+        assert(window.mouse and window.name == "ForeverUIRecommendedTalents", "the named window intercepts clicks")
+        assert(specialFrames[1] == window.name and close)
+        assert(scroll and scroll.scrollChild)
+
+        guide.Refresh()
+        assert(border.shown and scroll.scrollChild.rows[2].red == 1)
+        guide.RankLookup = function() error("protected RankLookup") end
+        assert(pcall(guide.Refresh) and not border.shown, "a failed lookup clears the old outline")
+        assert(scroll.scrollChild.rows[2].red == 0.79, "a failed lookup clears the gold row")
+        close()
+        assert(not window.shown)
+    end)
+end)
+
+test("refresh hides a texture whose talent outline setup throws", function()
+    local ns = {}
+    loadAddon("Modules/Talents/Model.lua", ns)
+    loadAddon("Modules/Talents/View.lua", ns)
+    local guide = ns.TalentGuide
+    local name = "Konzentriertes Feuer"
+    local border = {
+        shown = true,
+        SetTexture = function() end,
+        SetAllPoints = function() error("protected SetAllPoints") end,
+        Hide = function(self) self.shown = false end,
+    }
+    local talent = {spellName = name, CreateTexture = function() return border end}
+    guide.RankLookup = function()
+        return function(spell) if spell == name then return 0 end end
+    end
+    withGlobals({
+        UnitClass = function() return "Jäger", "HUNTER" end,
+        PlayerSpellsFrame = {GetChildren = function() return talent end},
+        ClassTalentFrame = false,
+    }, function()
+        guide.Refresh()
+        assert(not border.shown and not talent.talentMark, "failed setup leaves no visible or cached overlay")
     end)
 end)

@@ -75,9 +75,10 @@ end
 
 local function nodeRank(node)
     local rank = node.currentRank
-    if rank == nil then rank = node.ranksPurchased end
-    if rank == nil then rank = 0 end
     if issecretvalue and issecretvalue(rank) then return false end
+    if rank == nil then rank = node.ranksPurchased end
+    if issecretvalue and issecretvalue(rank) then return false end
+    if rank == nil then rank = 0 end
     if type(rank) ~= "number" then return false end
     return rank
 end
@@ -122,10 +123,14 @@ function M.RankLookup()
                     local rank = nodeRank(node)
                     local activeID = activeEntryID(node)
                     if rank == false or activeID == false then return unreadableRank end
-                    for _, entryID in ipairs(node.entryIDs or {}) do
+                    local entryIDs = node.entryIDs
+                    if issecretvalue and issecretvalue(entryIDs) then return unreadableRank end
+                    for _, entryID in ipairs(entryIDs or {}) do
+                        if issecretvalue and issecretvalue(entryID) then return unreadableRank end
                         local okEntry, entry = pcall(traits.GetEntryInfo, config, entryID)
                         if not okEntry then return unreadableRank end
                         local definitionID = type(entry) == "table" and entry.definitionID
+                        if issecretvalue and issecretvalue(definitionID) then return unreadableRank end
                         if definitionID then
                             local okDef, definition = pcall(traits.GetDefinitionInfo, definitionID)
                             if not okDef then return unreadableRank end
@@ -188,10 +193,12 @@ local function talentButtons()
             if not frame.talentMark and type(frame.CreateTexture) == "function" then
                 local ok, border = pcall(frame.CreateTexture, frame, nil, "OVERLAY")
                 if ok and border then
-                    border:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
-                    border:SetAllPoints(frame)
-                    border:Hide()
-                    frame.talentMark = border
+                    local setup = pcall(function()
+                        border:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
+                        border:SetAllPoints(frame)
+                        border:Hide()
+                    end)
+                    if setup then frame.talentMark = border else hide(border) end
                 end
             end
             local border = frame.talentMark
@@ -213,27 +220,39 @@ end
 local window, rowsParent
 local function ensureWindow()
     if window then return end
-    window = CreateFrame("Frame", nil, UIParent)
+    local name = "ForeverUIRecommendedTalents"
+    window = CreateFrame("Frame", name, UIParent)
     window:SetSize(320, 420)
     window:SetPoint("CENTER")
     window:SetFrameStrata("FULLSCREEN_DIALOG")
+    window:EnableMouse(true)
     window:Hide()
+    if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, name) end
     local background = window:CreateTexture(nil, "BACKGROUND")
     background:SetAllPoints()
     background:SetColorTexture(unpack(T.background))
     local title = window:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     title:SetPoint("TOPLEFT", 12, -12)
     title:SetText(ns.L.RECOMMENDED_TALENTS)
-    rowsParent = CreateFrame("Frame", nil, window)
-    rowsParent:SetPoint("TOPLEFT", 12, -36)
-    rowsParent:SetSize(296, 360)
+    ns.UI.CloseButton(window, function() window:Hide() end)
+    local scroll = CreateFrame("ScrollFrame", nil, window, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 12, -36)
+    scroll:SetPoint("BOTTOMRIGHT", -30, 12)
+    rowsParent = CreateFrame("Frame", nil, scroll)
+    rowsParent:SetSize(278, 1)
+    scroll:SetScrollChild(rowsParent)
 end
 
 function M.Refresh()
     local _, class = UnitClass("player")
-    local rankOf = M.RankLookup()
-    local ok, buttons = pcall(talentButtons)
-    M.Mark(ok and buttons or nil, M.Next(class, rankOf))
+    local ranksOK, rankOf = pcall(M.RankLookup)
+    if ranksOK then
+        local ok, buttons = pcall(talentButtons)
+        M.Mark(ok and buttons or nil, M.Next(class, rankOf))
+    else
+        M.Mark(nil, nil)
+        rankOf = unreadableRank
+    end
     if window and window:IsShown() then M.Paint(class, rankOf) end
 end
 
@@ -243,7 +262,9 @@ function M.Paint(class, rankOf)
         for _, row in ipairs(rowsParent.rows) do row:Hide() end
     end
     rowsParent.rows = rowsParent.rows or {}
-    for index, row in ipairs(M.Rows(class, rankOf)) do
+    local rows = M.Rows(class, rankOf)
+    rowsParent:SetHeight(math.max(1, #rows * 16))
+    for index, row in ipairs(rows) do
         local line = rowsParent.rows[index]
         if not line then
             line = rowsParent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -261,7 +282,8 @@ function M.Toggle()
     if window:IsShown() then window:Hide()
     else
         local _, class = UnitClass("player")
-        M.Paint(class, M.RankLookup())
+        local ok, rankOf = pcall(M.RankLookup)
+        M.Paint(class, ok and rankOf or unreadableRank)
         window:Show()
     end
 end

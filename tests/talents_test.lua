@@ -34,12 +34,15 @@ test("the recommended talent is outlined and the list uses the three text colors
             SetVertexColor = function(self, r, g, b) self.color = {r, g, b} end}
     end
     local frost = button("Verbesserter Frostblitz")
+    local duplicate = button("Verbesserter Frostblitz")
     local other = button("Erfrierung")
-    guide.Mark({frost, other}, "Verbesserter Frostblitz")
+    duplicate.shown, other.shown = true, true
+    guide.Mark({frost, duplicate, other}, "Verbesserter Frostblitz")
     assert(frost.shown == true and frost.color[1] == 1 and frost.color[2] == 0.82 and frost.color[3] == 0.42)
+    assert(duplicate.shown == false, "only the first matching talent is outlined")
     assert(other.shown == false, "only the next talent is outlined")
-    guide.Mark({frost, other}, nil)
-    assert(frost.shown == false and other.shown == false)
+    guide.Mark({frost, duplicate, other}, nil)
+    assert(frost.shown == false and duplicate.shown == false and other.shown == false)
     local ranks = {["Verbesserter Frostblitz"] = 5}
     local function rankOf(name)
         if ranks[name] == nil then return 0 end
@@ -52,4 +55,45 @@ test("the recommended talent is outlined and the list uses the three text colors
     rows = guide.Rows("MAGE", function() return false end)
     assert(rows[1].color[1] == 0.79 and rows[2].color[1] == 0.79, "an unreadable rank leaves every row in the normal color")
     assert(guide.Order.MAGE and guide.Next("ROGUE", function() return 0 end) == nil)
+end)
+
+test("the inactive talent choice stays selectable at rank zero", function()
+    local ns = {}
+    loadAddon("Modules/Talents/Model.lua", ns)
+    loadAddon("Modules/Talents/View.lua", ns)
+    local guide = ns.TalentGuide
+    local first, second = "Konzentriertes Feuer", "Belastbarkeit-Ausbildung"
+    local node = {currentRank = 1, entryIDs = {11, 12}, activeEntry = 12}
+    local secret = {}
+
+    withGlobals({
+        C_ClassTalents = {GetActiveConfigID = function() return 1 end},
+        C_Traits = {
+            GetConfigInfo = function() return {treeIDs = {2}} end,
+            GetTreeNodes = function() return {3} end,
+            GetNodeInfo = function() return node end,
+            GetEntryInfo = function(_, id) return {definitionID = id} end,
+            GetDefinitionInfo = function(id) return {spellID = id} end,
+        },
+        C_Spell = {GetSpellInfo = function(id) return {name = id == 11 and first or second} end},
+        issecretvalue = function(value) return value == secret end,
+    }, function()
+        local function checkChoice()
+            local rankOf = guide.RankLookup()
+            assert(guide.Next("HUNTER", rankOf) == first, "Next must consider the inactive choice")
+            assert(rankOf(first) == 0 and rankOf(second) == 1)
+        end
+        checkChoice()
+        node.activeEntry = {entryID = 12}
+        checkChoice()
+
+        node.activeEntry = secret
+        assert(guide.RankLookup()(first) == false)
+        node.activeEntry = {entryID = secret}
+        assert(guide.RankLookup()(second) == false)
+
+        node.activeEntry = nil
+        local rankOf = guide.RankLookup()
+        assert(rankOf(first) == 1 and rankOf(second) == 1, "without an active entry the node rank still applies")
+    end)
 end)

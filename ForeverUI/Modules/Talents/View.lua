@@ -6,21 +6,19 @@ ns.Talents = M
 local muted = {0.53, 0.65, 0.65, 1}
 local gold = {1, 0.82, 0.42, 1}
 local text = {0.79, 0.85, 0.84, 1}
-local marked = {}
+local marked
 
 function M.Mark(buttons, name)
-    for _, button in ipairs(marked) do
-        if button.Hide then button:Hide() end
-    end
-    marked = {}
+    if marked and marked.Hide then marked:Hide() end
+    marked = nil
     if not name then return end
     for _, button in ipairs(buttons or {}) do
         local border = button.talentMark or button
-        if button.spellName == name then
+        if not marked and button.spellName == name then
             if border.SetVertexColor then border:SetVertexColor(unpack(gold)) end
             if border.Show then border:Show() end
-            marked[#marked + 1] = border
-        elseif border.Hide then
+            marked = border
+        elseif border ~= marked and border.Hide then
             border:Hide()
         end
     end
@@ -67,6 +65,16 @@ local function nodeRank(node)
     return rank
 end
 
+local function activeEntryID(node)
+    local entry = node.activeEntry
+    if issecretvalue and issecretvalue(entry) then return false end
+    if type(entry) == "table" then
+        entry = entry.entryID
+        if issecretvalue and issecretvalue(entry) then return false end
+    end
+    if type(entry) == "number" then return entry end
+end
+
 function M.RankLookup()
     local traits, talents = C_Traits, C_ClassTalents
     if not (traits and talents and talents.GetActiveConfigID and traits.GetConfigInfo
@@ -89,7 +97,8 @@ function M.RankLookup()
                 local okNode, node = pcall(traits.GetNodeInfo, config, nodeID)
                 if okNode and type(node) == "table" then
                     local rank = nodeRank(node)
-                    if rank == false then blocked = true end
+                    local activeID = activeEntryID(node)
+                    if rank == false or activeID == false then blocked = true end
                     for _, entryID in ipairs(node.entryIDs or {}) do
                         local okEntry, entry = pcall(traits.GetEntryInfo, config, entryID)
                         local definitionID = okEntry and type(entry) == "table" and entry.definitionID
@@ -98,7 +107,8 @@ function M.RankLookup()
                             local name = okDef and type(definition) == "table" and spellName(definition.spellID)
                             if name == false then blocked = true
                             elseif type(name) == "string" and type(rank) == "number" then
-                                ranks[name] = math.max(ranks[name] or 0, rank)
+                                local entryRank = activeID and entryID ~= activeID and 0 or rank
+                                ranks[name] = math.max(ranks[name] or 0, entryRank)
                             end
                         end
                     end

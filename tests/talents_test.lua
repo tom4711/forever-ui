@@ -156,3 +156,52 @@ test("failed trait reads leave the next talent unreadable", function()
         assert(guide.RankLookup()(name) == nil, "no node info is not a node")
     end)
 end)
+
+test("refresh prefers a visible talent button when spell names repeat", function()
+    local ns = {}
+    loadAddon("Modules/Talents/Model.lua", ns)
+    loadAddon("Modules/Talents/View.lua", ns)
+    local guide = ns.TalentGuide
+    local name = "Konzentriertes Feuer"
+    local function frame(visibility)
+        local border = {
+            SetTexture = function() end,
+            SetAllPoints = function() end,
+            Show = function(self) self.shown = true end,
+            Hide = function(self) self.shown = false end,
+        }
+        return {spellName = name, IsVisible = visibility, CreateTexture = function() return border end}, border
+    end
+    local hidden, hiddenBorder = frame(function() return false end)
+    local unknown, unknownBorder = frame(function() error("protected IsVisible") end)
+    local visible, visibleBorder = frame(function() return true end)
+    local secretTrue = false
+    local mark = guide.Mark
+    guide.Mark = function(buttons, nextName)
+        assert(buttons and #buttons == 1, "discovery returns one border for the shared name")
+        mark(buttons, nextName)
+    end
+    guide.RankLookup = function()
+        return function(spell) if spell == name then return 0 end end
+    end
+
+    withGlobals({
+        UnitClass = function() return "Jäger", "HUNTER" end,
+        PlayerSpellsFrame = {GetChildren = function() return hidden, unknown end},
+        ClassTalentFrame = {GetChildren = function() return visible end},
+        issecretvalue = function(value) return secretTrue and value == true end,
+    }, function()
+        guide.Refresh()
+        assert(visibleBorder.shown and not hiddenBorder.shown and not unknownBorder.shown)
+
+        secretTrue = true
+        guide.Refresh()
+        assert(hiddenBorder.shown and not unknownBorder.shown and not visibleBorder.shown,
+            "secret and thrown visibility results do not outrank the first discovered frame")
+
+        secretTrue = false
+        visible.IsVisible = function() return 1 end
+        guide.Refresh()
+        assert(hiddenBorder.shown and not visibleBorder.shown, "only boolean true counts as visible")
+    end)
+end)

@@ -153,21 +153,30 @@ local function buttonName(button)
     if type(button.spellName) == "string" then return button.spellName end
 end
 
-local function walk(frame, found)
-    if not frame or found[frame] then return end
-    found[frame] = true
+local function walk(frame, seen, found)
+    if not frame or seen[frame] then return end
+    seen[frame] = true
+    found[#found + 1] = frame
     if type(frame.GetChildren) ~= "function" then return end
     local ok, children = pcall(function() return {frame:GetChildren()} end)
     if ok and type(children) == "table" then
-        for _, child in ipairs(children) do walk(child, found) end
+        for _, child in ipairs(children) do walk(child, seen, found) end
     end
 end
 
+local function frameIsVisible(frame)
+    if type(frame.IsVisible) ~= "function" then return false end
+    local ok, visible = pcall(frame.IsVisible, frame)
+    if not ok or (issecretvalue and issecretvalue(visible)) then return false end
+    return visible == true
+end
+
 local function talentButtons()
-    local found, buttons = {}, {}
-    walk(_G.PlayerSpellsFrame, found)
-    walk(_G.ClassTalentFrame, found)
-    for frame in pairs(found) do
+    local seen, found, buttons = {}, {}, {}
+    local indexByName, visibleByName = {}, {}
+    walk(_G.PlayerSpellsFrame, seen, found)
+    walk(_G.ClassTalentFrame, seen, found)
+    for _, frame in ipairs(found) do
         local name = buttonName(frame)
         if type(name) == "string" then
             if not frame.talentMark and type(frame.CreateTexture) == "function" then
@@ -181,8 +190,14 @@ local function talentButtons()
             end
             local border = frame.talentMark
             if border then
-                border.spellName = name
-                buttons[#buttons + 1] = border
+                local index = indexByName[name]
+                local visible = frameIsVisible(frame)
+                if not index or (visible and not visibleByName[name]) then
+                    index = index or #buttons + 1
+                    border.spellName = name
+                    buttons[index] = border
+                    indexByName[name], visibleByName[name] = index, visible
+                end
             end
         end
     end

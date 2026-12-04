@@ -13,21 +13,21 @@ function M.Value(api, ...)
     if ok then return value end
 end
 
-local function castData(channel, name, label, icon, startMs, endMs, notInterruptible, empowered)
+local function castData(unit, channel, name, label, icon, startMs, endMs, notInterruptible, empowered)
     local empoweredCast = R.Boolean(empowered) == true
     local duration
     if channel then
-        if empoweredCast then duration = M.Value(UnitEmpoweredChannelDuration, "target") end
-        if not M.Present(duration) then duration = M.Value(UnitChannelDuration, "target") end
+        if empoweredCast then duration = M.Value(UnitEmpoweredChannelDuration, unit) end
+        if not M.Present(duration) then duration = M.Value(UnitChannelDuration, unit) end
     else
-        duration = M.Value(UnitCastingDuration, "target")
+        duration = M.Value(UnitCastingDuration, unit)
     end
     if not M.Present(name) and not M.Present(label) and not M.Present(duration) then return nil end
     local startTime, endTime = R.Number(startMs), R.Number(endMs)
     if startTime and endTime and endTime > startTime then
         startTime, endTime = startTime / 1000, endTime / 1000
         if empoweredCast then
-            endTime = endTime + (R.Number(R.Call(GetUnitEmpowerHoldAtMaxTime, "target")) or 0) / 1000
+            endTime = endTime + (R.Number(R.Call(GetUnitEmpowerHoldAtMaxTime, unit)) or 0) / 1000
         end
     else
         startTime, endTime = nil, nil
@@ -35,24 +35,27 @@ local function castData(channel, name, label, icon, startMs, endMs, notInterrupt
     local interruptible
     local locked = R.Boolean(notInterruptible)
     if locked ~= nil then interruptible = not locked end
+    local displayName = name
+    if M.Present(label) then displayName = label end
     return {
-        name = M.Present(label) and label or name, icon = icon,
+        name = displayName, icon = icon,
         startTime = startTime, endTime = endTime, duration = duration,
         channel = channel and not empoweredCast, interruptible = interruptible,
         notInterruptible = notInterruptible,
     }
 end
 
-function M.Cast()
-    if R.Call(UnitCanAttack, "player", "target") ~= true then return nil end
-    local ok, name, label, icon, startMs, endMs, _, _, locked = pcall(UnitCastingInfo, "target")
+function M.Cast(unit)
+    unit = unit or "target"
+    if unit == "target" and R.Call(UnitCanAttack, "player", unit) ~= true then return nil end
+    local ok, name, label, icon, startMs, endMs, _, _, locked = pcall(UnitCastingInfo, unit)
     if not ok then name = nil end
-    local casting = castData(false, name, label, icon, startMs, endMs, locked)
+    local casting = castData(unit, false, name, label, icon, startMs, endMs, locked)
     if casting then return casting end
     local _, empowered
-    ok, name, label, icon, startMs, endMs, _, locked, _, empowered = pcall(UnitChannelInfo, "target")
+    ok, name, label, icon, startMs, endMs, _, locked, _, empowered = pcall(UnitChannelInfo, unit)
     if not ok then name = nil end
-    return castData(true, name, label, icon, startMs, endMs, locked, empowered)
+    return castData(unit, true, name, label, icon, startMs, endMs, locked, empowered)
 end
 
 function M.CastProgress(cast, now)
@@ -93,6 +96,30 @@ function M.Threat()
     if tanking == true then
         local supported = R.Call(IsInGroup) == true or R.Call(UnitExists, "pet") == true
         state = supported and not tankRole and "warning" or "tanking"
+    elseif (tanking == false and tankRole) or (percent and percent >= 90) then
+        state = "warning"
+    elseif (percent and percent >= 75) or rank == 1 then
+        state = "attention"
+    end
+    return {percent = amount, tanking = tanking, state = state}
+end
+
+function M.UnitThreat(unit)
+    if not canReadThreat() then return end
+    local holdingTarget, status, amount = readThreat(unit)
+    local tanking = R.Boolean(holdingTarget)
+    local rank, percent = R.Number(status), R.Number(amount)
+    if percent and percent < 0 then percent, amount = nil, nil end
+    if M.Present(amount) and percent == nil then
+        return {percent = amount, tanking = tanking, state = "normal"}
+    end
+    if tanking == nil and rank and rank >= 0 and rank <= 3 then tanking = rank >= 2 end
+    if tanking == nil and not M.Present(amount) then return end
+
+    local state = "normal"
+    local tankRole = R.Call(UnitGroupRolesAssigned, unit) == "TANK"
+    if tanking == true then
+        state = tankRole and "tanking" or "warning"
     elseif (tanking == false and tankRole) or (percent and percent >= 90) then
         state = "warning"
     elseif (percent and percent >= 75) or rank == 1 then

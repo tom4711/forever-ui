@@ -96,7 +96,7 @@ local function createSlot(root, element, position, formatter, preview)
     icon:SetSize(17, 17)
     icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
     local fallback = R.Call(C_Spell and C_Spell.GetSpellTexture, element.spell)
-        or R.Call(GetSpellTexture, element.spell) or T.icons.xp
+        or R.Call(GetSpellTexture, element.spell)
     local time = UI.Text(tile, 8, T.text)
     time:SetPoint("BOTTOMRIGHT", -3, 8)
     time:SetJustifyH("RIGHT")

@@ -50,7 +50,7 @@ test("target frame clears its destination and follows changes to the target's ta
             UI = {Place = noop},
             TargetView = {Create = function()
                 return {
-                    frame = frame, SetUnitWatch = noop, Health = noop, Cast = noop, AuraLimit = 10,
+                    frame = frame, SetUnitWatch = noop, Health = noop, Power = noop, Cast = noop, AuraLimit = 10,
                     Identity = function(_, _, className) targetClass = className end,
                     NativeBuffs = true, NativeDebuffs = true, RefreshNativeAuras = noop,
                     Buffs = function(auras, blocked) buffs, nativeFallback = auras, blocked end,
@@ -242,6 +242,7 @@ local function withTargetAuraView(native, body)
         SetFormattedText = function(self, format, ...) self.text = format:format(...) end,
         SetTexture = function(self, value) self.texture = value end,
         SetValue = function(self, value) self.value = value end,
+        SetMinMaxValues = function(self, minValue, maxValue) self.min, self.max = minValue, maxValue end,
         SetStatusBarColor = function(self, ...) self.color = {...} end,
         SetScript = function(self, key, callback) self[key] = callback end,
         GetFrameLevel = function() return 1 end,
@@ -274,8 +275,8 @@ local function withTargetAuraView(native, body)
     local now = 100
     local ns = {
         L = {TARGET_THREAT = "Bedrohung", TARGET_THREAT_ON_YOU = "Aggro bei dir"},
-        Theme = {teal = {0, 0.7, 0.7}, goldLight = {1, 0.8, 0.4}, good = {0.4, 0.8, 0.4}},
-        InterruptCue = {Outline = noop},
+        Theme = {teal = {0, 0.7, 0.7}, goldLight = {1, 0.8, 0.4}, good = {0.4, 0.8, 0.4}, gold = {0.83, 0.63, 0.27, 1}},
+        InterruptCue = {Outline = noop, SetCast = noop},
         UI = {
             CreatePanel = function(parent) return create("Frame", nil, parent) end,
             Text = function(parent) return create("FontString", nil, parent) end,
@@ -388,6 +389,73 @@ test("target threat reads the current enemy, scaled pull percentage, and tank st
     end)
 end)
 
+test("unit threat uses that member's role and the existing combat gate", function()
+    local combat, enemy, playerTarget, dead = true, true, false, false
+    local roles = {party1 = "DAMAGER"}
+    local row = {tanking = false, status = 1, scaled = 93.4}
+    local secret = {}
+    withGlobals({
+        UnitAffectingCombat = function(unit) assert(unit == "player"); return combat end,
+        UnitCanAttack = function() return enemy end,
+        UnitIsPlayer = function() return playerTarget end,
+        UnitIsDead = function() return dead end,
+        UnitGroupRolesAssigned = function(unit) return roles[unit] end,
+        issecretvalue = function(value) return value == secret end,
+        UnitDetailedThreatSituation = function(unit, target)
+            assert(unit == "party1" and target == "target")
+            return row.tanking, row.status, row.scaled, 0, 100
+        end,
+    }, function()
+        local ns = {}
+        loadAddon("Core/Read.lua", ns)
+        loadAddon("Modules/Target/Model.lua", ns)
+        local threat = ns.TargetModel.UnitThreat("party1")
+        assert(threat.percent == 93.4 and threat.state == "warning" and threat.tanking == false,
+            "93.4 percent without aggro warns a damage role")
+        row.tanking, row.status, row.scaled = true, 3, 100
+        roles.party1 = "TANK"
+        threat = ns.TargetModel.UnitThreat("party1")
+        assert(threat.state == "tanking" and threat.tanking == true, "aggro on the tank role is tanking")
+        roles.party1 = "HEALER"
+        threat = ns.TargetModel.UnitThreat("party1")
+        assert(threat.state == "warning" and threat.tanking == true, "aggro on the healer role warns")
+        row.tanking, row.status, row.scaled = false, 0, 26
+        roles.party1 = "TANK"
+        assert(ns.TargetModel.UnitThreat("party1").state == "warning", "a tank role without aggro warns at 26 percent")
+        roles.party1 = "DAMAGER"
+        row.scaled = 75
+        assert(ns.TargetModel.UnitThreat("party1").state == "attention", "75 percent is attention")
+        row.scaled = 26
+        assert(ns.TargetModel.UnitThreat("party1").state == "normal", "26 percent at status 0 is normal")
+        row.scaled = 0
+        assert(ns.TargetModel.UnitThreat("party1").percent == 0, "a readable zero stays zero")
+        row.scaled = -5
+        threat = ns.TargetModel.UnitThreat("party1")
+        assert(threat and threat.percent == nil, "a negative percent is removed and the result remains")
+        row.tanking, row.status, row.scaled = secret, secret, secret
+        threat = ns.TargetModel.UnitThreat("party1")
+        assert(threat.percent == secret and threat.state == "normal" and threat.tanking == nil,
+            "a secret percent is returned without a comparison")
+        row.tanking, row.status, row.scaled = false, nil, nil
+        threat = ns.TargetModel.UnitThreat("party1")
+        assert(threat and threat.percent == nil and threat.tanking == false,
+            "known false aggro still returns a result without a percent")
+        row.tanking, row.status, row.scaled = secret, 3, secret
+        threat = ns.TargetModel.UnitThreat("party1")
+        assert(threat.state == "normal" and threat.tanking == nil and threat.percent == secret,
+            "a secret percent skips the state ladder and status-based tanking")
+        row.tanking, row.status, row.scaled = false, 1, 93.4
+        combat = false
+        assert(ns.TargetModel.UnitThreat("party1") == nil, "no combat returns nil")
+        combat, enemy = true, false
+        assert(ns.TargetModel.UnitThreat("party1") == nil, "a friendly target returns nil")
+        enemy, playerTarget = true, true
+        assert(ns.TargetModel.UnitThreat("party1") == nil, "a player target returns nil")
+        playerTarget, dead = false, true
+        assert(ns.TargetModel.UnitThreat("party1") == nil, "a dead target returns nil")
+    end)
+end)
+
 test("restricted target threat is forwarded for display without a false warning or ranking", function()
     local secret = {}
     withGlobals({
@@ -479,5 +547,222 @@ test("readable target buffs show compact countdowns from other casters and clear
         local row = icon.parent.parent
         row.OnUpdate(row, 0.25)
         assert(timer.text == "" and rawget(row, "OnUpdate") == nil)
+    end)
+end)
+
+test("target resource bar shows mana and rage and hides an unreadable power value", function()
+    withTargetAuraView(false, function(view, widgets)
+        local function powerBar()
+            for _, widget in ipairs(widgets) do
+                if widget.kind == "StatusBar" and widget.powerBar then return widget end
+            end
+        end
+        view.Power(40, 100, "MANA")
+        local bar = assert(powerBar())
+        assert(bar.shown and bar.value == 40 and bar.max == 100)
+        assert(bar.color[2] > bar.color[1], "mana is not the rage red")
+        view.Power(30, 100, "RAGE")
+        assert(bar.shown and bar.color[1] > bar.color[2])
+        view.Power(nil, nil, nil)
+        assert(not bar.shown)
+        view.Power(0, 0, "MANA")
+        assert(not bar.shown)
+        local panel
+        for _, widget in ipairs(widgets) do
+            if widget.kind == "Frame" and widget.height == 97 then panel = widget end
+        end
+        assert(panel, "the target panel grows by 12 pixels")
+    end)
+end)
+
+test("target resource bar passes protected power values through instead of hiding or zeroing", function()
+    withTargetAuraView(false, function(view, widgets)
+        local bar
+        for _, widget in ipairs(widgets) do
+            if widget.kind == "StatusBar" and widget.powerBar then bar = widget end
+        end
+        assert(bar)
+        local secret = {}
+        withGlobals({issecretvalue = function(value) return value == secret end}, function()
+            view.Power(secret, secret, "MANA")
+            assert(bar.shown and bar.max == secret and bar.value == secret)
+            view.Power(40, secret, "MANA")
+            assert(bar.shown and bar.max == secret and bar.value == 40)
+            view.Power(nil, 100, "MANA")
+            assert(bar.shown and bar.value == 0)
+            view.Power(secret, secret, nil)
+            assert(not bar.shown, "an unreadable power type still hides the bar")
+            view.Power(40, 0, "MANA")
+            assert(not bar.shown, "a non-positive maximum still hides the bar")
+        end)
+    end)
+end)
+
+test("a target power type change refreshes the resource bar", function()
+    local registered, power = {}, {}
+    local events = {}
+    function events:RegisterEvent() end
+    function events:RegisterUnitEvent(event, unit) registered[event] = unit end
+    function events:SetScript(key, callback) self[key] = callback end
+    local powerType = "MANA"
+    withGlobals({
+        CreateFrame = function() return events end,
+        InCombatLockdown = function() return false end,
+        UnitExists = function(unit) return unit == "target" end,
+        UnitName = function() return "Bear" end,
+        UnitClass = function() return "Druide", "DRUID" end,
+        UnitIsPlayer = function() return true end,
+        UnitIsUnit = function() return false end,
+        UnitPower = function() return 40 end,
+        UnitPowerMax = function() return 100 end,
+        UnitPowerType = function() return 0, powerType end,
+    }, function()
+        local ns = {
+            db = {target = {enabled = true}},
+            UI = {Place = function() end},
+            TargetView = {Create = function()
+                return {
+                    frame = {SetScript = function() end},
+                    SetUnitWatch = function() end,
+                    Health = function() end,
+                    Power = function(current, maximum, kind)
+                        power.current, power.maximum, power.kind = current, maximum, kind
+                    end,
+                    Cast = function() end,
+                    AuraLimit = 0,
+                    Identity = function() end,
+                    Buffs = function() end,
+                    Debuffs = function() end,
+                    Threat = function() end,
+                    Destination = function() end,
+                }
+            end},
+        }
+        loadAddon("Core/Read.lua", ns)
+        loadAddon("Modules/Target/Model.lua", ns)
+        loadAddon("Modules/Target/Controller.lua", ns)
+        ns.Target.Init()
+        assert(registered.UNIT_DISPLAYPOWER == "target", "the target power type event should be registered")
+        powerType = "ENERGY"
+        events.OnEvent(events, "UNIT_DISPLAYPOWER", "target")
+        assert(power.kind == "ENERGY" and power.current == 40 and power.maximum == 100,
+            "a form change should redraw the resource bar")
+    end)
+end)
+
+test("a secret target power token falls back to the numeric power id", function()
+    local secretToken = "SECRET_POWER_TOKEN"
+    local registered, calls = {}, {}
+    local events = {}
+    function events:RegisterEvent() end
+    function events:RegisterUnitEvent(event, unit) registered[event] = unit end
+    function events:SetScript(key, callback) self[key] = callback end
+    withGlobals({
+        CreateFrame = function() return events end,
+        InCombatLockdown = function() return false end,
+        issecretvalue = function(value) return value == secretToken end,
+        UnitExists = function(unit) return unit == "target" end,
+        UnitName = function() return "Cat" end,
+        UnitClass = function() return "Druide", "DRUID" end,
+        UnitIsPlayer = function() return true end,
+        UnitIsUnit = function() return false end,
+        UnitPower = function() return 40 end,
+        UnitPowerMax = function() return 100 end,
+        UnitPowerType = function() return 3, secretToken end,
+    }, function()
+        local ns = {
+            db = {target = {enabled = true}},
+            UI = {Place = function() end},
+            TargetView = {Create = function()
+                return {
+                    frame = {SetScript = function() end},
+                    SetUnitWatch = function() end,
+                    Health = function() end,
+                    Power = function(current, maximum, kind)
+                        calls[#calls + 1] = {current = current, maximum = maximum, kind = kind}
+                    end,
+                    Cast = function() end,
+                    AuraLimit = 0,
+                    Identity = function() end,
+                    Buffs = function() end,
+                    Debuffs = function() end,
+                    Threat = function() end,
+                    Destination = function() end,
+                }
+            end},
+        }
+        loadAddon("Core/Read.lua", ns)
+        loadAddon("Modules/Target/Model.lua", ns)
+        loadAddon("Modules/Target/Controller.lua", ns)
+        ns.Target.Init()
+        for _, event in ipairs({"UNIT_POWER_UPDATE", "UNIT_DISPLAYPOWER"}) do
+            local before = #calls
+            local ok, err = pcall(events.OnEvent, events, event, "target")
+            assert(ok, event .. " must not throw on a secret token: " .. tostring(err))
+            assert(#calls == before + 1, event .. " must still redraw the resource bar")
+            local call = calls[#calls]
+            assert(call.kind == "ENERGY", "the power type must come from the numeric id, got " .. tostring(call.kind))
+            assert(call.current == 40 and call.maximum == 100)
+        end
+    end)
+end)
+
+test("party cast reader keeps the hostile target rule and follows the unit", function()
+    local attack, seen = false, nil
+    local secret = {}
+    withGlobals({
+        UnitCanAttack = function(_, unit) return attack and unit == "target" end,
+        UnitCastingInfo = function(unit)
+            if unit == "party1" then return nil, secret, 135812, nil, nil end
+            if unit == "party4" then return secret, nil, 135812 end
+            if unit == "target" then return "Fireball", "Fireball", 135812, 1000, 4000 end
+        end,
+        UnitChannelInfo = function(unit)
+            if unit == "party2" then return "Drain", "Drain", 136169, 1000, 4000, false, true end
+            if unit == "party3" then return "Empower", "Empower", 1, 1000, 4000, false, false, 0, true end
+        end,
+        UnitCastingDuration = function(unit) seen = unit end,
+        UnitChannelDuration = function(unit) seen = unit end,
+        UnitEmpoweredChannelDuration = function(unit) seen = unit end,
+        GetUnitEmpowerHoldAtMaxTime = function(unit) seen = unit; return 1000 end,
+        issecretvalue = function(value) return value == secret end,
+    }, function()
+        local ns = {}
+        loadAddon("Core/Read.lua", ns)
+        loadAddon("Modules/Target/Model.lua", ns)
+        assert(ns.TargetModel.Cast() == nil, "an unattackable target has no cast")
+        assert(ns.TargetModel.Cast("target") == nil)
+        local party = ns.TargetModel.Cast("party1")
+        assert(party and party.name == secret and party.icon == 135812, "a party cast is returned")
+        assert(seen == "party1", "the duration helper receives the party unit")
+        local raw = ns.TargetModel.Cast("party4")
+        assert(raw and raw.name == secret, "a secret spell name stays")
+        attack = true
+        local target = ns.TargetModel.Cast()
+        assert(target and target.name == "Fireball" and target.channel ~= true)
+        local channel = ns.TargetModel.Cast("party2")
+        assert(channel and channel.channel == true and channel.interruptible == false)
+        assert(seen == "party2")
+        local empowered = ns.TargetModel.Cast("party3")
+        assert(empowered and empowered.channel ~= true and seen == "party3")
+        assert(empowered.endTime == 5, "the empower hold is added to the party unit")
+    end)
+end)
+
+test("a target portrait keeps the question mark and a missing aura or cast stays empty", function()
+    withTargetAuraView(true, function(view, widgets)
+        local function count(value)
+            local found = 0
+            for _, widget in ipairs(widgets) do
+                if widget.texture == value then found = found + 1 end
+            end
+            return found
+        end
+        view.Identity("Bear")
+        assert(count(134400) == 1, "the target portrait keeps the question mark")
+        view.Buffs({{name = "Mark"}}, false)
+        assert(count(134400) == 1, "a target aura without an icon stays empty")
+        view.Cast({name = "Fireball"})
+        assert(count(134400) == 1, "a target cast without an icon stays empty")
     end)
 end)

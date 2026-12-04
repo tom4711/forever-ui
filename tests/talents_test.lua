@@ -1,0 +1,340 @@
+test("the next recommended talent is the first name still short of its rank", function()
+    local ns = {}
+    loadAddon("Modules/Talents/Model.lua", ns)
+    local guide = ns.TalentGuide
+    assert(guide.Order.HUNTER[1].name == "Tödliche Aspekte" and guide.Order.HUNTER[1].need == 5)
+    assert(guide.Order.PRIEST[1].name == "Zauberstab-Spezialisierung" and guide.Order.PRIEST[1].need == 2)
+    assert(guide.Order.ROGUE == nil and guide.Order.WARRIOR == nil)
+    local ranks = {["Tödliche Aspekte"] = 1, ["Konzentriertes Feuer"] = 0}
+    local function rankOf(name) return ranks[name] end
+    assert(guide.Next("HUNTER", rankOf) == "Tödliche Aspekte", "rank 1 of 5 stays next")
+    ranks["Tödliche Aspekte"] = 5
+    assert(guide.Next("HUNTER", rankOf) == "Konzentriertes Feuer")
+    assert(guide.Next("HUNTER", function(name)
+        if name == "Falke beschwören" then return nil end
+        return 5
+    end) == nil, "a name without a node is skipped and a finished order has no next talent")
+    assert(guide.Next("HUNTER", function() return false end) == nil, "an unreadable rank has no next talent")
+    assert(guide.Next("ROGUE", rankOf) == nil)
+    assert(guide.Order.HUNTER[1].en == "Deadly Aspects")
+    assert(guide.Next("HUNTER", function(name) return name == "Deadly Aspects" and 1 or nil end) == "Tödliche Aspekte",
+        "an English client rank still selects the same next talent")
+end)
+
+test("the recommended talent is outlined and the list uses the three text colors", function()
+    local ns = {}
+    loadAddon("UI/Theme.lua", ns)
+    withGlobals({GetLocale = function() return "deDE" end}, function()
+        loadAddon("Locales.lua", ns)
+    end)
+    loadAddon("Modules/Talents/Model.lua", ns)
+    loadAddon("Modules/Talents/View.lua", ns)
+    local guide = ns.TalentGuide
+    local function button(name)
+        return {spellName = name, shown = false, color = nil,
+            Show = function(self) self.shown = true end,
+            Hide = function(self) self.shown = false end,
+            SetVertexColor = function(self, r, g, b) self.color = {r, g, b} end}
+    end
+    local frost = button("Verbesserter Frostblitz")
+    local duplicate = button("Verbesserter Frostblitz")
+    local other = button("Erfrierung")
+    duplicate.shown, other.shown = true, true
+    guide.Mark({frost, duplicate, other}, "Verbesserter Frostblitz")
+    assert(frost.shown == true and frost.color[1] == 1 and frost.color[2] == 0.82 and frost.color[3] == 0.42)
+    assert(duplicate.shown == false, "only the first matching talent is outlined")
+    assert(other.shown == false, "only the next talent is outlined")
+    guide.Mark({frost, duplicate, other}, nil)
+    assert(frost.shown == false and duplicate.shown == false and other.shown == false)
+    local failed = button(frost.spellName)
+    failed.Show = function(self)
+        self.shown = true
+        error("protected Show")
+    end
+    assert(pcall(guide.Mark, {failed}, frost.spellName) and not failed.shown,
+        "a failed Show is caught and the outline is hidden")
+    assert(pcall(guide.Mark, {failed, frost, duplicate}, frost.spellName))
+    assert(not failed.shown and frost.shown and not duplicate.shown, "only the first successful match is outlined")
+    failed.SetVertexColor = function() error("protected SetVertexColor") end
+    assert(pcall(guide.Mark, {failed, frost}, frost.spellName))
+    assert(not failed.shown and frost.shown)
+    frost.Hide = function() error("protected Hide") end
+    frost.SetShown = function(self, shown) self.shown = shown end
+    assert(pcall(guide.Mark, {frost}, nil) and not frost.shown)
+    local ranks = {["Verbesserter Frostblitz"] = 5}
+    local function rankOf(name)
+        if ranks[name] == nil then return 0 end
+        return ranks[name]
+    end
+    local rows = guide.Rows("MAGE", rankOf)
+    assert(rows[1].name == "Verbesserter Frostblitz" and rows[1].color[1] == 0.53, "a finished talent is muted")
+    assert(rows[2].name == "Erfrierung" and rows[2].color[1] == 1, "the next talent is gold")
+    assert(rows[3].color[1] == 0.79, "a later talent stays in the normal text color")
+    rows = guide.Rows("MAGE", function() return false end)
+    assert(rows[1].color[1] == 0.79 and rows[2].color[1] == 0.79, "an unreadable rank leaves every row in the normal color")
+    assert(guide.Order.MAGE and guide.Next("ROGUE", function() return 0 end) == nil)
+    local english = button("Improved Frostbolt")
+    local englishOther = button("Frostbite")
+    englishOther.shown = true
+    guide.Mark({english, englishOther}, "Verbesserter Frostblitz")
+    assert(english.shown == true and englishOther.shown == false, "the English spell name gets the same outline")
+    withGlobals({GetLocale = function() return "enUS" end}, function()
+        local shown = guide.Rows("MAGE", rankOf)
+        assert(shown[1].name == "Improved Frostbolt" and shown[2].name == "Frostbite")
+    end)
+end)
+
+test("the inactive talent choice stays selectable at rank zero", function()
+    local ns = {}
+    loadAddon("Modules/Talents/Model.lua", ns)
+    loadAddon("Modules/Talents/View.lua", ns)
+    local guide = ns.TalentGuide
+    local first, second = "Konzentriertes Feuer", "Belastbarkeit-Ausbildung"
+    local node = {currentRank = 1, entryIDs = {11, 12}, activeEntry = 12}
+    local secret = {}
+
+    withGlobals({
+        C_ClassTalents = {GetActiveConfigID = function() return 1 end},
+        C_Traits = {
+            GetConfigInfo = function() return {treeIDs = {2}} end,
+            GetTreeNodes = function() return {3} end,
+            GetNodeInfo = function() return node end,
+            GetEntryInfo = function(_, id) return {definitionID = id} end,
+            GetDefinitionInfo = function(id) return {spellID = id} end,
+        },
+        C_Spell = {GetSpellInfo = function(id) return {name = id == 11 and first or second} end},
+        issecretvalue = function(value) return value == secret end,
+    }, function()
+        local function checkChoice()
+            local rankOf = guide.RankLookup()
+            assert(guide.Next("HUNTER", rankOf) == first, "Next must consider the inactive choice")
+            assert(rankOf(first) == 0 and rankOf(second) == 1)
+        end
+        checkChoice()
+        node.activeEntry = {entryID = 12}
+        checkChoice()
+
+        node.activeEntry = secret
+        assert(guide.RankLookup()(first) == false)
+        node.activeEntry = {entryID = secret}
+        assert(guide.RankLookup()(second) == false)
+
+        node.activeEntry = nil
+        local rankOf = guide.RankLookup()
+        assert(rankOf(first) == 1 and rankOf(second) == 1, "without an active entry the node rank still applies")
+    end)
+end)
+
+test("failed trait reads leave the next talent unreadable", function()
+    local ns = {}
+    loadAddon("Modules/Talents/Model.lua", ns)
+    loadAddon("Modules/Talents/View.lua", ns)
+    local guide = ns.TalentGuide
+    local name = "Konzentriertes Feuer"
+    local failedRead
+
+    local function stub(api, value)
+        return function()
+            if failedRead == api then error("protected " .. api) end
+            return value
+        end
+    end
+    local traits = {
+        GetConfigInfo = function() return {treeIDs = {2}} end,
+        GetTreeNodes = stub("GetTreeNodes", {3}),
+        GetNodeInfo = stub("GetNodeInfo", {currentRank = 0, entryIDs = {4}}),
+        GetEntryInfo = stub("GetEntryInfo", {definitionID = 5}),
+        GetDefinitionInfo = stub("GetDefinitionInfo", {spellID = 6}),
+    }
+    local spells = {GetSpellInfo = stub("GetSpellInfo", {name = name})}
+    local secret = {}
+    withGlobals({
+        C_ClassTalents = {GetActiveConfigID = function() return 1 end},
+        C_Traits = traits,
+        C_Spell = spells,
+        issecretvalue = function(value) return value == secret end,
+    }, function()
+        assert(guide.Next("HUNTER", guide.RankLookup()) == name)
+        for _, api in ipairs({"GetNodeInfo", "GetTreeNodes", "GetEntryInfo", "GetDefinitionInfo", "GetSpellInfo"}) do
+            failedRead = api
+            local rankOf = guide.RankLookup()
+            assert(guide.Next("HUNTER", rankOf) == nil)
+            assert(rankOf(name) == false and rankOf("Tödliche Aspekte") == false, api .. " must block all ranks")
+        end
+        failedRead = nil
+        traits.GetNodeInfo = function() return {currentRank = 0, entryIDs = secret} end
+        assert(guide.RankLookup()(name) == false, "secret entryIDs are unreadable")
+        traits.GetNodeInfo = function() return {currentRank = 0, entryIDs = {secret}} end
+        assert(guide.RankLookup()(name) == false, "a secret entry ID is unreadable")
+        traits.GetNodeInfo = function() return {currentRank = 0, entryIDs = {4}} end
+        local getEntryInfo = traits.GetEntryInfo
+        traits.GetEntryInfo = function() return {definitionID = secret} end
+        assert(guide.RankLookup()(name) == false, "a secret definition ID is unreadable")
+        traits.GetEntryInfo = getEntryInfo
+        spells.GetSpellInfo = function() return {name = ""} end
+        assert(guide.RankLookup()(name) == nil, "an empty name is not a node")
+        spells.GetSpellInfo = function() end
+        assert(guide.RankLookup()(name) == nil, "no spell info is not a node")
+        traits.GetNodeInfo = function() end
+        assert(guide.RankLookup()(name) == nil, "no node info is not a node")
+
+        local later = "Belastbarkeit-Ausbildung"
+        local emptyStage
+        traits.GetTreeNodes = function() return {3, 4} end
+        traits.GetNodeInfo = function(_, id)
+            if id == 3 and emptyStage == "node" then return true end
+            return {currentRank = 0, entryIDs = {id}}
+        end
+        traits.GetEntryInfo = function(_, id)
+            if id == 3 and emptyStage == "entry" then return true end
+            return {definitionID = id}
+        end
+        traits.GetDefinitionInfo = function(id) return {spellID = id} end
+        spells.GetSpellInfo = function(id)
+            if id == 3 and emptyStage == "spell" then return true end
+            return {name = id == 3 and name or later}
+        end
+        for _, stage in ipairs({"node", "entry", "spell"}) do
+            emptyStage = stage
+            local rankOf = guide.RankLookup()
+            assert(rankOf(name) == nil and guide.Next("HUNTER", rankOf) == later,
+                "a successful non-table " .. stage .. " result does not block a later talent")
+        end
+    end)
+end)
+
+test("refresh prefers a visible talent button when spell names repeat", function()
+    local ns = {}
+    loadAddon("Modules/Talents/Model.lua", ns)
+    loadAddon("Modules/Talents/View.lua", ns)
+    local guide = ns.TalentGuide
+    local name = "Konzentriertes Feuer"
+    local function frame(visibility)
+        local border = {
+            SetTexture = function() end,
+            SetAllPoints = function() end,
+            Show = function(self) self.shown = true end,
+            Hide = function(self) self.shown = false end,
+        }
+        return {spellName = name, IsVisible = visibility, CreateTexture = function() return border end}, border
+    end
+    local hidden, hiddenBorder = frame(function() return false end)
+    local unknown, unknownBorder = frame(function() error("protected IsVisible") end)
+    local visible, visibleBorder = frame(function() return true end)
+    local secretTrue = false
+    local mark = guide.Mark
+    guide.Mark = function(buttons, nextName)
+        assert(buttons and #buttons == 1, "discovery returns one border for the shared name")
+        mark(buttons, nextName)
+    end
+    guide.RankLookup = function()
+        return function(spell) if spell == name then return 0 end end
+    end
+
+    withGlobals({
+        UnitClass = function() return "Jäger", "HUNTER" end,
+        PlayerSpellsFrame = {GetChildren = function() return hidden, unknown end},
+        ClassTalentFrame = {GetChildren = function() return visible end},
+        issecretvalue = function(value) return secretTrue and value == true end,
+    }, function()
+        guide.Refresh()
+        assert(visibleBorder.shown and not hiddenBorder.shown and not unknownBorder.shown)
+
+        secretTrue = true
+        guide.Refresh()
+        assert(hiddenBorder.shown and not unknownBorder.shown and not visibleBorder.shown,
+            "secret and thrown visibility results do not outrank the first discovered frame")
+
+        secretTrue = false
+        visible.IsVisible = function() return 1 end
+        guide.Refresh()
+        assert(hiddenBorder.shown and not visibleBorder.shown, "only boolean true counts as visible")
+    end)
+end)
+
+test("the talent list captures clicks and refresh clears unreadable recommendations", function()
+    local close
+    local ns = {
+        L = {RECOMMENDED_TALENTS = "Recommended talents"},
+        UI = {CloseButton = function(_, callback) close = callback end},
+    }
+    loadAddon("UI/Theme.lua", ns)
+    loadAddon("Modules/Talents/Model.lua", ns)
+    loadAddon("Modules/Talents/View.lua", ns)
+    local guide = ns.TalentGuide
+    local name = "Konzentriertes Feuer"
+    local function noop() end
+    local function widget()
+        return {
+            SetSize = noop, SetHeight = noop, SetPoint = noop, SetFrameStrata = noop,
+            SetAllPoints = noop, SetColorTexture = noop, SetText = noop,
+            EnableMouse = function(self, enabled) self.mouse = enabled end,
+            Show = function(self) self.shown = true end,
+            Hide = function(self) self.shown = false end,
+            IsShown = function(self) return self.shown end,
+            SetScrollChild = function(self, child) self.scrollChild = child end,
+            SetTextColor = function(self, red) self.red = red end,
+        }
+    end
+    local window, scroll
+    local border = widget()
+    local talent = {spellName = name, talentMark = border}
+    local specialFrames = {}
+    guide.RankLookup = function()
+        return function(spell) if spell == name then return 0 end end
+    end
+    withGlobals({
+        UIParent = {},
+        UISpecialFrames = specialFrames,
+        PlayerSpellsFrame = {GetChildren = function() return talent end},
+        ClassTalentFrame = false,
+        UnitClass = function() return "Jäger", "HUNTER" end,
+        CreateFrame = function(kind, frameName, parent)
+            local frame = widget()
+            frame.CreateTexture = widget
+            frame.CreateFontString = widget
+            if parent == UIParent then window = frame; window.name = frameName end
+            if kind == "ScrollFrame" then scroll = frame end
+            return frame
+        end,
+    }, function()
+        guide.Toggle()
+        assert(window.mouse and window.name == "ForeverUIRecommendedTalents", "the named window intercepts clicks")
+        assert(specialFrames[1] == window.name and close)
+        assert(scroll and scroll.scrollChild)
+
+        guide.Refresh()
+        assert(border.shown and scroll.scrollChild.rows[2].red == 1)
+        guide.RankLookup = function() error("protected RankLookup") end
+        assert(pcall(guide.Refresh) and not border.shown, "a failed lookup clears the old outline")
+        assert(scroll.scrollChild.rows[2].red == 0.79, "a failed lookup clears the gold row")
+        close()
+        assert(not window.shown)
+    end)
+end)
+
+test("refresh hides a texture whose talent outline setup throws", function()
+    local ns = {}
+    loadAddon("Modules/Talents/Model.lua", ns)
+    loadAddon("Modules/Talents/View.lua", ns)
+    local guide = ns.TalentGuide
+    local name = "Konzentriertes Feuer"
+    local border = {
+        shown = true,
+        SetTexture = function() end,
+        SetAllPoints = function() error("protected SetAllPoints") end,
+        Hide = function(self) self.shown = false end,
+    }
+    local talent = {spellName = name, CreateTexture = function() return border end}
+    guide.RankLookup = function()
+        return function(spell) if spell == name then return 0 end end
+    end
+    withGlobals({
+        UnitClass = function() return "Jäger", "HUNTER" end,
+        PlayerSpellsFrame = {GetChildren = function() return talent end},
+        ClassTalentFrame = false,
+    }, function()
+        guide.Refresh()
+        assert(not border.shown and not talent.talentMark, "failed setup leaves no visible or cached overlay")
+    end)
+end)

@@ -31,3 +31,15 @@ test("every German text has an English original", function()
     table.sort(orphans)
     assert(#orphans == 0, "German keys without English text: " .. table.concat(orphans, ", "))
 end)
+
+test("brilliance and gift bindings name the ally", function()
+    local ns = {}
+    withGlobals({GetLocale = function() return "deDE" end}, function()
+        loadAddon("Locales.lua", ns)
+    end)
+    local english = getmetatable(ns.L).__index
+    assert(english.BIND_ARCANE_BRILLIANCE == "Arcane Brilliance on an ally")
+    assert(ns.L.BIND_ARCANE_BRILLIANCE == "Arkane Brillanz auf Verbündete")
+    assert(english.BIND_GIFT_OF_THE_WILD == "Gift of the Wild on an ally")
+    assert(ns.L.BIND_GIFT_OF_THE_WILD == "Gabe der Wildnis auf Verbündete")
+end)

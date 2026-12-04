@@ -74,13 +74,28 @@ end
 local unitEvents = {
     "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER",
     "UNIT_NAME_UPDATE", "UNIT_PORTRAIT_UPDATE", "UNIT_CONNECTION", "UNIT_FLAGS", "UNIT_AURA", "UNIT_PHASE",
+    "UNIT_PET",
+}
+local stopEvents = {
+    UNIT_SPELLCAST_STOP = true, UNIT_SPELLCAST_CHANNEL_STOP = true, UNIT_SPELLCAST_EMPOWER_STOP = true,
+    UNIT_SPELLCAST_FAILED = true, UNIT_SPELLCAST_FAILED_QUIET = true, UNIT_SPELLCAST_INTERRUPTED = true,
 }
 local function onEvent(_, event, value)
-    if partyUnits[value] and live then
-        live.Render(event, value)
-    elseif event == "PLAYER_TARGET_CHANGED" or event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED"
+    local petIndex = type(value) == "string" and value:match("^partypet([1-4])$")
+    if stopEvents[event] and partyUnits[value] and live and C_Timer and C_Timer.After then
+        C_Timer.After(0, function()
+            if live then live.Render(event, value) end
+        end)
+        return
+    end
+    if event == "PLAYER_TARGET_CHANGED" or event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED"
+        or event == "UNIT_THREAT_LIST_UPDATE" or event == "UNIT_THREAT_SITUATION_UPDATE"
         or event == "SPELLS_CHANGED" or event == "LEARNED_SPELL_IN_SKILL_LINE" then
         if live then live.Render(event) end
+    elseif petIndex and (event == "UNIT_HEALTH" or event == "UNIT_MAXHEALTH" or event == "UNIT_NAME_UPDATE") then
+        if live then live.Render(event, "party" .. petIndex) end
+    elseif partyUnits[value] and live then
+        live.Render(event, value)
     elseif event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_ROLES_ASSIGNED" or event == "PLAYER_ENTERING_WORLD"
         or (event == "ADDON_LOADED" and (value == "Blizzard_CompactRaidFrames" or value == "Blizzard_UnitFrame")) then
         Party.Refresh()
@@ -91,8 +106,18 @@ function Party.Init()
     if events then return end
     events = CreateFrame("Frame")
     for _, event in ipairs(unitEvents) do events:RegisterEvent(event) end
+    local castEvents = {
+        "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_DELAYED",
+        "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_UPDATE",
+        "UNIT_SPELLCAST_EMPOWER_START", "UNIT_SPELLCAST_EMPOWER_UPDATE",
+        "UNIT_SPELLCAST_INTERRUPTIBLE", "UNIT_SPELLCAST_NOT_INTERRUPTIBLE",
+        "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_CHANNEL_STOP", "UNIT_SPELLCAST_EMPOWER_STOP",
+        "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_FAILED_QUIET", "UNIT_SPELLCAST_INTERRUPTED",
+    }
+    for _, event in ipairs(castEvents) do events:RegisterEvent(event) end
     for _, event in ipairs({"GROUP_ROSTER_UPDATE", "PLAYER_ROLES_ASSIGNED", "PLAYER_ENTERING_WORLD",
         "PLAYER_TARGET_CHANGED", "ADDON_LOADED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
+        "UNIT_THREAT_LIST_UPDATE", "UNIT_THREAT_SITUATION_UPDATE",
         "SPELLS_CHANGED", "LEARNED_SPELL_IN_SKILL_LINE"}) do events:RegisterEvent(event) end
     events:SetScript("OnEvent", onEvent)
     Party.Refresh()

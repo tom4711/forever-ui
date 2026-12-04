@@ -320,10 +320,11 @@ function UI.RenderClassGroup(group, config, entries, visible, makeButton)
     for index, entry in ipairs(entries) do
         wanted[entry.key] = true
         local button = group.buttons[entry.key]
-        if not button or button.spellID ~= entry.spellID then
+        if not button or button.spellID ~= entry.spellID or button.itemID ~= entry.itemID then
             if button then button:Hide() end
             button = makeButton(frame, entry)
             button.spellID = entry.spellID
+            button.itemID = entry.itemID
             group.buttons[entry.key] = button
         end
         local column = (index - 1) % 5
@@ -353,17 +354,28 @@ function UI.CreateClassAction(parent, entry, preview, fallbackIcon, title, hint)
     icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
     local spellID = entry.spellID
     local texture, spellName
-    if spellID then
+    if entry.itemID then
+        texture = ns.Read.Call(C_Item and C_Item.GetItemIconByID, entry.itemID) or ns.Read.Call(GetItemIcon, entry.itemID)
+        spellName = ns.Read.Call(C_Item and C_Item.GetItemNameByID, entry.itemID) or ns.Read.Call(GetItemInfo, entry.itemID)
+    elseif spellID then
         texture = ns.Read.Call(C_Spell and C_Spell.GetSpellTexture, spellID) or ns.Read.Call(GetSpellTexture, spellID)
         spellName = ns.Read.Call(C_Spell and C_Spell.GetSpellName, spellID) or ns.Read.Call(GetSpellInfo, spellID)
     end
     icon:SetTexture(texture or fallbackIcon)
     if not preview then
-        button:RegisterForClicks("LeftButtonDown", "LeftButtonUp")
+        if entry.macro2 then
+            button:RegisterForClicks("LeftButtonDown", "LeftButtonUp", "RightButtonUp")
+        else
+            button:RegisterForClicks("LeftButtonDown", "LeftButtonUp")
+        end
         button:SetAttribute("useOnKeyDown", false)
         if entry.macro then
             button:SetAttribute("type1", "macro")
             button:SetAttribute("macrotext1", entry.macro)
+            if entry.macro2 then
+                button:SetAttribute("type2", "macro")
+                button:SetAttribute("macrotext2", entry.macro2)
+            end
         elseif spellID then
             button:SetAttribute("type1", "spell")
             button:SetAttribute("spell", spellID)

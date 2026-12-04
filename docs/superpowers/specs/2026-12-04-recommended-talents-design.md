@@ -10,9 +10,9 @@ Ist das Talentfenster offen, bekommt der nächste empfohlene Talentpunkt dieser 
 
 Jede Klasse, für die die Seite eine Level-Reihenfolge nennt, hat eine Liste deutscher Zaubernamen in genau dieser Reihenfolge. Der Klassenschlüssel ist der zweite Rückgabewert von `UnitClass("player")`.
 
-Der nächste Punkt ist der erste Name der Liste, der noch nicht gelernt ist. Hat der Spieler einen früheren empfohlenen Punkt ausgelassen, bleibt die Markierung auf diesem frühesten fehlenden Talent. Sind alle empfohlenen Talente gelernt, gibt es keinen nächsten Punkt.
+Der nächste Punkt ist der erste Name der Liste, der seine verlangte Stufe noch nicht erreicht hat. Hat der Spieler einen früheren empfohlenen Punkt ausgelassen, bleibt die Markierung auf diesem frühesten fehlenden Talent. Sind alle empfohlenen Talente weit genug gelernt, gibt es keinen nächsten Punkt.
 
-Gelernt heißt: das Talent hat mindestens einen Punkt. Der Vergleich läuft über den Zaubernamen. Ein geheimer oder nicht lesbarer Lernstatus wird nicht verglichen. Dann gibt es keinen nächsten Punkt, und nichts wird umrandet. Die Liste im Fenster bleibt sichtbar.
+Steht an einem Namen auf der Seite eine Punktzahl wie 5/5, bleibt er der nächste Punkt, bis er diese Stufe erreicht hat. Zauberstab-Spezialisierung braucht 2 Punkte, weil die Seite das so sagt. Jeder andere Name braucht einen Punkt. Ein Name, der im Talentbaum dieses Charakters kein Knoten ist, steht in der Liste in der normalen Textfarbe und ist nicht der nächste Punkt. Ein geheimer oder nicht lesbarer Lernstatus wird nicht verglichen. Dann gibt es keinen nächsten Punkt, und nichts wird umrandet. Die Liste im Fenster bleibt sichtbar.
 
 ## Talentfenster
 
@@ -30,8 +30,8 @@ Hat die Klasse keine Liste, gibt es den Knopf nicht. Eine Klasse ohne andere Ein
 
 Die Offline-Tests prüfen:
 
-- In einer Liste aus drei Namen ist der erste nicht gelernte der nächste Punkt.
-- Sind alle gelernt, gibt es keinen nächsten Punkt.
+- In einer Liste aus drei Namen ist der erste mit zu wenig Punkten der nächste Punkt. Ein Talent mit verlangter Stufe 5 und aktuellem Rang 1 bleibt der nächste Punkt.
+- Sind alle weit genug gelernt, gibt es keinen nächsten Punkt. Ein Name ohne Knoten im Baum wird übersprungen.
 - Ein nicht lesbarer Lernstatus ergibt keinen nächsten Punkt.
 - Ein Talentknopf mit dem Namen des nächsten Punkts bekommt die goldene Umrandung. Ein anderer Knopf bleibt ohne.
 - Fehlt ein passender Knopf, bleibt die Umrandung aus, und der Aufruf wirft nicht.

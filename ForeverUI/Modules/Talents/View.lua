@@ -20,7 +20,7 @@ function M.Mark(buttons, name)
     if not name then return end
     for _, button in ipairs(buttons or {}) do
         local border = button.talentMark or button
-        if not marked and button.spellName == name then
+        if not marked and M.Matches(name, button.spellName) then
             local colored = not border.SetVertexColor or pcall(border.SetVertexColor, border, unpack(gold))
             if colored and border.Show and pcall(border.Show, border) then
                 marked = border
@@ -33,17 +33,23 @@ function M.Mark(buttons, name)
     end
 end
 
+local function label(entry)
+    local locale = type(GetLocale) == "function" and GetLocale()
+    if type(locale) == "string" and locale ~= "deDE" and entry.en then return entry.en end
+    return entry.name
+end
+
 function M.Rows(class, rankOf)
     local rows = {}
     local order = M.Order[class] or {}
     local nextName = M.Next(class, rankOf)
     for _, entry in ipairs(order) do
-        local rank = rankOf and rankOf(entry.name)
+        local rank = rankOf and M.Rank(entry, rankOf)
         local color = text
         if rank == false or rank == nil then color = text
         elseif entry.name == nextName then color = gold
         elseif type(rank) == "number" and rank >= entry.need then color = muted end
-        rows[#rows + 1] = {name = entry.name, color = color}
+        rows[#rows + 1] = {name = label(entry), color = color}
     end
     return rows
 end

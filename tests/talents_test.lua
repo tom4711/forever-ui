@@ -16,6 +16,9 @@ test("the next recommended talent is the first name still short of its rank", fu
     end) == nil, "a name without a node is skipped and a finished order has no next talent")
     assert(guide.Next("HUNTER", function() return false end) == nil, "an unreadable rank has no next talent")
     assert(guide.Next("ROGUE", rankOf) == nil)
+    assert(guide.Order.HUNTER[1].en == "Deadly Aspects")
+    assert(guide.Next("HUNTER", function(name) return name == "Deadly Aspects" and 1 or nil end) == "Tödliche Aspekte",
+        "an English client rank still selects the same next talent")
 end)
 
 test("the recommended talent is outlined and the list uses the three text colors", function()
@@ -70,6 +73,15 @@ test("the recommended talent is outlined and the list uses the three text colors
     rows = guide.Rows("MAGE", function() return false end)
     assert(rows[1].color[1] == 0.79 and rows[2].color[1] == 0.79, "an unreadable rank leaves every row in the normal color")
     assert(guide.Order.MAGE and guide.Next("ROGUE", function() return 0 end) == nil)
+    local english = button("Improved Frostbolt")
+    local englishOther = button("Frostbite")
+    englishOther.shown = true
+    guide.Mark({english, englishOther}, "Verbesserter Frostblitz")
+    assert(english.shown == true and englishOther.shown == false, "the English spell name gets the same outline")
+    withGlobals({GetLocale = function() return "enUS" end}, function()
+        local shown = guide.Rows("MAGE", rankOf)
+        assert(shown[1].name == "Improved Frostbolt" and shown[2].name == "Frostbite")
+    end)
 end)
 
 test("the inactive talent choice stays selectable at rank zero", function()

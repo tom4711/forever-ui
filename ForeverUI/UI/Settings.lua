@@ -735,6 +735,8 @@ local function build()
         function(value) ns.db.party.showCasts = value end)
     addCheck(col, L.PARTY_SHOW_THREAT, function() return ns.db.party.showThreat end,
         function(value) ns.db.party.showThreat = value end)
+    addCheck(col, L.PARTY_SHOW_PETS, function() return ns.db.party.showPets end,
+        function(value) ns.db.party.showPets = value end)
     addScale(col, "party", L.PARTY_FRAMES .. " · " .. L.SCALE)
 
     section(col, L.CAST_BAR)

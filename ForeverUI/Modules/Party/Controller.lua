@@ -74,12 +74,14 @@ end
 local unitEvents = {
     "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER",
     "UNIT_NAME_UPDATE", "UNIT_PORTRAIT_UPDATE", "UNIT_CONNECTION", "UNIT_FLAGS", "UNIT_AURA", "UNIT_PHASE",
+    "UNIT_PET",
 }
 local stopEvents = {
     UNIT_SPELLCAST_STOP = true, UNIT_SPELLCAST_CHANNEL_STOP = true, UNIT_SPELLCAST_EMPOWER_STOP = true,
     UNIT_SPELLCAST_FAILED = true, UNIT_SPELLCAST_FAILED_QUIET = true, UNIT_SPELLCAST_INTERRUPTED = true,
 }
 local function onEvent(_, event, value)
+    local petIndex = type(value) == "string" and value:match("^partypet([1-4])$")
     if stopEvents[event] and partyUnits[value] and live and C_Timer and C_Timer.After then
         C_Timer.After(0, function()
             if live then live.Render(event, value) end
@@ -90,6 +92,8 @@ local function onEvent(_, event, value)
         or event == "UNIT_THREAT_LIST_UPDATE" or event == "UNIT_THREAT_SITUATION_UPDATE"
         or event == "SPELLS_CHANGED" or event == "LEARNED_SPELL_IN_SKILL_LINE" then
         if live then live.Render(event) end
+    elseif petIndex and (event == "UNIT_HEALTH" or event == "UNIT_MAXHEALTH" or event == "UNIT_NAME_UPDATE") then
+        if live then live.Render(event, "party" .. petIndex) end
     elseif partyUnits[value] and live then
         live.Render(event, value)
     elseif event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_ROLES_ASSIGNED" or event == "PLAYER_ENTERING_WORLD"

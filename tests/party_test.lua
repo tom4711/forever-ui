@@ -72,6 +72,14 @@ test("party layout previews without touching stock and restores stock on enterin
         eventFrame.OnEvent(eventFrame, "UNIT_THREAT_LIST_UPDATE", "target")
         assert(live.event == "UNIT_THREAT_LIST_UPDATE" and live.unit == nil,
             "a target threat event refreshes every party card")
+        assert(eventFrame.registered.UNIT_PET)
+        eventFrame.OnEvent(eventFrame, "UNIT_HEALTH", "partypet1")
+        assert(live.event == "UNIT_HEALTH" and live.unit == "party1",
+            "a party pet health event refreshes that member's row")
+        eventFrame.OnEvent(eventFrame, "UNIT_NAME_UPDATE", "partypet2")
+        assert(live.event == "UNIT_NAME_UPDATE" and live.unit == "party2")
+        eventFrame.OnEvent(eventFrame, "UNIT_PET", "party1")
+        assert(live.event == "UNIT_PET" and live.unit == "party1")
         eventFrame.OnEvent(eventFrame, "UNIT_SPELLCAST_START", "party2")
         assert(live.event == "UNIT_SPELLCAST_START" and live.unit == "party2")
         eventFrame.OnEvent(eventFrame, "UNIT_SPELLCAST_STOP", "raid10")
@@ -159,7 +167,13 @@ local function withPartyView(body)
             if methods[key] then return methods[key] end
             if type(key) == "string" and key:match("^%u") then return noop end
         end})
-        if kind == "Button" then frames[#frames + 1] = widget end
+        local recordedParent = false
+        if kind == "Button" then
+            for _, frame in ipairs(frames) do
+                if frame.parent == parent then recordedParent = true end
+            end
+            if not recordedParent then frames[#frames + 1] = widget end
+        end
         widgets[#widgets + 1] = widget
         if parent and parent.children then parent.children[#parent.children + 1] = widget end
         return widget
@@ -179,8 +193,11 @@ local function withPartyView(body)
     }
     withGlobals({
         CreateFrame = makeWidget, UIParent = {}, GetLocale = function() return "enUS" end,
-        SecureUnitButton_OnLoad = function(button, unit) button.secureUnit = unit end,
-        RegisterUnitWatch = function() end, UnregisterUnitWatch = function() end,
+        SecureUnitButton_OnLoad = function(button, unit, menu)
+            button.secureUnit = unit
+            button.menu = menu
+        end,
+        RegisterUnitWatch = function(button) button.watched = true end, UnregisterUnitWatch = function() end,
         RegisterStateDriver = function() end, UnregisterStateDriver = function() end,
         GetTime = function() return state.now or 0 end,
         InCombatLockdown = function() return state.locked == true end,
@@ -202,7 +219,14 @@ local function withPartyView(body)
             if state.present then return state.present[unit] == true end
             return state.exists and unit == "party1"
         end,
-        UnitHealth = function() return 45 end, UnitHealthMax = function() return 60 end,
+        UnitHealth = function(unit)
+            if state.health and state.health[unit] ~= nil then return state.health[unit] end
+            return 45
+        end,
+        UnitHealthMax = function(unit)
+            if state.healthMax and state.healthMax[unit] ~= nil then return state.healthMax[unit] end
+            return 60
+        end,
         UnitPower = function() return 30 end, UnitPowerMax = function() return 95 end,
         UnitIsConnected = function() return state.connected end,
         UnitIsVisible = function() return state.visible end,
@@ -217,7 +241,10 @@ local function withPartyView(body)
             return row.tanking, row.status, row.scaled, 0, row.raw
         end,
         UnitInRange = function() return state.inRange, state.rangeChecked end,
-        UnitName = function() return "Tavin" end,
+        UnitName = function(unit)
+            if state.names and state.names[unit] ~= nil then return state.names[unit] end
+            return "Tavin"
+        end,
         UnitClass = function(unit)
             if unit and unit ~= "player" then
                 if state.memberClassUnknown then return nil end
@@ -396,6 +423,86 @@ local function familyIcon(widgets, card, key)
         if widget.parent == card and widget.family == key then return widget end
     end
 end
+
+test("a party card shows that member's pet under the card", function()
+    withPartyView(function(ns, state, frames, widgets)
+        local live = ns.PartyView.Create(false)
+        live.SetLive(true)
+        live.Render()
+        local card = frames[1]
+        local nextCard = frames[2].parent
+        local idle = nextCard.points.TOPLEFT[2]
+        local pet
+        for _, widget in ipairs(widgets) do
+            if widget.partyPet and widget.parent == card.parent then pet = widget end
+        end
+        assert(pet and pet.shown == false, "no pet leaves the row hidden")
+        assert(card.height == 72 and nextCard.points.TOPLEFT[2] == idle, "the next card stays put")
+        state.present = {party1 = true, partypet1 = true}
+        state.names = {partypet1 = "Fang"}
+        live.Render("UNIT_PET", "party1")
+        local petName, petBar
+        for _, child in ipairs(pet.children) do
+            if child.text == "Fang" then petName = child end
+            if child.kind == "StatusBar" then petBar = child end
+        end
+        assert(pet.shown ~= false and petName and petBar, "the pet name and health bar are shown")
+        assert(petBar.value == 45 and petBar.color[1] == 0.48 and petBar.color[2] == 0.82
+            and petBar.color[3] == 0.48, "the bar uses the member health green")
+        assert(card.height == 72 and card.parent.height == 90, "the member stays put and the holder grows by 18")
+        assert(nextCard.points.TOPLEFT[2] == idle - 18, "the next card moves down by the row")
+        assert(pet.secureUnit == "partypet1" and pet.menu == nil and pet.watched ~= true,
+            "left click targets the pet and the row is not unit-watched")
+        state.health = {partypet1 = 0}
+        live.Render("UNIT_HEALTH", "partypet1")
+        assert(pet.shown ~= false and petName.text == "Fang" and petBar.value == 0,
+            "a dead pet stays visible with an empty bar")
+        state.health = {partypet1 = 20}
+        state.locked = true
+        live.Render("UNIT_HEALTH", "partypet1")
+        assert(pet.shown ~= false and petBar.value == 20 and card.parent.height == 90,
+            "combat updates the bar on a row that is already shown")
+        state.present = {party1 = true}
+        live.Render("UNIT_PET", "party1")
+        assert(pet.shown ~= false and petName.text == "" and petBar.value == 0
+            and card.parent.height == 90 and nextCard.points.TOPLEFT[2] == idle - 18,
+            "combat keeps the gap and clears a dismissed pet")
+        state.locked = false
+        live.Render("PLAYER_REGEN_ENABLED")
+        assert(pet.shown == false and card.parent.height == 72
+            and nextCard.points.TOPLEFT[2] == idle, "leaving combat closes the gap")
+        state.present = {party1 = true, partypet1 = true}
+        state.names = {partypet1 = "Fang"}
+        state.locked = true
+        live.Render("UNIT_PET", "party1")
+        assert(pet.shown == false and card.parent.height == 72, "a pet summoned in combat stays hidden")
+        state.health = {partypet1 = 12}
+        live.Render("UNIT_HEALTH", "partypet1")
+        assert(pet.shown == false and card.parent.height == 72, "health for a hidden combat pet does not open the row")
+        state.locked = false
+        live.Render("PLAYER_REGEN_ENABLED")
+        assert(pet.shown ~= false and petBar.value == 12 and nextCard.points.TOPLEFT[2] == idle - 18,
+            "the summoned pet appears once combat ends")
+        live.ApplySettings({showPets = false})
+        assert(pet.shown == false and nextCard.points.TOPLEFT[2] == idle, "the switch hides the row")
+        local preview = ns.PartyView.Create(true)
+        preview.ApplySettings({showPets = true})
+        preview.ShowPreview()
+        local sample, sampleName, sampleBar
+        for _, widget in ipairs(widgets) do
+            if widget.partyPet and widget.parent == frames[6].parent then sample = widget end
+        end
+        for _, child in ipairs(sample.children) do
+            if child.text == "Wolf" then sampleName = child end
+            if child.kind == "StatusBar" then sampleBar = child end
+        end
+        assert(sample.shown ~= false and sampleName and sampleBar.value == 60 and sample.template == false,
+            "preview card 2 shows Wolf at 60 percent")
+        preview.ApplySettings({showPets = false})
+        preview.ShowPreview()
+        assert(sample.shown == false, "preview hides the sample when the switch is off")
+    end)
+end)
 
 test("a party card shows that member's threat percent without growing", function()
     withPartyView(function(ns, state, frames, widgets)
@@ -791,6 +898,9 @@ test("a party cast grows that card and leaves the idle layout alone", function()
         assert(ns.Settings.Load(nil).party.showThreat == true)
         assert(ns.Settings.Load({party = {showThreat = false}}).party.showThreat == false)
         assert(ns.Profiles.Fields.party.showThreat == true)
+        assert(ns.Settings.Load(nil).party.showPets == true)
+        assert(ns.Settings.Load({party = {showPets = false}}).party.showPets == false)
+        assert(ns.Profiles.Fields.party.showPets == true)
     end)
 end)
 

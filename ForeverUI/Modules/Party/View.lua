@@ -190,7 +190,7 @@ local function createCard(root, index, preview)
     local unit = "party" .. index
     local holder = CreateFrame("Frame", nil, root)
     local button = CreateFrame("Button", nil, holder, not preview and "SecureUnitButtonTemplate" or nil)
-    button:SetAllPoints(holder)
+    button:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, 0)
     UI.DecorateGroup(button)
     button:Hide()
 
@@ -260,6 +260,28 @@ local function createCard(root, index, preview)
         dock = dock, outline = UI.ActionOutline(button),
         auras = not native and fallbackAuras(dock) or nil,
     }
+    local pet = CreateFrame("Button", nil, holder, not preview and "SecureUnitButtonTemplate" or nil)
+    pet:SetHeight(18)
+    pet:SetPoint("TOPLEFT", button, "BOTTOMLEFT", 0, 0)
+    pet:SetPoint("TOPRIGHT", button, "BOTTOMRIGHT", 0, 0)
+    pet:Hide()
+    pet.partyPet = true
+    local petHealth, petTrack = createBar(pet)
+    petHealth:SetStatusBarColor(unpack(T.good))
+    petTrack:ClearAllPoints()
+    petTrack:SetPoint("RIGHT", -4, 0)
+    petTrack:SetSize(80, 8)
+    local petName = UI.Text(pet, 11, T.text)
+    petName:SetPoint("LEFT", 4, 0)
+    petName:SetPoint("RIGHT", petTrack, "LEFT", -4, 0)
+    petName:SetWordWrap(false)
+    card.pet, card.petName, card.petHealth = pet, petName, petHealth
+    card.petUnit = "partypet" .. index
+    card.petShown = false
+    if not preview then
+        SecureUnitButton_OnLoad(pet, card.petUnit)
+        pet:EnableMouse(true)
+    end
     if not preview then
         SecureUnitButton_OnLoad(button, unit, openMenu)
         button.unit = unit
@@ -314,7 +336,7 @@ local function layoutCard(card, y, compact, showPortrait, showMissingBuff, heigh
     local button = card.button
     local holder = card.holder
     if not inCombat() then
-        holder:SetSize(width, height)
+        holder:SetSize(width, height + (card.petShown and 18 or 0))
         holder:ClearAllPoints()
         holder:SetPoint("TOPLEFT", 0, -y)
         button:SetSize(width, height)
@@ -360,7 +382,7 @@ local function layoutCards(root, cards, compact, showPortrait, showMissingBuff)
     for _, card in ipairs(cards) do
         local height = base + (card.castShown and 22 or 0)
         layoutCard(card, y, compact, showPortrait, showMissingBuff, height, gap)
-        bottom = y + height
+        bottom = y + height + (card.petShown and 18 or 0)
         y = bottom + gap
     end
     if not inCombat() then
@@ -638,12 +660,39 @@ function ns.PartyView.Create(preview)
     for index = 1, 4 do cards[index] = createCard(root, index, preview) end
     local live, compact, portraitEnabled, buffHintEnabled, castsEnabled, families = false
     local threatEnabled = true
+    local petsEnabled = true
     local function updateThreat(card)
         local data
         if threatEnabled and ns.TargetModel and ns.TargetModel.UnitThreat then
             data = ns.TargetModel.UnitThreat(card.unit)
         end
         paintThreat(card.threat, data)
+    end
+    local petEvents = {
+        UNIT_PET = true, UNIT_HEALTH = true, UNIT_MAXHEALTH = true,
+        UNIT_NAME_UPDATE = true, PLAYER_REGEN_ENABLED = true,
+    }
+    local function paintPet(card)
+        local exists = R.Boolean(R.Call(UnitExists, card.petUnit)) == true
+        if not exists then
+            card.petName:SetText("")
+            setBar(card.petHealth, 0, 1)
+            return false
+        end
+        setDisplay(card.petName, card.petName.SetText, readDisplay(UnitName, card.petUnit), "")
+        setBar(card.petHealth, readDisplay(UnitHealth, card.petUnit), readDisplay(UnitHealthMax, card.petUnit))
+        return true
+    end
+    local function syncPet(card)
+        if inCombat() then
+            if card.pet:IsShown() then paintPet(card) end
+            return false
+        end
+        local show = petsEnabled and paintPet(card)
+        local changed = show ~= (card.petShown == true)
+        card.petShown = show == true
+        card.pet:SetShown(show == true)
+        return changed
     end
     local function relayout()
         layoutCards(root, cards, compact, portraitEnabled, buffHintEnabled)
@@ -657,12 +706,16 @@ function ns.PartyView.Create(preview)
         local nextBuffHint = config.showMissingBuff == true
         local nextCasts = config.showCasts ~= false
         local nextThreat = config.showThreat ~= false
+        local nextPets = config.showPets ~= false
         if compact == nextCompact and portraitEnabled == nextPortrait and buffHintEnabled == nextBuffHint
-            and castsEnabled == nextCasts and threatEnabled == nextThreat then return end
-        compact, portraitEnabled, buffHintEnabled, castsEnabled, threatEnabled =
-            nextCompact, nextPortrait, nextBuffHint, nextCasts, nextThreat
+            and castsEnabled == nextCasts and threatEnabled == nextThreat and petsEnabled == nextPets then return end
+        compact, portraitEnabled, buffHintEnabled, castsEnabled, threatEnabled, petsEnabled =
+            nextCompact, nextPortrait, nextBuffHint, nextCasts, nextThreat, nextPets
         if not castsEnabled then
             for _, card in ipairs(cards) do hideCast(card) end
+        end
+        if not inCombat() then
+            for _, card in ipairs(cards) do syncPet(card) end
         end
         layoutCards(root, cards, compact, portraitEnabled, buffHintEnabled)
     end
@@ -688,10 +741,13 @@ function ns.PartyView.Create(preview)
     function view.Render(event, changedUnit)
         if not live then return end
         if not event or spellEvents[event] then families = buffHintEnabled and learnedFamilies() or nil end
-        local castChanged = false
+        local castChanged, petChanged = false, false
         for _, card in ipairs(cards) do
             local unit = card.unit
             local matchesUnit = not changedUnit or changedUnit == unit
+            if (matchesUnit or changedUnit == card.petUnit) and (not event or petEvents[event]) then
+                if syncPet(card) then petChanged = true end
+            end
             local exists = matchesUnit and R.Boolean(R.Call(UnitExists, unit)) == true
             if exists then
                 if not event or event == "UNIT_NAME_UPDATE" or event == "UNIT_PORTRAIT_UPDATE" or event == "UNIT_CONNECTION" then
@@ -729,7 +785,7 @@ function ns.PartyView.Create(preview)
                 hideCast(card)
             end
         end
-        if castChanged or event == "PLAYER_REGEN_ENABLED" then
+        if petChanged or castChanged or event == "PLAYER_REGEN_ENABLED" then
             layoutCards(root, cards, compact, portraitEnabled, buffHintEnabled)
         end
     end
@@ -758,6 +814,13 @@ function ns.PartyView.Create(preview)
             showMissingBuffs(card, missing)
             UI.SetActionState(card.outline, index == 2 and "active" or "inactive")
             card.button:Show()
+            local samplePet = petsEnabled and index == 2
+            card.petShown = samplePet == true
+            card.pet:SetShown(samplePet == true)
+            if samplePet then
+                card.petName:SetText("Wolf")
+                setBar(card.petHealth, 60, 100)
+            end
         end
         for _, card in ipairs(cards) do hideCast(card) end
         if castsEnabled then

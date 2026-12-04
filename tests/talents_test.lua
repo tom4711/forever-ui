@@ -43,6 +43,21 @@ test("the recommended talent is outlined and the list uses the three text colors
     assert(other.shown == false, "only the next talent is outlined")
     guide.Mark({frost, duplicate, other}, nil)
     assert(frost.shown == false and duplicate.shown == false and other.shown == false)
+    local failed = button(frost.spellName)
+    failed.Show = function(self)
+        self.shown = true
+        error("protected Show")
+    end
+    assert(pcall(guide.Mark, {failed}, frost.spellName) and not failed.shown,
+        "a failed Show is caught and the outline is hidden")
+    assert(pcall(guide.Mark, {failed, frost, duplicate}, frost.spellName))
+    assert(not failed.shown and frost.shown and not duplicate.shown, "only the first successful match is outlined")
+    failed.SetVertexColor = function() error("protected SetVertexColor") end
+    assert(pcall(guide.Mark, {failed, frost}, frost.spellName))
+    assert(not failed.shown and frost.shown)
+    frost.Hide = function() error("protected Hide") end
+    frost.SetShown = function(self, shown) self.shown = shown end
+    assert(pcall(guide.Mark, {frost}, nil) and not frost.shown)
     local ranks = {["Verbesserter Frostblitz"] = 5}
     local function rankOf(name)
         if ranks[name] == nil then return 0 end
@@ -95,5 +110,49 @@ test("the inactive talent choice stays selectable at rank zero", function()
         node.activeEntry = nil
         local rankOf = guide.RankLookup()
         assert(rankOf(first) == 1 and rankOf(second) == 1, "without an active entry the node rank still applies")
+    end)
+end)
+
+test("failed trait reads leave the next talent unreadable", function()
+    local ns = {}
+    loadAddon("Modules/Talents/Model.lua", ns)
+    loadAddon("Modules/Talents/View.lua", ns)
+    local guide = ns.TalentGuide
+    local name = "Konzentriertes Feuer"
+    local failedRead
+
+    local function stub(api, value)
+        return function()
+            if failedRead == api then error("protected " .. api) end
+            return value
+        end
+    end
+    local traits = {
+        GetConfigInfo = function() return {treeIDs = {2}} end,
+        GetTreeNodes = stub("GetTreeNodes", {3}),
+        GetNodeInfo = stub("GetNodeInfo", {currentRank = 0, entryIDs = {4}}),
+        GetEntryInfo = stub("GetEntryInfo", {definitionID = 5}),
+        GetDefinitionInfo = stub("GetDefinitionInfo", {spellID = 6}),
+    }
+    local spells = {GetSpellInfo = stub("GetSpellInfo", {name = name})}
+    withGlobals({
+        C_ClassTalents = {GetActiveConfigID = function() return 1 end},
+        C_Traits = traits,
+        C_Spell = spells,
+    }, function()
+        assert(guide.Next("HUNTER", guide.RankLookup()) == name)
+        for _, api in ipairs({"GetNodeInfo", "GetTreeNodes", "GetEntryInfo", "GetDefinitionInfo", "GetSpellInfo"}) do
+            failedRead = api
+            local rankOf = guide.RankLookup()
+            assert(guide.Next("HUNTER", rankOf) == nil)
+            assert(rankOf(name) == false and rankOf("Tödliche Aspekte") == false, api .. " must block all ranks")
+        end
+        failedRead = nil
+        spells.GetSpellInfo = function() return {name = ""} end
+        assert(guide.RankLookup()(name) == nil, "an empty name is not a node")
+        spells.GetSpellInfo = function() end
+        assert(guide.RankLookup()(name) == nil, "no spell info is not a node")
+        traits.GetNodeInfo = function() end
+        assert(guide.RankLookup()(name) == nil, "no node info is not a node")
     end)
 end)

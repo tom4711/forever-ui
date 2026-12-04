@@ -108,6 +108,7 @@ en.INVALID_DURABILITY="Enter a durability threshold from 5 to 90 percent.";de.IN
 en.SCROLL_MORE="More settings below";de.SCROLL_MORE="Weitere Einstellungen unten"
 en.AUTO_SAVED="Changes are saved automatically";de.AUTO_SAVED="Änderungen werden automatisch gespeichert"
 en.OPTIONS_SUBTITLE="Settings  /fui";de.OPTIONS_SUBTITLE="Einstellungen  /fui"
+en.RECOMMENDED_TALENTS="Recommended talents";de.RECOMMENDED_TALENTS="Empfohlene Skillung"
 ns.L=setmetatable(GetLocale() == "deDE" and de or {}, {__index=en})
 en.QUEST_DISPLAY="Quest XP display";de.QUEST_DISPLAY="Quest-XP anzeigen als"
 en.RESTED_DISPLAY="Rested XP display";de.RESTED_DISPLAY="Erholungsbonus anzeigen als"

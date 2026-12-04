@@ -17,3 +17,39 @@ test("the next recommended talent is the first name still short of its rank", fu
     assert(guide.Next("HUNTER", function() return false end) == nil, "an unreadable rank has no next talent")
     assert(guide.Next("ROGUE", rankOf) == nil)
 end)
+
+test("the recommended talent is outlined and the list uses the three text colors", function()
+    local ns = {}
+    loadAddon("UI/Theme.lua", ns)
+    withGlobals({GetLocale = function() return "deDE" end}, function()
+        loadAddon("Locales.lua", ns)
+    end)
+    loadAddon("Modules/Talents/Model.lua", ns)
+    loadAddon("Modules/Talents/View.lua", ns)
+    local guide = ns.TalentGuide
+    local function button(name)
+        return {spellName = name, shown = false, color = nil,
+            Show = function(self) self.shown = true end,
+            Hide = function(self) self.shown = false end,
+            SetVertexColor = function(self, r, g, b) self.color = {r, g, b} end}
+    end
+    local frost = button("Verbesserter Frostblitz")
+    local other = button("Erfrierung")
+    guide.Mark({frost, other}, "Verbesserter Frostblitz")
+    assert(frost.shown == true and frost.color[1] == 1 and frost.color[2] == 0.82 and frost.color[3] == 0.42)
+    assert(other.shown == false, "only the next talent is outlined")
+    guide.Mark({frost, other}, nil)
+    assert(frost.shown == false and other.shown == false)
+    local ranks = {["Verbesserter Frostblitz"] = 5}
+    local function rankOf(name)
+        if ranks[name] == nil then return 0 end
+        return ranks[name]
+    end
+    local rows = guide.Rows("MAGE", rankOf)
+    assert(rows[1].name == "Verbesserter Frostblitz" and rows[1].color[1] == 0.53, "a finished talent is muted")
+    assert(rows[2].name == "Erfrierung" and rows[2].color[1] == 1, "the next talent is gold")
+    assert(rows[3].color[1] == 0.79, "a later talent stays in the normal text color")
+    rows = guide.Rows("MAGE", function() return false end)
+    assert(rows[1].color[1] == 0.79 and rows[2].color[1] == 0.79, "an unreadable rank leaves every row in the normal color")
+    assert(guide.Order.MAGE and guide.Next("ROGUE", function() return 0 end) == nil)
+end)

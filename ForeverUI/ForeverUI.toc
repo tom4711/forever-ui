@@ -64,6 +64,7 @@ Modules/XP/Controller.lua
 UI/Preview.lua
 UI/Bindings.lua
 Modules/Talents/Model.lua
+Modules/Talents/View.lua
 UI/Settings.lua
 UI/MinimapMenu.lua
 UI/MinimapButton.lua

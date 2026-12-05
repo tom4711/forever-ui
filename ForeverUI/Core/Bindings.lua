@@ -38,6 +38,7 @@ local catalog = {
     },
     MAGE = {
         {"MageIntellect", "BIND_ARCANE_INTELLECT"},
+        {"MageBrilliance", "BIND_ARCANE_BRILLIANCE"},
         {"MageCounterspell", "MAGE_COUNTERSPELL"},
     },
     SHAMAN = {
@@ -47,15 +48,37 @@ local catalog = {
     },
     DRUID = {
         {"DruidMark", "BIND_MARK_OF_THE_WILD"},
+        {"DruidGift", "BIND_GIFT_OF_THE_WILD"},
         {"DruidThorns", "BIND_THORNS"},
+        {"DruidCat", "BIND_CAT_FORM"},
+        {"DruidBear", "BIND_BEAR_FORM"},
+        {"DruidTravel", "BIND_TRAVEL_FORM"},
+        {"DruidAquatic", "BIND_AQUATIC_FORM"},
+        {"DruidFlight", "BIND_FLIGHT_FORM"},
+        {"DruidMoonkin", "BIND_MOONKIN_FORM"},
+        {"DruidTree", "BIND_TREE_FORM"},
     },
-    ROGUE = {{"RogueKick", "ROGUE_KICK"}},
+    ROGUE = {
+        {"RogueStealth", "BIND_ROGUE_STEALTH"},
+        {"RogueKick", "ROGUE_KICK"},
+        {"RogueInstantPoison", "BIND_INSTANT_POISON"},
+        {"RogueDeadlyPoison", "BIND_DEADLY_POISON"},
+        {"RogueWoundPoison", "BIND_WOUND_POISON"},
+        {"RogueAnestheticPoison", "BIND_ANESTHETIC_POISON"},
+        {"RogueCripplingPoison", "BIND_CRIPPLING_POISON"},
+        {"RogueMindNumbingPoison", "BIND_MIND_NUMBING_POISON"},
+    },
     WARRIOR = {
         {"WarriorBattle", "BATTLE_STANCE"},
         {"WarriorDefensive", "DEFENSIVE_STANCE"},
         {"WarriorBerserker", "BERSERKER_STANCE"},
         {"WarriorPummel", "WARRIOR_PUMMEL"},
         {"WarriorShieldBash", "WARRIOR_SHIELD_BASH"},
+        {"WarriorBattleShout", "BIND_BATTLE_SHOUT"},
+        {"WarriorCommandingShout", "BIND_COMMANDING_SHOUT"},
+        {"WarriorDemoralizingShout", "BIND_DEMORALIZING_SHOUT"},
+        {"WarriorChallengingShout", "BIND_CHALLENGING_SHOUT"},
+        {"WarriorIntimidatingShout", "BIND_INTIMIDATING_SHOUT"},
     },
 }
 local actionIDs = {}

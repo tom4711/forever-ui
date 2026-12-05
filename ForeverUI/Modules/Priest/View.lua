@@ -88,7 +88,7 @@ function ns.PriestView.Create(name,preview)
         button.icon = button:CreateTexture(nil, "ARTWORK")
         button.icon:SetPoint("TOPLEFT", 4, -4)
         button.icon:SetPoint("BOTTOMRIGHT", -4, 4)
-        button.icon:SetTexture(spellTexture(entry.spellID) or T.icons.xp)
+        button.icon:SetTexture(spellTexture(entry.spellID))
         button.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 
         local spell = spellName(entry.spellID)

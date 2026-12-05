@@ -38,6 +38,7 @@ for _, path in ipairs({
     "tests/class_views_test.lua",
     "tests/target_test.lua",
     "tests/party_test.lua",
+    "tests/talents_test.lua",
     "tests/player_castbar_test.lua",
     "tests/companion_test.lua",
     "tests/inventory_appearance_test.lua",

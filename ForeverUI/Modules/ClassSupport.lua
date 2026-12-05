@@ -16,6 +16,7 @@ local classes = {
     MAGE = {module = "mage", label = "MAGE", groups = {
         {key = "buffGroup", label = "FRIENDLY_BUFFS", spells = {
             {friendlyBinding = "MageIntellect", ranks = groupBuffRanks.MAGE},
+            {friendlyBinding = "MageBrilliance", ranks = {23028, 27126, 27127, 42995, 43002}},
         }},
         {key = "utilityGroup", label = "CLASS_UTILITY", spells = {
             {key = "frostArmor", self = true, ranks = {168, 7300, 7301, 7302, 7320, 10219, 10220}},
@@ -59,13 +60,30 @@ local classes = {
     DRUID = {module = "druid", label = "DRUID", groups = {
         {key = "buffGroup", label = "FRIENDLY_BUFFS", spells = {
             {friendlyBinding = "DruidMark", ranks = groupBuffRanks.DRUID},
+            {friendlyBinding = "DruidGift", ranks = {21849, 21850, 26990, 26991, 48469, 48470}},
             {friendlyBinding = "DruidThorns", ranks = {467, 782, 1075, 8914, 9756, 9910}},
+        }},
+        {key = "supportGroup", label = "DRUID_REBIRTH", spells = {
+            {key = "rebirth", ranks = {20484, 20739, 20742, 20747, 20748}},
+        }},
+        {key = "formGroup", label = "DRUID_FORMS", spells = {
+            {key = "cat", binding = "DruidCat", ranks = {768}},
+            {key = "bear", binding = "DruidBear", ranks = {5487, 9634}},
+            {key = "travel", binding = "DruidTravel", ranks = {783}},
+            {key = "aquatic", binding = "DruidAquatic", ranks = {1066}},
+            {key = "flight", binding = "DruidFlight", ranks = {33943, 40120}},
+            {key = "moonkin", binding = "DruidMoonkin", ranks = {24858}},
+            {key = "tree", binding = "DruidTree", ranks = {33891}},
         }},
     }},
     ROGUE = {module = "rogue", label = "ROGUE", groups = {
+        {key = "stealthGroup", label = "ROGUE_STEALTH", spells = {
+            {key = "stealth", binding = "RogueStealth", ranks = {1784, 1785, 1786, 1787}},
+        }},
         {key = "interruptGroup", label = "INTERRUPTS", spells = {
             {key = "kick", binding = "RogueKick", interrupt = true, ranks = {1766, 1767, 1768, 1769}},
         }},
+        {key = "poisonGroup", label = "ROGUE_POISONS", spells = {}},
     }},
     WARRIOR = {module = "warrior", label = "WARRIOR", groups = {
         {key = "stanceGroup", label = "STANCES", spells = {
@@ -77,10 +95,23 @@ local classes = {
             {key = "pummel", binding = "WarriorPummel", interrupt = true, ranks = {6552, 6554}},
             {key = "shieldBash", binding = "WarriorShieldBash", interrupt = true, ranks = {72, 1671, 1672}},
         }},
+        {key = "shoutGroup", label = "WARRIOR_SHOUTS", spells = {
+            {key = "battle", binding = "WarriorBattleShout", self = true,
+                ranks = {6673, 5242, 6192, 11549, 11550, 11551, 25289, 2048, 47436}},
+            {key = "commanding", binding = "WarriorCommandingShout", self = true,
+                ranks = {469, 47439, 47440}},
+            {key = "demoralizing", binding = "WarriorDemoralizingShout", self = true,
+                ranks = {1160, 6190, 11554, 11555, 11556, 25202, 25203, 47437}},
+            {key = "challenging", binding = "WarriorChallengingShout", self = true, ranks = {1161}},
+            {key = "intimidating", binding = "WarriorIntimidatingShout", self = true, ranks = {5246}},
+        }},
     }},
 }
 
 local stanceNames = {[2457] = "BATTLE_STANCE", [71] = "DEFENSIVE_STANCE", [2458] = "BERSERKER_STANCE"}
+local formSpellIDs = {}
+for _, id in ipairs({768, 5487, 9634, 783, 1066, 33943, 40120, 24858, 33891}) do formSpellIDs[id] = true end
+local stealthSpellIDs = {[1784] = true, [1785] = true, [1786] = true, [1787] = true}
 local comboPower = Enum and Enum.PowerType and Enum.PowerType.ComboPoints or 4
 
 local function secret(value)
@@ -130,9 +161,52 @@ local function actions(group, preview)
     return entries
 end
 
+local poisonFamilies = {
+    {key = "instant", binding = "RogueInstantPoison", items = {6947, 6949, 6950, 8926, 8927, 8928, 21927, 43230, 43231},
+        enchants = {323, 324, 325, 623, 624, 625, 2641, 3768, 3769}},
+    {key = "deadly", binding = "RogueDeadlyPoison", items = {2892, 2893, 8984, 8985, 20844, 22053, 22054, 43232, 43233},
+        enchants = {7, 8, 626, 627, 2630, 2642, 2643, 3770, 3771}},
+    {key = "wound", binding = "RogueWoundPoison", items = {10918, 10920, 10921, 10922, 22055, 43234, 43235},
+        enchants = {703, 704, 705, 706, 2644, 3772, 3773}},
+    {key = "anesthetic", binding = "RogueAnestheticPoison", items = {21835, 43237}, enchants = {2640, 3774}},
+    {key = "crippling", binding = "RogueCripplingPoison", items = {3775, 3776}, enchants = {22, 603}},
+    {key = "mindNumbing", binding = "RogueMindNumbingPoison", items = {5237, 6951, 9186}, enchants = {35, 23, 643}},
+}
+
+local function poisonActions()
+    local entries = {}
+    local countOf = C_Item and C_Item.GetItemCount or GetItemCount
+    for _, family in ipairs(poisonFamilies) do
+        local itemID
+        for index = #family.items, 1, -1 do
+            local id = family.items[index]
+            local count = R.Number(R.Call(countOf, id, false, false))
+            if count and count > 0 then itemID = id break end
+        end
+        if itemID then
+            entries[#entries + 1] = {key = family.key, itemID = itemID, enchants = family.enchants,
+                bindingID = family.binding,
+                macro = "/use item:" .. itemID .. "\n/use 16",
+                macro2 = "/use item:" .. itemID .. "\n/use 17"}
+        end
+    end
+    return entries
+end
+
+local function plainEnchant(id)
+    return R.Number(id)
+end
+
+local function weaponEnchants()
+    if type(GetWeaponEnchantInfo) ~= "function" then return end
+    local ok, _, _, _, mainID, _, _, _, offID = pcall(GetWeaponEnchantInfo)
+    if not ok then return end
+    return plainEnchant(mainID), plainEnchant(offID)
+end
+
 local function createView(class, preview)
     local L = ns.L
-    local hasStatus = class.module == "rogue" or class.module == "warrior"
+    local hasStatus = class.module == "rogue" or class.module == "warrior" or class.module == "druid"
     local root
     if hasStatus then
         root = UI.CreatePanel(UIParent)
@@ -154,22 +228,57 @@ local function createView(class, preview)
     end
 
     local function makeButton(parent, entry)
-        local hint = entry.macro and L.PRIEST_MACRO_NEAR_HINT or L.CLASS_ACTION_HINT
-        local button = UI.CreateClassAction(parent, entry, preview, T.icons.xp, L[class.label], hint)
-        if stanceNames[entry.spellID] then button.activeOutline = UI.ActionOutline(button) end
+        local hint = L.CLASS_ACTION_HINT
+        if entry.macro2 then hint = L.POISON_HAND_HINT
+        elseif entry.macro and not entry.itemID then hint = L.PRIEST_MACRO_NEAR_HINT end
+        local button = UI.CreateClassAction(parent, entry, preview, nil, L[class.label], hint)
+        if entry.enchants then button.enchants = entry.enchants end
+        if entry.enchants or stanceNames[entry.spellID] or formSpellIDs[entry.spellID] or stealthSpellIDs[entry.spellID] then
+            button.activeOutline = UI.ActionOutline(button)
+        end
         return button
+    end
+
+    local function writeCombo(target, previewValues)
+        local current, maximum
+        if previewValues then current, maximum = 3, 5 else current, maximum = comboPoints() end
+        if secret(current) or secret(maximum) then
+            if pcall(target.SetFormattedText, target, "%s %s/%s", L.COMBO_POINTS, current, maximum) then return end
+            target:SetText(L.COMBO_POINTS .. " –")
+        else
+            local amount = current and (current .. "/" .. maximum) or "–"
+            target:SetText(L.COMBO_POINTS .. " " .. amount)
+        end
     end
 
     local function updateStatus()
         if class.module == "rogue" then
-            local current, maximum
-            if preview then current, maximum = 3, 5 else current, maximum = comboPoints() end
-            if secret(current) or secret(maximum) then
-                if pcall(status.SetFormattedText, status, "%s %s/%s", L.COMBO_POINTS, current, maximum) then return end
-                status:SetText(L.COMBO_POINTS .. " –")
+            writeCombo(status, preview)
+            local id = preview and 1787 or activeStance()
+            local state = id and stealthSpellIDs[id] and "active" or "inactive"
+            for _, button in pairs(groups.stealthGroup.buttons) do
+                UI.SetActionState(button.activeOutline, state)
+            end
+            local mainID, offID = weaponEnchants()
+            for _, button in pairs(groups.poisonGroup.buttons) do
+                local lit = false
+                for _, id in ipairs(button.enchants or {}) do
+                    if id == mainID or id == offID then lit = true break end
+                end
+                UI.SetActionState(button.activeOutline, lit and "active" or "inactive")
+            end
+        elseif class.module == "druid" then
+            local id = preview and 768 or activeStance()
+            if id == 768 then
+                writeCombo(status, preview)
+            elseif id then
+                local name = R.Call(GetSpellInfo, id)
+                status:SetText(type(name) == "string" and name or "")
             else
-                local amount = current and (current .. "/" .. maximum) or "–"
-                status:SetText(L.COMBO_POINTS .. " " .. amount)
+                status:SetText("")
+            end
+            for _, button in pairs(groups.formGroup.buttons) do
+                UI.SetActionState(button.activeOutline, button.spellID == id and "active" or "inactive")
             end
         elseif class.module == "warrior" then
             local id = preview and 2457 or activeStance()
@@ -193,7 +302,8 @@ local function createView(class, preview)
         local showRoot = false
         for _, group in ipairs(class.groups) do
             local settings = config[group.key]
-            local entries = visible and settings.enabled and actions(group, preview) or {}
+            local entries = visible and settings.enabled
+                and (group.key == "poisonGroup" and poisonActions() or actions(group, preview)) or {}
             UI.RenderClassGroup(groups[group.key], settings, entries, visible, makeButton)
             showRoot = showRoot or #entries > 0
         end
@@ -232,16 +342,27 @@ function S.Init()
     events:RegisterEvent("SPELLS_CHANGED")
     events:RegisterEvent("LEARNED_SPELL_IN_SKILL_LINE")
     if classToken == "ROGUE" then
+        events:RegisterEvent("UPDATE_SHAPESHIFT_FORM")
+        events:RegisterEvent("UPDATE_SHAPESHIFT_FORMS")
         events:RegisterUnitEvent("UNIT_POWER_UPDATE", "player")
         events:RegisterUnitEvent("UNIT_MAXPOWER", "player")
         events:RegisterEvent("PLAYER_TARGET_CHANGED")
+        events:RegisterEvent("BAG_UPDATE")
+        events:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player")
     elseif classToken == "WARRIOR" then
         events:RegisterEvent("UPDATE_SHAPESHIFT_FORM")
         events:RegisterEvent("UPDATE_SHAPESHIFT_FORMS")
+    elseif classToken == "DRUID" then
+        events:RegisterEvent("UPDATE_SHAPESHIFT_FORM")
+        events:RegisterEvent("UPDATE_SHAPESHIFT_FORMS")
+        events:RegisterUnitEvent("UNIT_POWER_UPDATE", "player")
+        events:RegisterUnitEvent("UNIT_MAXPOWER", "player")
+        events:RegisterEvent("PLAYER_TARGET_CHANGED")
     end
     events:SetScript("OnEvent", function(_, event)
         if event == "PLAYER_ENTERING_WORLD" or event == "SPELLS_CHANGED"
-            or event == "LEARNED_SPELL_IN_SKILL_LINE" or event == "UPDATE_SHAPESHIFT_FORMS" then
+            or event == "LEARNED_SPELL_IN_SKILL_LINE" or event == "UPDATE_SHAPESHIFT_FORMS"
+            or event == "BAG_UPDATE" then
             S.Refresh()
         else
             updateStatus()

@@ -406,3 +406,49 @@ test("the cast bar leaves fishing to Forever Fishing while its bar is shown", fu
         assert(not owns(7620, "Fishing"), "without the Forever Fishing bar the channel is shown here")
     end)
 end)
+
+test("the player portrait keeps its fallback and a buff without an icon stays empty", function()
+    local widgets = {}
+    local function widget(parent)
+        local frame = {parent = parent, children = {}, shown = true}
+        widgets[#widgets + 1] = frame
+        function frame:GetFrameLevel() return 1 end
+        function frame:SetTexture(value) self.texture = value end
+        function frame:CreateTexture() return widget(self) end
+        function frame:CreateFontString() return widget(self) end
+        return setmetatable(frame, {__index = function(_, key)
+            if type(key) == "string" and key:match("^%u") then return function() end end
+        end})
+    end
+    local function count(value)
+        local found = 0
+        for _, child in ipairs(widgets) do
+            if child.texture == value then found = found + 1 end
+        end
+        return found
+    end
+    withGlobals({
+        UIParent = widget(),
+        GetLocale = function() return "enUS" end,
+        GetTime = function() return 0 end,
+        CreateFrame = function(kind, _, parent)
+            if kind == "AuraContainer" then error("no native auras") end
+            return widget(parent)
+        end,
+    }, function()
+        local ns = {}
+        loadAddon("Locales.lua", ns)
+        loadAddon("Core/Read.lua", ns)
+        loadAddon("Core/Format.lua", ns)
+        loadAddon("UI/Theme.lua", ns)
+        loadAddon("UI/Widgets.lua", ns)
+        loadAddon("Modules/Player/View.lua", ns)
+        local live = ns.PlayerView.Create("PortraitPlayer", false)
+        live.Render({visible = true, buffs = {{name = "Food"}}})
+        assert(count(134400) == 1, "only the live portrait keeps the question mark")
+        local preview = ns.PlayerView.Create("PortraitPreview", true)
+        preview.Render({visible = true})
+        assert(count(ns.Theme.icons.hunter) == 1, "the player preview uses the hunter icon")
+        assert(count(134400) == 1, "the preview does not add a question mark")
+    end)
+end)

@@ -157,10 +157,18 @@ local classOptions = {
         {"utilityGroup", "SHOW_CLASS_UTILITY"},
         {"interruptGroup", "SHOW_INTERRUPTS"},
     }},
-    DRUID = {enable = "ENABLE_DRUID", groups = {}},
-    ROGUE = {enable = "ENABLE_ROGUE", groups = {{"interruptGroup", "SHOW_INTERRUPTS"}}},
+    DRUID = {enable = "ENABLE_DRUID", groups = {
+        {"buffGroup", "SHOW_FRIENDLY_BUFFS"},
+        {"supportGroup", "SHOW_DRUID_REBIRTH"},
+        {"formGroup", "SHOW_DRUID_FORMS"},
+    }},
+    ROGUE = {enable = "ENABLE_ROGUE", groups = {
+        {"stealthGroup", "SHOW_ROGUE_STEALTH"}, {"interruptGroup", "SHOW_INTERRUPTS"},
+        {"poisonGroup", "SHOW_ROGUE_POISONS"},
+    }},
     WARRIOR = {enable = "ENABLE_WARRIOR", groups = {
         {"stanceGroup", "SHOW_WARRIOR_STANCES"}, {"interruptGroup", "SHOW_INTERRUPTS"},
+        {"shoutGroup", "SHOW_WARRIOR_SHOUTS"},
     }},
 }
 
@@ -368,46 +376,56 @@ local function buildClassOptions(parent)
     local name, class = UnitClass("player")
     heading(parent, name or L.TAB_CLASSES, -4)
     local options = classOptions[class]
-    if not options then
+    local talents = ns.TalentGuide and ns.TalentGuide.Order[class]
+    if not options and not talents then
         local message = UI.Text(parent, 13, T.muted)
         message:SetPoint("TOPLEFT", 6, -34)
         message:SetText(L.CLASS_SETTINGS_EMPTY)
         return 76
     end
 
-    local moduleName = class:lower()
-    local config = ns.db[moduleName]
-    check(parent, L[options.enable], -32, function() return config.enabled end,
-        function(value) config.enabled = value end)
-    scale(parent, moduleName, L[options.scale] or name .. " · " .. L.SCALE, -64)
+    local y, input
+    if options then
+        local moduleName = class:lower()
+        local config = ns.db[moduleName]
+        check(parent, L[options.enable], -32, function() return config.enabled end,
+            function(value) config.enabled = value end)
+        scale(parent, moduleName, L[options.scale] or name .. " · " .. L.SCALE, -64)
 
-    local y, input = -98
-    if class == "HUNTER" then
-        input = ammoOptions(parent, y)
-        heading(parent, L.HUNTER_GROUPS, y - 34)
-        y = y - 62
-    elseif class == "PALADIN" then
-        equipmentSet(parent, "shield", L.SHIELD_SET, y)
-        equipmentSet(parent, "twoHand", L.TWO_HAND_SET, y - 33)
-        judgementSealOption(parent, y - 70)
-        y = y - 108
+        y = -98
+        if class == "HUNTER" then
+            input = ammoOptions(parent, y)
+            heading(parent, L.HUNTER_GROUPS, y - 34)
+            y = y - 62
+        elseif class == "PALADIN" then
+            equipmentSet(parent, "shield", L.SHIELD_SET, y)
+            equipmentSet(parent, "twoHand", L.TWO_HAND_SET, y - 33)
+            judgementSealOption(parent, y - 70)
+            y = y - 108
+        end
+        for _, group in ipairs(options.groups) do
+            local settings = config[group[1]]
+            check(parent, L[group[2]], y, function() return settings.enabled end,
+                function(value) settings.enabled = value end)
+            y = y - 32
+        end
+        if class == "SHAMAN" then
+            check(parent, L.SHOW_TOTEM_STATUS, y, function() return config.showTotemStatus end,
+                function(value) config.showTotemStatus = value end)
+            y = y - 32
+        elseif class == "HUNTER" or class == "WARLOCK" then
+            heading(parent, L.COMPANION, y - 4)
+            check(parent, L.SHOW_COMPANION_FRAME, y - 30, function() return ns.db.companion.enabled end,
+                function(value) ns.db.companion.enabled = value end)
+            scale(parent, "companion", L.COMPANION .. " · " .. L.SCALE, y - 62)
+            y = y - 94
+        end
     end
-    for _, group in ipairs(options.groups) do
-        local settings = config[group[1]]
-        check(parent, L[group[2]], y, function() return settings.enabled end,
-            function(value) settings.enabled = value end)
-        y = y - 32
-    end
-    if class == "SHAMAN" then
-        check(parent, L.SHOW_TOTEM_STATUS, y, function() return config.showTotemStatus end,
-            function(value) config.showTotemStatus = value end)
-        y = y - 32
-    elseif class == "HUNTER" or class == "WARLOCK" then
-        heading(parent, L.COMPANION, y - 4)
-        check(parent, L.SHOW_COMPANION_FRAME, y - 30, function() return ns.db.companion.enabled end,
-            function(value) ns.db.companion.enabled = value end)
-        scale(parent, "companion", L.COMPANION .. " · " .. L.SCALE, y - 62)
-        y = y - 94
+    if talents then
+        local button = UI.Button(parent, L.RECOMMENDED_TALENTS, 220)
+        button:SetPoint("TOPLEFT", 6, y or -34)
+        button:SetScript("OnClick", function() ns.TalentGuide.Toggle() end)
+        y = (y or -34) - 44
     end
     return -y + 10, input
 end
@@ -723,6 +741,12 @@ local function build()
         function(value) ns.db.party.showPortrait = value end)
     addCheck(col, L.PARTY_SHOW_MISSING_BUFF, function() return ns.db.party.showMissingBuff end,
         function(value) ns.db.party.showMissingBuff = value end)
+    addCheck(col, L.PARTY_SHOW_CASTS, function() return ns.db.party.showCasts end,
+        function(value) ns.db.party.showCasts = value end)
+    addCheck(col, L.PARTY_SHOW_THREAT, function() return ns.db.party.showThreat end,
+        function(value) ns.db.party.showThreat = value end)
+    addCheck(col, L.PARTY_SHOW_PETS, function() return ns.db.party.showPets end,
+        function(value) ns.db.party.showPets = value end)
     addScale(col, "party", L.PARTY_FRAMES .. " · " .. L.SCALE)
 
     section(col, L.CAST_BAR)
@@ -828,7 +852,7 @@ local function build()
         for _, moduleName in ipairs({"mage", "shaman", "druid", "rogue", "warrior"}) do
             local current, defaults = ns.db[moduleName], fresh[moduleName]
             current.position = defaults.position
-            for _, key in ipairs({"totemGroup", "buffGroup", "utilityGroup", "stanceGroup", "interruptGroup"}) do
+            for _, key in ipairs({"totemGroup", "buffGroup", "supportGroup", "utilityGroup", "formGroup", "stealthGroup", "poisonGroup", "stanceGroup", "interruptGroup", "shoutGroup"}) do
                 if defaults[key] then current[key].position = defaults[key].position end
             end
         end

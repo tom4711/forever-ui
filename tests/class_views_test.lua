@@ -5,10 +5,10 @@ local function widget(kind, parent, template)
 end
 
 for _, name in ipairs({
-    "EnableMouse", "RegisterEvent", "RegisterForClicks", "RegisterForDrag", "SetAllPoints", "SetClampedToScreen",
+    "EnableMouse", "RegisterEvent", "RegisterForDrag", "SetAllPoints", "SetClampedToScreen",
     "SetColorTexture", "SetFont", "SetHeight", "SetJustifyH", "SetMinMaxValues", "SetMovable", "SetRotation",
     "SetScale", "SetScript", "SetShadowColor", "SetShadowOffset", "SetStatusBarColor", "SetStatusBarTexture",
-    "SetTexCoord", "SetTextColor", "SetTexture", "SetValue", "SetVertexColor", "SetWidth",
+    "SetTexCoord", "SetTextColor", "SetValue", "SetVertexColor", "SetWidth",
 }) do
     methods[name] = function() end
 end
@@ -18,8 +18,10 @@ function methods:SetSize(width, height) self.width, self.height = width, height 
 function methods:SetPoint(...) self.point = {...} end
 function methods:ClearAllPoints() self.point = nil end
 function methods:SetText(text) self.text = text end
+function methods:SetTexture(value) self.texture = value end
 function methods:GetStringWidth() return #self.text * 5 end
 function methods:SetAttribute(key, value) self.attributes[key] = value end
+function methods:RegisterForClicks(...) self.clicks = {...} end
 function methods:SetShown(shown) self.shown = shown end
 function methods:Show() self:SetShown(true) end
 function methods:Hide() self:SetShown(false) end
@@ -216,5 +218,403 @@ test("a mage action group keeps its saved class anchor without a standalone titl
         group:SetPoint("TOPLEFT", root, "TOPLEFT", 178, -54)
         group.dragGrip.OnDragStop()
         assert(not group.moving and ns.db.mage.utilityGroup.position.x == 178 and ns.db.mage.utilityGroup.position.y == -54)
+    end)
+end)
+
+test("brilliance and gift are friendly macros and rebirth targets the current unit", function()
+    local function withClass(classToken, known, check)
+        local frames = {}
+        withGlobals({
+            UIParent = {},
+            GetLocale = function() return "enUS" end,
+            InCombatLockdown = function() return false end,
+            IsAltKeyDown = function() return false end,
+            IsShiftKeyDown = function() return false end,
+            UnitClass = function() return classToken, classToken end,
+            IsPlayerSpell = function(id) return known[id] == true end,
+            C_SpellBook = false, C_Spell = false, IsSpellKnown = false,
+            GetSpellTexture = function(id) return id end,
+            GetSpellInfo = function(id) return "Spell " .. id end,
+            CreateFrame = function(kind, _, parent, template)
+                local frame = widget(kind, parent, template)
+                function frame:SetScript(event, callback) self[event] = callback end
+                function frame:RegisterUnitEvent() end
+                function frame:GetPoint() return unpack(self.point or {}) end
+                frames[#frames + 1] = frame
+                return frame
+            end,
+        }, function()
+            local ns = {}
+            for _, file in ipairs({
+                "Locales.lua", "Core/Read.lua", "Core/CombatQueue.lua", "Core/Bindings.lua", "Core/FriendlyBuffs.lua",
+                "Core/Settings.lua", "UI/Theme.lua", "UI/Widgets.lua", "Modules/ClassSupport.lua",
+            }) do
+                loadAddon(file, ns)
+            end
+            ns.db = ns.Settings.Load(nil)
+            ns.Preview = {IsEnabled = function() return false end}
+            ns.Refresh = ns.ClassSupport.Refresh
+            ns.Bindings.Refresh = function() end
+            ns.UI.TrackSpellCooldown = function() end
+            ns.UI.TrackSpellPower = function() end
+            ns.ClassSupport.Init()
+            check(ns, frames, frames[1])
+        end)
+    end
+
+    withClass("MAGE", {[23028] = true, [27126] = true}, function(_, frames, root)
+        local brilliance = assert(findSpell(frames, root, 27126), "highest known brilliance rank")
+        assert(brilliance.attributes.type1 == "macro")
+        assert(brilliance.attributes.macrotext1:find("Spell 27126", 1, true))
+        assert(brilliance.attributes.macrotext1:find("[@mouseover,help,nodead]", 1, true))
+    end)
+
+    withClass("DRUID", {[21849] = true, [21850] = true, [20748] = true, [20484] = true}, function(ns, frames, root)
+        local gift = assert(findSpell(frames, root, 21850), "highest known gift rank")
+        assert(gift.attributes.type1 == "macro")
+        assert(gift.attributes.macrotext1:find("Spell 21850", 1, true))
+        local rebirth = assert(findSpell(frames, root, 20748), "highest known rebirth rank")
+        assert(rebirth.attributes.type1 == "spell" and rebirth.attributes.spell == 20748)
+        assert(rebirth.attributes.macrotext1 == nil and rebirth.attributes.unit == nil)
+        assert(ns.db.druid.supportGroup and ns.db.druid.supportGroup.position.x == 166)
+    end)
+end)
+
+local function withClass(classToken, known, extra, check)
+    local frames = {}
+    local globals = {
+        UIParent = {},
+        GetLocale = function() return "enUS" end,
+        InCombatLockdown = function() return false end,
+        IsAltKeyDown = function() return false end,
+        IsShiftKeyDown = function() return false end,
+        UnitClass = function() return classToken, classToken end,
+        IsPlayerSpell = function(id) return known[id] == true end,
+        C_SpellBook = false, C_Spell = false, IsSpellKnown = false,
+        GetSpellTexture = function(id) return id end,
+        GetSpellInfo = function(id) return "Spell " .. id end,
+        CreateFrame = function(kind, _, parent, template)
+            local frame = widget(kind, parent, template)
+            function frame:SetScript(event, callback) self[event] = callback end
+            function frame:RegisterUnitEvent() end
+            function frame:GetPoint() return unpack(self.point or {}) end
+            function frame:SetTexture(value) self.texture = value end
+            frames[#frames + 1] = frame
+            return frame
+        end,
+    }
+    for key, value in pairs(extra or {}) do globals[key] = value end
+    withGlobals(globals, function()
+        local ns = {}
+        for _, file in ipairs({
+            "Locales.lua", "Core/Read.lua", "Core/CombatQueue.lua", "Core/Bindings.lua", "Core/FriendlyBuffs.lua",
+            "Core/Settings.lua", "UI/Theme.lua", "UI/Widgets.lua", "Modules/ClassSupport.lua",
+        }) do
+            loadAddon(file, ns)
+        end
+        ns.db = ns.Settings.Load(nil)
+        ns.Preview = {IsEnabled = function() return false end}
+        ns.Refresh = ns.ClassSupport.Refresh
+        ns.Bindings.Refresh = function() end
+        ns.UI.TrackSpellCooldown = function() end
+        ns.UI.TrackSpellPower = function() end
+        ns.ClassSupport.Init()
+        check(ns, frames, frames[1])
+    end)
+end
+
+test("a class action without a spell texture stays empty", function()
+    withClass("MAGE", {[168] = true}, {
+        GetSpellTexture = function() return nil end,
+    }, function(_, frames, root)
+        local action = assert(findSpell(frames, root, 168), "the action remains without a texture")
+        for _, texture in ipairs(action.textures) do
+            assert(texture.texture ~= 134400, "a class action without a texture stays empty")
+        end
+    end)
+end)
+
+local function classEvent(frames)
+    for index = #frames, 1, -1 do
+        if frames[index].OnEvent then return frames[index] end
+    end
+end
+
+local function outlineActive(button)
+    if not button.activeOutline then return false end
+    for _, texture in ipairs(button.activeOutline) do
+        if not texture.shown then return false end
+    end
+    return true
+end
+
+test("druid forms keep the highest rank and combo points only in cat form", function()
+    local formSpell = 768
+    local points = 2
+    local shapeshift = {
+        GetShapeshiftForm = function() return 1 end,
+        GetShapeshiftFormInfo = function() return "texture", true, true, formSpell end,
+        GetComboPoints = function() return points end,
+    }
+    withClass("DRUID", {[768] = true, [5487] = true, [9634] = true}, shapeshift, function(ns, frames, root)
+        local bear = assert(findSpell(frames, root, 9634), "dire bear replaces bear")
+        assert(findSpell(frames, root, 5487) == nil)
+        assert(ns.db.druid.formGroup.position.x == 14 and ns.db.druid.formGroup.position.y == -107)
+        local cat = assert(findSpell(frames, root, 768))
+        classEvent(frames).OnEvent(classEvent(frames), "UPDATE_SHAPESHIFT_FORM")
+        local status
+        for _, label in ipairs(root.labels or {}) do
+            if label.text and label.text:find("Combo points", 1, true) then status = label end
+        end
+        assert(status and status.text == "Combo points 2/5")
+        assert(outlineActive(cat) and not outlineActive(bear))
+        formSpell = 9634
+        classEvent(frames).OnEvent(classEvent(frames), "UPDATE_SHAPESHIFT_FORM")
+        assert(outlineActive(bear) and not outlineActive(cat))
+        assert(not status.text:find("Combo points", 1, true) and status.text == "Spell 9634")
+        formSpell = nil
+        classEvent(frames).OnEvent(classEvent(frames), "UPDATE_SHAPESHIFT_FORM")
+        assert(status.text == "")
+        local bound = false
+        for _, action in ipairs(ns.Bindings.Actions()) do
+            if action[1] == "DruidCat" then bound = true end
+        end
+        assert(bound, "cat form has a keybind")
+    end)
+    withClass("DRUID", {[5487] = true}, nil, function(_, frames, root)
+        assert(findSpell(frames, root, 5487), "bear alone stays the bear button")
+        assert(findSpell(frames, root, 9634) == nil)
+    end)
+    withClass("DRUID", {}, nil, function(_, _, root)
+        assert(root.shown, "the druid bar stays up while the module is on")
+    end)
+end)
+
+test("a secret cat combo value still reaches the druid status", function()
+    local secret = {}
+    withClass("DRUID", {[768] = true}, {
+        GetShapeshiftForm = function() return 1 end,
+        GetShapeshiftFormInfo = function() return "texture", true, true, 768 end,
+        GetComboPoints = function() return secret end,
+        issecretvalue = function(value) return value == secret end,
+    }, function(_, frames, root)
+        classEvent(frames).OnEvent(classEvent(frames), "UPDATE_SHAPESHIFT_FORM")
+        local status
+        for _, label in ipairs(root.labels or {}) do
+            if label.text and label.text:find("Combo points", 1, true) then status = label end
+        end
+        assert(status, "secret combo points still produce the combo label")
+    end)
+end)
+
+test("rogue stealth lights up for any stealth rank", function()
+    local formSpell = 1784
+    withClass("ROGUE", {[1784] = true, [1787] = true}, {
+        GetShapeshiftForm = function() return 1 end,
+        GetShapeshiftFormInfo = function() return "texture", true, true, formSpell end,
+        GetComboPoints = function() return 1 end,
+    }, function(ns, frames, root)
+        local stealth = assert(findSpell(frames, root, 1787), "the highest stealth rank is the button")
+        assert(ns.db.rogue.stealthGroup.position.x == 90 and ns.db.rogue.stealthGroup.position.y == -39)
+        classEvent(frames).OnEvent(classEvent(frames), "UPDATE_SHAPESHIFT_FORM")
+        assert(outlineActive(stealth), "rank 1784 still lights the stealth button")
+        local status
+        for _, label in ipairs(root.labels or {}) do
+            if label.text and label.text:find("Combo points", 1, true) then status = label end
+        end
+        assert(status, "stealth does not replace combo points")
+        formSpell = 768
+        classEvent(frames).OnEvent(classEvent(frames), "UPDATE_SHAPESHIFT_FORM")
+        assert(not outlineActive(stealth))
+    end)
+end)
+
+local function findMacro(frames, root, needle)
+    for _, frame in ipairs(frames) do
+        local macro = frame.attributes and frame.attributes.macrotext1
+        if frame.shown ~= false and frame.parent and frame.parent.parent == root and type(macro) == "string"
+            and macro:find(needle, 1, true) then
+            return frame
+        end
+    end
+end
+
+test("rogue poison buttons use the best bag item and light either weapon", function()
+    local bags = {[2892] = 1, [43233] = 1}
+    local enchantMain, enchantOff = nil, 3771
+    local lines = {}
+    withClass("ROGUE", {}, {
+        GetItemCount = function(id, includeBank)
+            if includeBank ~= false then return 0 end
+            return bags[id] or 0
+        end,
+        GetItemIcon = function(id) return id end,
+        GetItemInfo = function(id) return "Item " .. id end,
+        GetWeaponEnchantInfo = function() return true, 0, 0, enchantMain, true, 0, 0, enchantOff end,
+        GetComboPoints = function() return 0 end,
+        GameTooltip = {
+            SetOwner = function() end,
+            SetText = function() end,
+            AddLine = function(_, text) lines[#lines + 1] = text end,
+            Show = function() end,
+            Hide = function() end,
+        },
+    }, function(ns, frames, root)
+        local deadly = assert(findMacro(frames, root, "item:43233"), "the highest deadly item in the bags wins")
+        assert(findMacro(frames, root, "item:2892") == nil)
+        assert(deadly.attributes.macrotext1 == "/use item:43233\n/use 16")
+        assert(deadly.attributes.macrotext2 == "/use item:43233\n/use 17")
+        assert(deadly.attributes.type2 == "macro")
+        local right = false
+        for _, click in ipairs(deadly.clicks) do
+            if click == "RightButtonUp" then right = true end
+        end
+        assert(right, "the poison button accepts a right click")
+        deadly:OnEnter()
+        assert(lines[#lines] == "Left-click main hand, right-click off-hand.",
+            "the poison hover names both hands")
+        local icon = false
+        for _, texture in ipairs(deadly.textures or {}) do
+            if texture.texture == 43233 then icon = true end
+        end
+        assert(icon, "the button icon is the item icon")
+        for _, id in ipairs({"RogueInstantPoison", "RogueDeadlyPoison", "RogueWoundPoison",
+            "RogueAnestheticPoison", "RogueCripplingPoison", "RogueMindNumbingPoison"}) do
+            local found = false
+            for _, action in ipairs(ns.Bindings.Actions()) do
+                if action[1] == id then found = true end
+            end
+            assert(found, id .. " is a rogue binding")
+        end
+        assert(ns.L.POISON_HAND_HINT == "Left-click main hand, right-click off-hand.")
+        assert(ns.L.BIND_DEADLY_POISON == "Deadly Poison")
+        assert(findMacro(frames, root, "item:6947") == nil, "an absent family has no button")
+        assert(ns.db.rogue.poisonGroup.position.x == 14 and ns.db.rogue.poisonGroup.position.y == -107)
+        classEvent(frames).OnEvent(classEvent(frames), "UNIT_INVENTORY_CHANGED", "player")
+        assert(outlineActive(deadly), "an off-hand deadly enchant lights the button")
+        enchantOff = nil
+        enchantMain = 3771
+        classEvent(frames).OnEvent(classEvent(frames), "UNIT_INVENTORY_CHANGED", "player")
+        assert(outlineActive(deadly), "a main-hand deadly enchant lights the button")
+        enchantMain = nil
+        classEvent(frames).OnEvent(classEvent(frames), "UNIT_INVENTORY_CHANGED", "player")
+        assert(not outlineActive(deadly))
+        bags[43233] = nil
+        classEvent(frames).OnEvent(classEvent(frames), "BAG_UPDATE")
+        assert(findMacro(frames, root, "item:43233") == nil, "removing the item removes the button")
+    end)
+    local secret = {}
+    withClass("ROGUE", {}, {
+        GetItemCount = function(id, includeBank)
+            if includeBank ~= false then return 0 end
+            return id == 43233 and 1 or 0
+        end,
+        GetItemIcon = function(id) return id end,
+        GetItemInfo = function(id) return "Item " .. id end,
+        GetWeaponEnchantInfo = function() return true, 0, 0, secret end,
+        GetComboPoints = function() return 0 end,
+        issecretvalue = function(value) return value == secret end,
+    }, function(_, frames, root)
+        local deadly = assert(findMacro(frames, root, "item:43233"))
+        classEvent(frames).OnEvent(classEvent(frames), "UNIT_INVENTORY_CHANGED", "player")
+        assert(not outlineActive(deadly), "a secret enchant highlights nothing")
+    end)
+end)
+
+test("a poison key presses the left button", function()
+    local seen
+    withGlobals({
+        InCombatLockdown = function() return false end,
+        GetLocale = function() return "enUS" end,
+        GetBindingAction = function() return "" end,
+        SetOverrideBindingClick = function(_, _, key, name, button)
+            seen = {key = key, name = name, button = button}
+            return true
+        end,
+        ClearOverrideBindings = function() end,
+        CreateFrame = function()
+            return {RegisterEvent = function() end, SetScript = function() end}
+        end,
+    }, function()
+        local ns = {}
+        loadAddon("Locales.lua", ns)
+        loadAddon("Core/Read.lua", ns)
+        loadAddon("Core/CombatQueue.lua", ns)
+        loadAddon("Core/Settings.lua", ns)
+        loadAddon("Core/Bindings.lua", ns)
+        ns.db = ns.Settings.Load(nil)
+        ns.Bindings.Init()
+        ns.Bindings.Watch("RogueDeadlyPoison", {
+            IsVisible = function() return true end,
+            GetName = function() return "ForeverUI_Bind_RogueDeadlyPoison" end,
+        })
+        assert(ns.Bindings.Set("RogueDeadlyPoison", "P"))
+        assert(seen and seen.key == "P" and seen.name == "ForeverUI_Bind_RogueDeadlyPoison"
+            and seen.button == "LeftButton")
+    end)
+    withGlobals({GetLocale = function() return "deDE" end}, function()
+        local ns = {}
+        loadAddon("Locales.lua", ns)
+        assert(ns.L.POISON_HAND_HINT == "Linksklick Haupthand, Rechtsklick Schildhand.")
+        assert(ns.L.BIND_INSTANT_POISON == "Sofort wirkendes Gift")
+        assert(ns.L.BIND_DEADLY_POISON == "Tödliches Gift")
+        assert(ns.L.BIND_WOUND_POISON == "Wundgift")
+        assert(ns.L.BIND_ANESTHETIC_POISON == "Betäubungsgift")
+        assert(ns.L.BIND_CRIPPLING_POISON == "Verkrüppelndes Gift")
+        assert(ns.L.BIND_MIND_NUMBING_POISON == "Gedankenbenebelndes Gift")
+    end)
+end)
+
+test("warrior shouts cast the highest rank on the player", function()
+    local function bound(ns, id)
+        for _, action in ipairs(ns.Bindings.Actions()) do
+            if action[1] == id then return true end
+        end
+    end
+    withClass("WARRIOR", {
+        [6673] = true, [47436] = true, [469] = true, [47440] = true,
+        [11556] = true, [47437] = true, [1161] = true, [5246] = true,
+    }, nil, function(ns, frames, root)
+        local battle = assert(findSpell(frames, root, 47436), "the highest battle shout is the button")
+        assert(battle.attributes.type1 == "spell" and battle.attributes.spell == 47436)
+        assert(battle.attributes.unit == "player" and battle.attributes.macrotext1 == nil)
+        assert(findSpell(frames, root, 6673) == nil)
+        assert(battle.clicks[1] == "LeftButtonDown" and battle.clicks[2] == "LeftButtonUp" and battle.clicks[3] == nil,
+            "a shout does not register the right button")
+        local commanding = assert(findSpell(frames, root, 47440))
+        assert(commanding.attributes.unit == "player" and commanding.attributes.macrotext1 == nil)
+        local demoralizing = assert(findSpell(frames, root, 47437), "the highest demoralizing shout is the button")
+        assert(demoralizing.attributes.type1 == "spell" and demoralizing.attributes.spell == 47437)
+        assert(demoralizing.attributes.unit == "player" and demoralizing.attributes.macrotext1 == nil)
+        assert(demoralizing.activeOutline == nil)
+        assert(findSpell(frames, root, 11556) == nil)
+        local challenging = assert(findSpell(frames, root, 1161))
+        local intimidating = assert(findSpell(frames, root, 5246))
+        assert(challenging.attributes.unit == "player" and challenging.attributes.macrotext1 == nil)
+        assert(intimidating.attributes.unit == "player" and intimidating.attributes.macrotext1 == nil)
+        assert(ns.db.warrior.shoutGroup.position.x == 14 and ns.db.warrior.shoutGroup.position.y == -107)
+        assert(battle.activeOutline == nil, "shouts have no active outline")
+        assert(bound(ns, "WarriorBattleShout"))
+        assert(bound(ns, "WarriorDemoralizingShout") and bound(ns, "WarriorChallengingShout")
+            and bound(ns, "WarriorIntimidatingShout"))
+        assert(ns.L.BIND_DEMORALIZING_SHOUT == "Demoralizing Shout")
+        assert(ns.L.BIND_CHALLENGING_SHOUT == "Challenging Shout")
+        assert(ns.L.BIND_INTIMIDATING_SHOUT == "Intimidating Shout")
+    end)
+    withGlobals({GetLocale = function() return "deDE" end}, function()
+        local ns = {}
+        loadAddon("Locales.lua", ns)
+        assert(ns.L.BIND_DEMORALIZING_SHOUT == "Demoralisierender Ruf")
+        assert(ns.L.BIND_CHALLENGING_SHOUT == "Herausfordernder Ruf")
+        assert(ns.L.BIND_INTIMIDATING_SHOUT == "Drohruf")
+    end)
+    withClass("WARRIOR", {[25289] = true, [2048] = true}, nil, function(_, frames, root)
+        assert(findSpell(frames, root, 2048), "rank order keeps battle shout 8 ahead of rank 7")
+        assert(findSpell(frames, root, 25289) == nil)
+    end)
+    withClass("WARRIOR", {[1160] = true}, nil, function(_, frames, root)
+        assert(findSpell(frames, root, 1160), "the only known demoralizing rank is the button")
+        assert(findSpell(frames, root, 47437) == nil)
+        assert(findSpell(frames, root, 1161) == nil, "an unknown shout has no button")
     end)
 end)

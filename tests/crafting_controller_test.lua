@@ -39,7 +39,7 @@ local function tradeskill(opts)
     return {
         GetTradeSkillLine = function() return "Leatherworking", 105, 150 end,
         GetNumTradeSkills = function() return #recipes end,
-        GetTradeSkillInfo = function(i) return recipes[i].name, recipes[i].type, 1 end,
+        GetTradeSkillInfo = function(i) return recipes[i].name, recipes[i].type, 1, recipes[i].expanded end,
         GetTradeSkillItemLink = function(i) return recipes[i].item end,
         GetTradeSkillNumMade = function(i) if recipes[i].made then return unpack(recipes[i].made) end end,
         GetTradeSkillNumReagents = function(i) return recipes[i].reagents and #recipes[i].reagents or 0 end,
@@ -71,6 +71,30 @@ test("crafting keeps the previous recipe list when a read fails", function()
         character.recipes.Leatherworking = previous
         ns.Crafting.ScanRecipes()
         assert(character.recipes.Leatherworking == previous and #previous.list == 1)
+    end)
+end)
+
+test("crafting keeps the previous list when a header is collapsed", function()
+    local globals = tradeskill()
+    local info = globals.GetTradeSkillInfo
+    globals.GetTradeSkillInfo = function(i)
+        if i == 1 then return "Header", "header", 0, false end
+        return info(i)
+    end
+    withCrafting(globals, function(ns, character)
+        local previous = {skill = 100, scannedAt = 1, list = {}}
+        character.recipes.Leatherworking = previous
+        ns.Crafting.ScanRecipes()
+        assert(character.recipes.Leatherworking == previous)
+    end)
+    local crafts = {
+        GetCraftDisplaySkillLine = function() return "Enchanting", 50, 75 end,
+        GetNumCrafts = function() return 1 end,
+        GetCraftInfo = function() return "Header", "", "header", 0, false end,
+    }
+    withCrafting(crafts, function(ns, character)
+        ns.Crafting.ScanRecipes()
+        assert(character.recipes.Enchanting == nil)
     end)
 end)
 

@@ -230,12 +230,12 @@ local WINDOWS = {
     {
         line = "GetTradeSkillLine", count = "GetNumTradeSkills", info = "GetTradeSkillInfo",
         item = "GetTradeSkillItemLink", made = "GetTradeSkillNumMade", reagents = "GetTradeSkillNumReagents",
-        reagent = "GetTradeSkillReagentInfo", reagentLink = "GetTradeSkillReagentItemLink", kind = 2,
+        reagent = "GetTradeSkillReagentInfo", reagentLink = "GetTradeSkillReagentItemLink", kind = 2, expanded = 4,
     },
     {
         line = "GetCraftDisplaySkillLine", count = "GetNumCrafts", info = "GetCraftInfo",
         item = "GetCraftItemLink", made = "GetCraftNumMade", reagents = "GetCraftNumReagents",
-        reagent = "GetCraftReagentInfo", reagentLink = "GetCraftReagentItemLink", kind = 3,
+        reagent = "GetCraftReagentInfo", reagentLink = "GetCraftReagentItemLink", kind = 3, expanded = 5,
     },
 }
 
@@ -254,6 +254,8 @@ local function readList(window)
         local info = results(api(window.info), index)
         if not info then return nil end
         local kind = text(info[window.kind])
+        -- Rows below a collapsed header are not listed, so the list would be incomplete.
+        if kind == "header" and info[window.expanded] == false then return nil end
         if kind ~= "header" and kind ~= "subheader" then
             local recipeID = itemID(R.Call(api(window.item), index))
             -- Recipes without an item link (enchantments) are skipped.

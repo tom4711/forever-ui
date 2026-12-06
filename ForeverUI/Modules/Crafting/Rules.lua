@@ -1,0 +1,172 @@
+local _, ns = ...
+
+-- Decides which crafted items suit a character: wearability, upgrades over
+-- the equipped item, bags and consumables. Pure logic, no WoW API.
+-- Proficiencies are the classic-era ones, written from memory of the class
+-- trainers' skill lists; the Forever client has not been checked against them.
+local Rules = {}
+ns.CraftRules = Rules
+
+local BAG_SLOTS = 4
+local WEAPON_SLOTS = {INVTYPE_WEAPON = true, INVTYPE_2HWEAPON = true, INVTYPE_WEAPONMAINHAND = true,
+    INVTYPE_WEAPONOFFHAND = true, INVTYPE_RANGED = true, INVTYPE_RANGEDRIGHT = true, INVTYPE_THROWN = true}
+-- Armor slots that take no armor type (any class may wear them).
+local FREE_ARMOR_SLOTS = {INVTYPE_FINGER = true, INVTYPE_NECK = true, INVTYPE_TRINKET = true,
+    INVTYPE_CLOAK = true, INVTYPE_HOLDABLE = true, INVTYPE_TABARD = true, INVTYPE_BODY = true}
+local DUAL_WIELD = {WARRIOR = true, ROGUE = true, HUNTER = true}
+local NO_MANA = {WARRIOR = true, ROGUE = true}
+
+local SLOT_IDS = {
+    INVTYPE_HEAD = {1}, INVTYPE_NECK = {2}, INVTYPE_SHOULDER = {3}, INVTYPE_CHEST = {5}, INVTYPE_ROBE = {5},
+    INVTYPE_WAIST = {6}, INVTYPE_LEGS = {7}, INVTYPE_FEET = {8}, INVTYPE_WRIST = {9}, INVTYPE_HAND = {10},
+    INVTYPE_FINGER = {11, 12}, INVTYPE_TRINKET = {13, 14}, INVTYPE_CLOAK = {15},
+    INVTYPE_2HWEAPON = {16}, INVTYPE_WEAPONMAINHAND = {16},
+    INVTYPE_SHIELD = {17}, INVTYPE_HOLDABLE = {17},
+    INVTYPE_RANGED = {18}, INVTYPE_RANGEDRIGHT = {18}, INVTYPE_THROWN = {18},
+}
+
+-- Armor types: subclass -> class -> minimum level (0 = always).
+local ARMOR = {
+    LEATHER = {WARRIOR = 0, PALADIN = 0, HUNTER = 0, ROGUE = 0, SHAMAN = 0, DRUID = 0},
+    MAIL = {WARRIOR = 0, PALADIN = 0, HUNTER = 40, SHAMAN = 40},
+    PLATE = {WARRIOR = 40, PALADIN = 40},
+    SHIELD = {WARRIOR = 0, PALADIN = 0, SHAMAN = 0},
+}
+
+-- Weapon types: class -> subclass -> true (any hand) or "1H" (one-handed only).
+local WEAPONS = {
+    WARRIOR = {AXE = true, MACE = true, SWORD = true, DAGGER = true, FIST = true, POLEARM = true, STAFF = true,
+        BOW = true, GUN = true, CROSSBOW = true, THROWN = true},
+    PALADIN = {AXE = true, MACE = true, SWORD = true, POLEARM = true},
+    HUNTER = {AXE = true, SWORD = true, DAGGER = true, FIST = true, POLEARM = true, STAFF = true,
+        BOW = true, GUN = true, CROSSBOW = true, THROWN = true},
+    ROGUE = {DAGGER = true, FIST = true, MACE = "1H", SWORD = "1H", BOW = true, GUN = true, CROSSBOW = true, THROWN = true},
+    PRIEST = {DAGGER = true, MACE = "1H", STAFF = true, WAND = true},
+    SHAMAN = {AXE = true, MACE = true, DAGGER = true, FIST = true, STAFF = true},
+    MAGE = {DAGGER = true, SWORD = "1H", STAFF = true, WAND = true},
+    WARLOCK = {DAGGER = true, SWORD = "1H", STAFF = true, WAND = true},
+    DRUID = {DAGGER = true, FIST = true, MACE = true, STAFF = true},
+}
+
+local SPECIAL_BAGS = {QUIVER = "HUNTER", AMMO = "HUNTER", SOUL = "WARLOCK"}
+
+function Rules.SlotsFor(itemSlot, class)
+    if itemSlot == "INVTYPE_WEAPON" then
+        if class == nil or DUAL_WIELD[class] then return {16, 17} end
+        return {16}
+    end
+    if itemSlot == "INVTYPE_WEAPONOFFHAND" then
+        if class == nil or DUAL_WIELD[class] then return {17} end
+        return {}
+    end
+    local ids = SLOT_IDS[itemSlot]
+    if not ids then return {} end
+    return {unpack(ids)}
+end
+
+local function canWearArmor(item, class, level)
+    if FREE_ARMOR_SLOTS[item.slot] then return true end
+    local rule = ARMOR[item.subclass]
+    if item.subclass == "CLOTH" then return true end
+    local from = rule and rule[class]
+    return from ~= nil and level >= from
+end
+
+local function canWearWeapon(item, class)
+    local rule = WEAPONS[class] and WEAPONS[class][item.subclass]
+    if not rule then return false end
+    if rule == "1H" and item.slot == "INVTYPE_2HWEAPON" then return false end
+    if item.slot == "INVTYPE_WEAPONOFFHAND" and not DUAL_WIELD[class] then return false end
+    return true
+end
+
+function Rules.CanWear(item, recipient)
+    if type(item) ~= "table" or type(recipient) ~= "table" then return false end
+    local level = recipient.level
+    if type(level) ~= "number" or not recipient.class then return false end
+    if (item.minLevel or 0) > level then return false end
+    if item.faction and item.faction ~= recipient.faction then return false end
+    if item.kind == "armor" then return canWearArmor(item, recipient.class, level) end
+    if item.kind == "weapon" then return canWearWeapon(item, recipient.class) end
+    return false
+end
+
+-- Returns {score, old, percent} when the item beats what the recipient has in
+-- its slot (the weaker of two equal slots); percent is nil for a new item.
+function Rules.Upgrade(item, recipient, equippedInfo)
+    if not Rules.CanWear(item, recipient) then return nil end
+    local slots = Rules.SlotsFor(item.slot, recipient.class)
+    if #slots == 0 then return nil end
+    local Weights = ns.CraftWeights
+    local score = Weights.Score(item, recipient.class, recipient.spec)
+    local old
+    for _, slot in ipairs(slots) do
+        local info = equippedInfo and equippedInfo(slot)
+        local value = info and Weights.Score(info, recipient.class, recipient.spec) or 0
+        if old == nil or value < old then old = value end
+    end
+    if score <= old then return nil end
+    return {score = score, old = old, percent = old > 0 and (score - old) / old * 100 or nil}
+end
+
+function Rules.BagUpgrade(item, recipient)
+    if type(item) ~= "table" or type(recipient) ~= "table" then return nil end
+    local slots = item.bagSlots
+    if type(slots) ~= "number" or slots <= 0 then return nil end
+    if (item.minLevel or 0) > (recipient.level or 0) then return nil end
+    local family = item.bagFamily or "NORMAL"
+    local bags = recipient.bags or {}
+    if family ~= "NORMAL" and SPECIAL_BAGS[family] ~= recipient.class then return nil end
+    local smallest, count = nil, 0
+    for _, bag in pairs(bags) do
+        count = count + 1
+        if (bag.family or "NORMAL") == family and (smallest == nil or bag.slots < smallest) then
+            smallest = bag.slots
+        end
+    end
+    if smallest == nil then
+        -- No bag of this family yet: a special bag takes any slot (the player
+        -- decides what to swap out); a normal bag needs a free slot.
+        if family == "NORMAL" and count >= BAG_SLOTS then return nil end
+        return slots
+    end
+    if count < BAG_SLOTS and family == "NORMAL" then return slots end
+    if slots > smallest then return slots - smallest end
+    return nil
+end
+
+function Rules.Consumable(item, recipient)
+    if type(item) ~= "table" or type(recipient) ~= "table" then return nil end
+    if (item.minLevel or 0) > (recipient.level or 0) then return nil end
+    local kind = item.consumable
+    if kind == "HEAL" or kind == "FOOD" or kind == "STAT_FOOD" then return kind end
+    if kind == "MANA" then
+        if NO_MANA[recipient.class] then return nil end
+        return "MANA"
+    end
+    if recipient.class ~= "HUNTER" then return nil end
+    local ranged = recipient.rangedSubclass
+    if kind == "ARROW" and (ranged == "BOW" or ranged == "CROSSBOW") then return "AMMO" end
+    if kind == "BULLET" and ranged == "GUN" then return "AMMO" end
+    return nil
+end
+
+function Rules.BestPerGroup(entries)
+    local best, order = {}, {}
+    for _, entry in ipairs(entries or {}) do
+        local current = best[entry.group]
+        if not current then
+            best[entry.group] = entry
+            order[#order + 1] = entry.group
+        elseif (entry.item.level or 0) > (current.item.level or 0) then
+            best[entry.group] = entry
+        end
+    end
+    local result = {}
+    for _, group in ipairs(order) do result[#result + 1] = best[group] end
+    return result
+end
+
+function Rules.Bound(item, crafterKey, recipientKey)
+    return type(item) == "table" and item.bind == "pickup" and crafterKey ~= recipientKey
+end

@@ -150,6 +150,40 @@ test("the window builds, renders the list and the coverage rows, and opens once"
     end)
 end)
 
+test("the delayed refresh after item data arrives runs through the module guard", function()
+    local ns, View = loadView()
+    local log, frames, keys = {}, {}, {}
+    local ui = ns.UI
+    for key, value in pairs({
+        CreatePanel = function() return widget(log) end,
+        Text = function() return widget(log) end,
+        Button = function() local b = widget(log); b.label = widget(log); return b end,
+        CloseButton = function() return widget(log) end,
+        Rect = function() return widget(log) end,
+    }) do ui[key] = value end
+    ns.Crafting = {CurrentKey = function() return "Ylva" end, OnChange = function() end}
+    ns.CraftStore = {List = function() return {"Ylva"} end}
+    ns.CraftCoverage = {Rows = function() return {} end}
+    ns.CraftItems = {Info = info}
+    ns.CraftList = {Build = function() return {loading = 0, soon = {}, consumables = {}, upgrades = {}} end}
+    ns.Modules = {Call = function(key, fn, ...) keys[#keys + 1] = key; return pcall(fn, ...) end}
+    local timer
+    withGlobals({
+        UISpecialFrames = {}, UIParent = widget(log), GameTooltip = widget(log),
+        CreateFrame = function() local f = widget(log); frames[#frames + 1] = f; return f end,
+        ForeverUIAltsDB = {characters = {Ylva = {name = "Ylva"}}},
+        C_Timer = {After = function(_, fn) timer = fn end}, time = function() return 5 end,
+    }, function()
+        View.Toggle()
+        local events
+        for _, f in ipairs(frames) do if f.OnEvent then events = f end end
+        events.OnEvent()
+        assert(timer, "item data schedules a refresh")
+        timer()
+        assert(table.concat(keys, ","):find("crafting:refresh", 1, true), table.concat(keys, ","))
+    end)
+end)
+
 test("character management deletes other characters but never the current one", function()
     local ns = loadView()
     local log, buttons = {}, {}

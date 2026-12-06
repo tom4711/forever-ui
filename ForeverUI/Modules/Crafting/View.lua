@@ -335,7 +335,11 @@ local function scheduleRefresh()
         pendingInfo = false
         View.Refresh()
     end
-    if C_Timer and C_Timer.After then C_Timer.After(0.5, run) else run() end
+    if C_Timer and C_Timer.After then
+        C_Timer.After(0.5, function() ns.Modules.Call("crafting:refresh", run) end)
+    else
+        run()
+    end
 end
 
 local function buildScrollBar(parent)

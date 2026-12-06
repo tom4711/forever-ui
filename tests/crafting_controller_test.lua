@@ -356,6 +356,71 @@ test("crafting bundles recipe window updates into one scan", function()
     end)
 end)
 
+test("only the window whose event fired is scanned", function()
+    local globals = tradeskill()
+    local frame
+    globals.GetCraftDisplaySkillLine = function() return "Enchanting", 50, 150 end
+    globals.GetNumCrafts = function() return 0 end
+    globals.GetCraftInfo = function() end
+    globals.CreateFrame = function()
+        frame = {}
+        function frame:RegisterEvent() end
+        function frame:SetScript(_, fn) self.onEvent = fn end
+        return frame
+    end
+    withCrafting(globals, function(ns, character)
+        ns.Crafting.Init()
+        local stored = {skill = 40, scannedAt = 1, list = {{item = 5, made = 1, reagents = {}}}}
+        character.recipes.Enchanting = stored
+        frame.onEvent(frame, "TRADE_SKILL_SHOW")
+        assert(character.recipes.Leatherworking and character.recipes.Enchanting == stored,
+            "a closed craft window must not overwrite Enchanting")
+        frame.onEvent(frame, "CRAFT_SHOW")
+        assert(character.recipes.Enchanting ~= stored and #character.recipes.Enchanting.list == 0, "craft event scans the craft window")
+    end)
+    local function recorded(event, expected)
+        local calls = {}
+        local only = tradeskill()
+        only.GetTradeSkillLine = function() calls.trade = true end
+        only.GetCraftDisplaySkillLine = function() calls.craft = true end
+        only.CreateFrame = globals.CreateFrame
+        only.C_Timer = {After = function(_, fn) calls.run = fn end}
+        withCrafting(only, function(ns)
+            ns.Crafting.Init()
+            calls.trade, calls.craft = nil, nil
+            frame.onEvent(frame, event)
+            if calls.run then calls.run() end
+            assert(calls.trade == expected.trade and calls.craft == expected.craft, event)
+        end)
+    end
+    recorded("TRADE_SKILL_UPDATE", {trade = true})
+    recorded("CRAFT_UPDATE", {craft = true})
+end)
+
+test("timer callbacks run through the module guard", function()
+    local queued, frame, keys = {}, nil, {}
+    withCrafting({
+        C_Container = {GetContainerNumSlots = function() return 0 end},
+        C_Timer = {After = function(_, fn) queued[#queued + 1] = fn end},
+        CreateFrame = function()
+            frame = {}
+            function frame:RegisterEvent() end
+            function frame:SetScript(_, fn) self.onEvent = fn end
+            return frame
+        end,
+    }, function(ns)
+        local call = ns.Modules.Call
+        ns.Modules.Call = function(key, fn, ...) keys[#keys + 1] = key; return call(key, fn, ...) end
+        ns.Crafting.Init()
+        keys = {}
+        frame.onEvent(frame, "BAG_UPDATE")
+        frame.onEvent(frame, "TRADE_SKILL_UPDATE")
+        for _, fn in ipairs(queued) do fn() end
+        local joined = table.concat(keys, ",")
+        assert(joined:find("crafting:bags", 1, true) and joined:find("crafting:recipes", 1, true), joined)
+    end)
+end)
+
 test("crafting notifies listeners and survives a failing one", function()
     withCrafting({}, function(ns)
         local calls = 0

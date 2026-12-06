@@ -247,12 +247,12 @@ function Crafting.ScanMail()
 end
 
 local WINDOWS = {
-    {
+    trade = {
         line = "GetTradeSkillLine", count = "GetNumTradeSkills", info = "GetTradeSkillInfo",
         item = "GetTradeSkillItemLink", made = "GetTradeSkillNumMade", reagents = "GetTradeSkillNumReagents",
         reagent = "GetTradeSkillReagentInfo", reagentLink = "GetTradeSkillReagentItemLink", kind = 2, expanded = 4,
     },
-    {
+    craft = {
         line = "GetCraftDisplaySkillLine", count = "GetNumCrafts", info = "GetCraftInfo",
         item = "GetCraftItemLink", made = "GetCraftNumMade", reagents = "GetCraftNumReagents",
         reagent = "GetCraftReagentInfo", reagentLink = "GetCraftReagentItemLink", kind = 3, expanded = 5,
@@ -300,37 +300,49 @@ local function readList(window)
     return list
 end
 
-function Crafting.ScanRecipes()
+local function scanWindow(character, window)
+    local line = results(api(window.line))
+    local name = line and text(line[1])
+    if not name or name == "UNKNOWN" or name == "" then return false end
+    local list = readList(window)
+    if not list then return false end
+    local previous = character.professions[name]
+    character.recipes[name] = {
+        skill = R.Number(line[2]) or previous and previous.skill, scannedAt = now(), list = list,
+    }
+    return true
+end
+
+-- kind is "trade" or "craft" (the window whose event fired); nil scans both.
+-- A closed window must never overwrite its stored list with an empty one.
+function Crafting.ScanRecipes(kind)
     local character = current()
     if not character then return end
     local changed = false
-    for _, window in ipairs(WINDOWS) do
-        local line = results(api(window.line))
-        local name = line and text(line[1])
-        if name and name ~= "UNKNOWN" and name ~= "" then
-            local list = readList(window)
-            if list then
-                local previous = character.professions[name]
-                character.recipes[name] = {
-                    skill = R.Number(line[2]) or previous and previous.skill, scannedAt = now(), list = list,
-                }
-                changed = true
-            end
-        end
+    for _, key in ipairs({"trade", "craft"}) do
+        if (kind == nil or kind == key) and scanWindow(character, WINDOWS[key]) then changed = true end
     end
     if changed then notify() end
 end
 
-local recipesPending = false
+local recipesWanted = {}
 
-local function scanRecipesLater()
-    if recipesPending then return end
-    recipesPending = true
+local function scanRecipesLater(kind)
+    local queued = next(recipesWanted) ~= nil
+    recipesWanted[kind] = true
+    if queued then return end
     local function run()
-        recipesPending = false
-        Crafting.ScanRecipes()
+        local wanted = recipesWanted
+        recipesWanted = {}
+        for _, name in ipairs({"trade", "craft"}) do
+            if wanted[name] then Crafting.ScanRecipes(name) end
+        end
     end
-    if C_Timer and type(C_Timer.After) == "function" then C_Timer.After(DEBOUNCE, run) else run() end
+    if C_Timer and type(C_Timer.After) == "function" then
+        C_Timer.After(DEBOUNCE, function() ns.Modules.Call("crafting:recipes", run) end)
+    else
+        run()
+    end
 end
 
 local function scanBagsLater()
@@ -341,7 +353,11 @@ local function scanBagsLater()
         Crafting.ScanBags()
         if bankOpen then Crafting.ScanBank() end
     end
-    if C_Timer and type(C_Timer.After) == "function" then C_Timer.After(DEBOUNCE, run) else run() end
+    if C_Timer and type(C_Timer.After) == "function" then
+        C_Timer.After(DEBOUNCE, function() ns.Modules.Call("crafting:bags", run) end)
+    else
+        run()
+    end
 end
 
 local HANDLERS = {
@@ -349,14 +365,19 @@ local HANDLERS = {
     CHARACTER_POINTS_CHANGED = "ScanCharacter", PLAYER_EQUIPMENT_CHANGED = "ScanCharacter",
     BANKFRAME_OPENED = "ScanBank", PLAYERBANKSLOTS_CHANGED = "ScanBank",
     MAIL_INBOX_UPDATE = "ScanMail",
-    TRADE_SKILL_SHOW = "ScanRecipes", CRAFT_SHOW = "ScanRecipes",
 }
 
 local function onEvent(_, event)
     if event == "BAG_UPDATE" then
         scanBagsLater()
-    elseif event == "TRADE_SKILL_UPDATE" or event == "CRAFT_UPDATE" then
-        scanRecipesLater()
+    elseif event == "TRADE_SKILL_UPDATE" then
+        scanRecipesLater("trade")
+    elseif event == "CRAFT_UPDATE" then
+        scanRecipesLater("craft")
+    elseif event == "TRADE_SKILL_SHOW" then
+        Crafting.ScanRecipes("trade")
+    elseif event == "CRAFT_SHOW" then
+        Crafting.ScanRecipes("craft")
     elseif event == "BANKFRAME_OPENED" then
         bankOpen = true
         Crafting.ScanBank()
@@ -375,6 +396,8 @@ function Crafting.Init()
     local events = {"BAG_UPDATE", "BANKFRAME_CLOSED", "GET_ITEM_INFO_RECEIVED"}
     events[#events + 1] = "TRADE_SKILL_UPDATE"
     events[#events + 1] = "CRAFT_UPDATE"
+    events[#events + 1] = "TRADE_SKILL_SHOW"
+    events[#events + 1] = "CRAFT_SHOW"
     for event in pairs(HANDLERS) do events[#events + 1] = event end
     for _, event in ipairs(events) do pcall(frame.RegisterEvent, frame, event) end
     frame:SetScript("OnEvent", function(...) ns.Modules.Call("crafting:event", onEvent, ...) end)

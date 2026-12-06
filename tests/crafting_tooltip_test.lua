@@ -16,9 +16,9 @@ local function withTooltip(body)
         ForeverUIAltsDB = {version = 1, characters = {
             Ylva = {name = "Ylva", items = {bags = {[2300] = 5}, bank = {}, mail = {}},
                 recipes = {Leatherworking = {list = {{item = 2300, made = 1}}}}},
-            Nixie = {name = "Nixie", items = {bags = {[2300] = 1}, bank = {[2300] = 2}, mail = {}},
+            Nixie = {name = "Nixie", scanned = {bank = 1000000 - 100}, items = {bags = {[2300] = 1}, bank = {[2300] = 2}, mail = {}},
                 recipes = {Tailoring = {list = {{item = 2300, made = 1}, {item = 5, made = 1}}}}},
-            Otto = {items = {bags = {[2300] = 7}, bank = {}, mail = {[2300] = 5}}, recipes = {}},
+            Otto = {scanned = {mail = 1000000 - 100}, items = {bags = {[2300] = 7}, bank = {}, mail = {[2300] = 5}}, recipes = {}},
         }},
         TooltipDataProcessor = {AddTooltipPostCall = function(kind, callback)
             assert(kind == 0 and not postCall, "item post-call is registered once")
@@ -35,11 +35,23 @@ end
 
 test("Lines names crafters in key order and owners by count", function()
     withTooltip(function(context)
-        local lines = context.ns.CraftTooltip.Lines(ForeverUIAltsDB.characters, 2300, "Ylva")
+        local lines = context.ns.CraftTooltip.Lines(ForeverUIAltsDB.characters, 2300, "Ylva", 1000000)
         assert(#lines == 2)
         assert(lines[1].label == "Herstellbar von" and lines[1].value == "Nixie (Tailoring), Ylva (Leatherworking)")
         assert(lines[1].kind == "crafters" and lines[2].kind == "owners")
         assert(lines[2].label == "Im Besitz" and lines[2].value == "Otto 12, Nixie 3")
+    end)
+end)
+
+test("Lines marks a count with ! when its bank or mail part is stale or undated", function()
+    withTooltip(function(context)
+        local characters = ForeverUIAltsDB.characters
+        local lines = context.ns.CraftTooltip.Lines(characters, 2300, "Ylva", 1000000 + 8 * 86400)
+        assert(lines[2].value == "Otto 12!, Nixie 3!", lines[2].value)
+        characters.Nixie.scanned = nil
+        characters.Otto.items.mail = {}
+        lines = context.ns.CraftTooltip.Lines(characters, 2300, "Ylva", 1000000)
+        assert(lines[2].value == "Otto 7, Nixie 3!", "bags never go stale, an undated bank does: " .. lines[2].value)
     end)
 end)
 

@@ -48,7 +48,21 @@ local function craftedBy(characters, keys, itemID)
     return table.concat(parts, ", ")
 end
 
-local function owned(characters, keys, itemID, currentKey)
+local STALE_AFTER = 7 * 86400
+
+-- Bank and mail counts are old news after a week or without a scan time.
+local function staleStock(character, itemID, now)
+    for _, container in ipairs({"bank", "mail"}) do
+        local count = type(character.items[container]) == "table" and character.items[container][itemID]
+        if type(count) == "number" and count > 0 then
+            local scanned = type(character.scanned) == "table" and character.scanned[container]
+            if type(scanned) ~= "number" or type(now) ~= "number" or now - scanned > STALE_AFTER then return true end
+        end
+    end
+    return false
+end
+
+local function owned(characters, keys, itemID, currentKey, now)
     local entries = {}
     for _, key in ipairs(keys) do
         local character = characters[key]
@@ -58,7 +72,10 @@ local function owned(characters, keys, itemID, currentKey)
                 local count = type(character.items[container]) == "table" and character.items[container][itemID]
                 if type(count) == "number" then total = total + count end
             end
-            if total > 0 then entries[#entries + 1] = {key = key, name = displayName(key, character), count = total} end
+            if total > 0 then
+                entries[#entries + 1] = {key = key, name = displayName(key, character), count = total,
+                    stale = staleStock(character, itemID, now)}
+            end
         end
     end
     table.sort(entries, function(a, b)
@@ -66,18 +83,18 @@ local function owned(characters, keys, itemID, currentKey)
         return a.key < b.key
     end)
     local parts = {}
-    for _, entry in ipairs(entries) do parts[#parts + 1] = entry.name .. " " .. entry.count end
+    for _, entry in ipairs(entries) do parts[#parts + 1] = entry.name .. " " .. entry.count .. (entry.stale and "!" or "") end
     return table.concat(parts, ", ")
 end
 
 -- Pure: returns {{kind, label, value}} for the "craftable by" and "owned by" rows; empty rows are omitted.
-function CraftTooltip.Lines(characters, itemID, currentKey)
+function CraftTooltip.Lines(characters, itemID, currentKey, now)
     local result = {}
     if type(characters) ~= "table" or type(itemID) ~= "number" then return result end
     local keys = sortedKeys(characters)
     local by = craftedBy(characters, keys, itemID)
     if by ~= "" then result[#result + 1] = {kind = "crafters", label = ns.L.CRAFT_TOOLTIP_BY, value = by} end
-    local have = owned(characters, keys, itemID, currentKey)
+    local have = owned(characters, keys, itemID, currentKey, now)
     if have ~= "" then result[#result + 1] = {kind = "owners", label = ns.L.CRAFT_TOOLTIP_OWNED, value = have} end
     return result
 end
@@ -114,7 +131,7 @@ local function decorate(tooltip, data)
 
     local currentKey = ns.Crafting and ns.Crafting.CurrentKey and R.Call(ns.Crafting.CurrentKey)
     local color = ns.Theme.muted
-    for _, line in ipairs(CraftTooltip.Lines(db.characters, id, currentKey)) do
+    for _, line in ipairs(CraftTooltip.Lines(db.characters, id, currentKey, R.Number(R.Call(time)))) do
         local enabled = line.kind == "crafters" and comfort.tooltipCraftedBy
             or line.kind == "owners" and comfort.tooltipOwned
         if enabled then

@@ -50,24 +50,27 @@ end
 
 -- What has to be fetched from bank or mail before the crafter can start.
 local function fetchText(entry)
-    local needs = {}
+    local needs, stale = {}, {}
     for _, part in ipairs(entry.status.parts) do
         local inBags, elsewhere = 0, {}
         for _, source in ipairs(part.sources or {}) do
             if source.char == entry.crafter then
                 if source.place == "bags" then inBags = inBags + source.count
-                else elsewhere[source.place] = true end
+                else elsewhere[source.place] = source.stale and "stale" or "fresh" end
             end
         end
         if inBags < (part.need or 0) then
             for _, place in ipairs({"bank", "mail"}) do
-                if elsewhere[place] then needs[place] = true end
+                if elsewhere[place] then
+                    needs[place] = true
+                    if elsewhere[place] == "stale" then stale[place] = true end
+                end
             end
         end
     end
     local texts = {}
     for _, place in ipairs({"bank", "mail"}) do
-        if needs[place] then texts[#texts + 1] = L[FROM[place]] end
+        if needs[place] then texts[#texts + 1] = L[FROM[place]] .. (stale[place] and "!" or "") end
     end
     return table.concat(texts, " · ")
 end

@@ -30,6 +30,11 @@ test("Format says what to fetch from the bank when everything is on hand", funct
     assert(ready == "Jetzt herstellbar", ready)
     local _, mail = View.Format(entry(1, {{item = 2318, need = 6, sources = {{char = "Ylva", place = "mail", count = 6}}}}), info)
     assert(mail == "Jetzt herstellbar · aus der Post holen", mail)
+    local _, stale = View.Format(entry(1, {{item = 2318, need = 6, sources = {{char = "Ylva", place = "mail", count = 6, stale = true}}}}), info)
+    assert(stale == "Jetzt herstellbar · aus der Post holen!", stale)
+    local _, other = View.Format(entry(1, {{item = 2318, need = 6, sources = {{char = "Ylva", place = "bags", count = 6},
+        {char = "Otto", place = "bank", count = 3, stale = true}}}}), info)
+    assert(other == "Jetzt herstellbar", "another character's stale stock is not used: " .. other)
 end)
 
 test("Format lists where the parts are when they are spread out", function()

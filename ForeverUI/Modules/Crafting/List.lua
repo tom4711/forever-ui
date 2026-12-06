@@ -1,0 +1,163 @@
+local _, ns = ...
+
+-- Builds the list of things other characters can craft for one recipient:
+-- upgrades, items that become wearable within a few levels, and consumables.
+-- Pure logic, no WoW API; item data comes from the injected info function.
+local List = {}
+ns.CraftList = List
+
+local SOON_LEVELS = 5
+
+local function sortedKeys(t)
+    local keys = {}
+    for key in pairs(t) do keys[#keys + 1] = key end
+    table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+    return keys
+end
+
+local function professionOf(characters, crafter, recipe)
+    local recipes = characters[crafter] and characters[crafter].recipes or {}
+    for _, profession in ipairs(sortedKeys(recipes)) do
+        for _, candidate in ipairs(recipes[profession].list or {}) do
+            if candidate == recipe then return profession end
+        end
+    end
+end
+
+local function gainValue(entry)
+    if entry.extraSlots then return entry.extraSlots end
+    return entry.gain and (entry.gain.score - entry.gain.old) or 0
+end
+
+local function byUpgrade(a, b)
+    if a.status.state ~= b.status.state then return a.status.state < b.status.state end
+    local va, vb = gainValue(a), gainValue(b)
+    if va ~= vb then return va > vb end
+    if a.item.id ~= b.item.id then return a.item.id < b.item.id end
+    return a.crafter < b.crafter
+end
+
+local function bySoon(a, b)
+    local ma, mb = a.item.minLevel or 0, b.item.minLevel or 0
+    if ma ~= mb then return ma < mb end
+    if a.item.id ~= b.item.id then return a.item.id < b.item.id end
+    return a.crafter < b.crafter
+end
+
+local function byConsumable(a, b)
+    if a.status.state ~= b.status.state then return a.status.state < b.status.state end
+    if a.group ~= b.group then return a.group < b.group end
+    if a.item.id ~= b.item.id then return a.item.id < b.item.id end
+    return a.crafter < b.crafter
+end
+
+function List.Build(characters, recipientKey, info, now)
+    local result = {upgrades = {}, soon = {}, consumables = {}, loading = 0}
+    characters = characters or {}
+    local stored = characters[recipientKey]
+    if type(stored) ~= "table" or type(info) ~= "function" then return result end
+
+    local Rules, Materials = ns.CraftRules, ns.CraftMaterials
+    local equipped = type(stored.equipped) == "table" and stored.equipped or {}
+    local recipient = {}
+    for key, value in pairs(stored) do recipient[key] = value end
+    local ranged = equipped[18] and info(equipped[18])
+    recipient.rangedSubclass = ranged and ranged.subclass or nil
+    local level = type(recipient.level) == "number" and recipient.level or nil
+
+    local loadingIds = {}
+    local function equippedInfo(slot)
+        return equipped[slot] and info(equipped[slot]) or nil
+    end
+    -- An equipped id whose info is missing is loading, not an empty slot.
+    local function slotsLoading(item)
+        local pending = false
+        for _, slot in ipairs(Rules.SlotsFor(item.slot, recipient.class)) do
+            local id = equipped[slot]
+            if id and not info(id) then loadingIds[id] = true; pending = true end
+        end
+        return pending
+    end
+
+    local byItem = Materials.ByItem(characters)
+    local consumables = {}
+    for _, itemID in ipairs(sortedKeys(byItem)) do
+        local item = info(itemID)
+        if not item then
+            loadingIds[itemID] = true
+        else
+            for _, source in ipairs(byItem[itemID]) do
+                local crafter = source.crafter
+                if not Rules.Bound(item, crafter, recipientKey) then
+                    local entry = {item = item, crafter = crafter, own = crafter == recipientKey,
+                        profession = professionOf(characters, crafter, source.recipe)}
+                    local function finish()
+                        entry.status = Materials.Status(source.recipe, crafter, characters, byItem, now)
+                        return entry
+                    end
+                    if item.kind == "armor" or item.kind == "weapon" then
+                        local minLevel = item.minLevel or 0
+                        if level and minLevel <= level then
+                            if not slotsLoading(item) then
+                                local gain = Rules.Upgrade(item, recipient, equippedInfo)
+                                if gain then
+                                    entry.gain = gain
+                                    result.upgrades[#result.upgrades + 1] = finish()
+                                end
+                            end
+                        elseif level and minLevel <= level + SOON_LEVELS then
+                            local future = {}
+                            for key, value in pairs(recipient) do future[key] = value end
+                            future.level = minLevel
+                            if Rules.CanWear(item, future) then
+                                result.soon[#result.soon + 1] = finish()
+                            end
+                        end
+                    elseif item.kind == "bag" then
+                        local minLevel = item.minLevel or 0
+                        if level and minLevel <= level then
+                            local extra = Rules.BagUpgrade(item, recipient)
+                            if extra then
+                                entry.extraSlots = extra
+                                result.upgrades[#result.upgrades + 1] = finish()
+                            end
+                        elseif level and minLevel <= level + SOON_LEVELS then
+                            local future = {}
+                            for key, value in pairs(recipient) do future[key] = value end
+                            future.level = minLevel
+                            if Rules.BagUpgrade(item, future) then
+                                result.soon[#result.soon + 1] = finish()
+                            end
+                        end
+                    elseif item.kind == "consumable" then
+                        local group = Rules.Consumable(item, recipient)
+                        if group then
+                            entry.group = group
+                            consumables[#consumables + 1] = entry
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    -- Keep the best item per group; every crafter of that item stays listed.
+    local best = {}
+    for _, entry in ipairs(Rules.BestPerGroup(consumables)) do best[entry.group] = entry.item.id end
+    for _, entry in ipairs(consumables) do
+        if best[entry.group] == entry.item.id then
+            local source
+            for _, candidate in ipairs(byItem[entry.item.id]) do
+                if candidate.crafter == entry.crafter then source = candidate.recipe; break end
+            end
+            entry.status = Materials.Status(source, entry.crafter, characters, byItem, now)
+            result.consumables[#result.consumables + 1] = entry
+        end
+    end
+
+    table.sort(result.upgrades, byUpgrade)
+    table.sort(result.soon, bySoon)
+    table.sort(result.consumables, byConsumable)
+    for _ in pairs(loadingIds) do result.loading = result.loading + 1 end
+    return result
+end

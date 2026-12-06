@@ -54,6 +54,7 @@ events:SetScript("OnEvent",function(_,event,name)
         ns.db=ns.Settings.Load(ForeverUICharDB)
         ForeverUICharDB=ns.db
         ForeverUIProfilesDB=ns.Profiles.Init(ForeverUIProfilesDB)
+        ForeverUIAltsDB=ns.CraftStore.Load(ForeverUIAltsDB)
     elseif event=="PLAYER_LOGIN" then
         ns.Theme.SetClassAccent(ns.db.classAccent)
         SLASH_FOREVERUI1="/fui"

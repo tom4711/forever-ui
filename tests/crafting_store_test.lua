@@ -1,0 +1,22 @@
+test("alts store normalizes saved data and keys characters", function()
+    local ns = {}; loadAddon("Modules/Crafting/Store.lua", ns)
+    local S = ns.CraftStore
+    local db = S.Load(nil)
+    assert(db.version == 1 and next(db.characters) == nil)
+    assert(S.Key("Ylva Sturmwolf", nil) == "Ylva Sturmwolf")
+    assert(S.Key("Ylva Sturmwolf", "") == "Ylva Sturmwolf")
+    assert(S.Key("Otto", "Forever") == "Otto-Forever")
+    local c = S.Character(db, "Otto")
+    assert(c.items.bags and c.items.bank and c.items.mail and c.recipes and c.scanned and c.equipped)
+    db = S.Load({version = 1, characters = {Otto = {items = "broken"}}})
+    assert(type(db.characters.Otto.items.bags) == "table", "broken fields are replaced")
+end)
+
+test("a stored character can be deleted but not the current one", function()
+    local ns = {}; loadAddon("Modules/Crafting/Store.lua", ns)
+    local S = ns.CraftStore
+    local db = S.Load({characters = {A = {name = "A"}, B = {name = "B"}}})
+    assert(S.Delete(db, "B", "A") == true and db.characters.B == nil)
+    assert(S.Delete(db, "A", "A") == false and db.characters.A ~= nil)
+    assert(#S.List(db) == 1)
+end)

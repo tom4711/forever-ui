@@ -112,8 +112,17 @@ function View.Format(entry, info, section)
     if entry.extraSlots then
         main = main .. "  " .. L.CRAFT_SLOTS:format(entry.extraSlots)
     elseif entry.gain then
-        local percent = entry.gain.percent
-        main = main .. "  " .. (percent and string.format("+%d %%", math.floor(percent + 0.5)) or L.CRAFT_NEW)
+        local gain = entry.gain
+        local text
+        if gain.percent then
+            text = string.format("+%d %%", math.floor(gain.percent + 0.5))
+        elseif gain.filled then
+            -- The equipped item scores 0, so only the absolute gain says anything.
+            text = "+" .. string.format("%.1f", gain.score - (gain.old or 0)):gsub("%.", L.CRAFT_DECIMAL)
+        else
+            text = L.CRAFT_NEW
+        end
+        main = main .. "  " .. text
     elseif section == "soon" and entry.item.minLevel then
         main = main .. "  " .. L.LEVEL_PREFIX .. " " .. entry.item.minLevel
     end

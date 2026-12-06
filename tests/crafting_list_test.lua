@@ -202,3 +202,30 @@ test("soon lists only items that would be an upgrade at their level", function()
     local list = L.Build(c, "Warrior", function(id) return soonItems[id] end, NOW)
     assert(ids(list.soon) == "702", "soon was " .. ids(list.soon))
 end)
+
+test("equipped links are rated by their own stats and old numeric ids still work", function()
+    local L = load()
+    local suffixed = "|Hitem:100:0:0:0:0:0:-12:5|h"
+    local rated = {
+        [100] = {id = 100, kind = "armor", subclass = "LEATHER", slot = "INVTYPE_CHEST", minLevel = 8,
+            stats = {ITEM_MOD_STRENGTH_SHORT = 4}},
+        [suffixed] = {id = 100, kind = "armor", subclass = "LEATHER", slot = "INVTYPE_CHEST", minLevel = 8,
+            stats = {ITEM_MOD_STRENGTH_SHORT = 12}},
+        [2318] = {id = 2318, kind = "other"},
+        [900] = {id = 900, kind = "armor", subclass = "LEATHER", slot = "INVTYPE_CHEST", minLevel = 8,
+            stats = {ITEM_MOD_STRENGTH_SHORT = 8}},
+        [901] = {id = 901, kind = "armor", subclass = "LEATHER", slot = "INVTYPE_LEGS", minLevel = 8,
+            stats = {ITEM_MOD_STRENGTH_SHORT = 8}},
+    }
+    local c = {Warrior = crafter("WARRIOR", 20), Maker = crafter("WARRIOR", 60,
+        {Leatherworking = {list = {recipe(900), recipe(901)}}})}
+    c.Warrior.spec = "FURY"
+    c.Warrior.equipped = {[5] = suffixed}
+    local list = L.Build(c, "Warrior", function(id) return rated[id] end, NOW)
+    assert(ids(list.upgrades) == "901", "the suffix chest (12) beats the new 8: " .. ids(list.upgrades))
+    c.Warrior.equipped = {[5] = 100}
+    list = L.Build(c, "Warrior", function(id) return rated[id] end, NOW)
+    assert(ids(list.upgrades) == "901,900", "numeric ids stay readable: " .. ids(list.upgrades))
+    assert(list.upgrades[1].gain.percent == nil and not list.upgrades[1].gain.filled, "empty legs are new")
+    assert(list.upgrades[2].gain.percent ~= nil, "the chest is compared with the old id")
+end)

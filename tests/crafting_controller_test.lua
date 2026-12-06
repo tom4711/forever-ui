@@ -218,6 +218,19 @@ test("crafting records known professions, gear and bags", function()
     end)
 end)
 
+test("crafting stores the item link of equipped gear and falls back to the id", function()
+    local link = "|cff1eff00|Hitem:777:0:0:0:0:0:-12:5|h[Weste of the Monkey]|h|r"
+    withCrafting({
+        GetInventoryItemID = function(_, slot) return ({[5] = 777, [6] = 888})[slot] end,
+        GetInventoryItemLink = function(_, slot) return ({[5] = link})[slot] end,
+    }, function(ns, character)
+        ns.Crafting.ScanCharacter()
+        assert(character.equipped[5] == link, "the link keeps the random suffix")
+        assert(character.equipped[6] == 888, "no link: the id")
+        assert(character.equipped[7] == nil)
+    end)
+end)
+
 test("crafting counts mail attachments in both client layouts", function()
     withCrafting({
         GetInboxNumItems = function() return 1 end,

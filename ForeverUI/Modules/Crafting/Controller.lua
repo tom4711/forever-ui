@@ -115,8 +115,14 @@ end
 local function readEquipped()
     local equipped = {}
     for slot = 1, 19 do
-        local id = R.Number(R.Call(GetInventoryItemID, "player", slot))
-        if id then equipped[slot] = id end
+        -- The link keeps random-suffix stats; the id alone would lose them.
+        local link = text(R.Call(GetInventoryItemLink, "player", slot))
+        if link and itemID(link) then
+            equipped[slot] = link
+        else
+            local id = R.Number(R.Call(GetInventoryItemID, "player", slot))
+            if id then equipped[slot] = id end
+        end
     end
     return equipped
 end

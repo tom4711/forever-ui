@@ -139,3 +139,35 @@ test("the item name on tooltip line 1 is not scanned for patterns", function()
         assert(load().Info(50).consumable == nil)
     end)
 end)
+
+test("Info accepts an item link and reads the stats of that link, not of the base item", function()
+    local statsByLink = {["|Hitem:7::::::::|h"] = {ITEM_MOD_AGILITY_SHORT = 3},
+        ["|Hitem:7:0:0:0:0:0:-12:5|h"] = {ITEM_MOD_AGILITY_SHORT = 9, ITEM_MOD_STAMINA_SHORT = 4}}
+    local item = fakeItem({[7] = {"Weste", "|Hitem:7::::::::|h", 1, 15, 10, "", "", 1, "INVTYPE_CHEST", 0, 0, 4, 2, 0}}, nil, {})
+    item.GetItemStats = function(link) return statsByLink[link] end
+    withGlobals({C_Item = item}, function()
+        local I = load()
+        assert(I.Info(7).stats.ITEM_MOD_AGILITY_SHORT == 3)
+        local suffixed = I.Info("|Hitem:7:0:0:0:0:0:-12:5|h")
+        assert(suffixed.id == 7 and suffixed.kind == "armor" and suffixed.slot == "INVTYPE_CHEST")
+        assert(suffixed.stats.ITEM_MOD_AGILITY_SHORT == 9 and suffixed.stats.ITEM_MOD_STAMINA_SHORT == 4)
+        assert(I.Info(7).stats.ITEM_MOD_AGILITY_SHORT == 3, "the base item stays untouched")
+        assert(I.InfoForLink("|Hitem:7:0:0:0:0:0:-12:5|h") == suffixed, "cached")
+        assert(I.InfoForLink("garbage") == nil)
+    end)
+end)
+
+test("a link of an unloaded item gives nil and requests the id", function()
+    local requests = {}
+    withGlobals({C_Item = fakeItem({}, {}, requests)}, function()
+        assert(load().Info("|Hitem:55:0:0:0|h") == nil)
+        assert(requests[1] == 55)
+    end)
+end)
+
+test("stats fall back to the global GetItemStats when C_Item has none", function()
+    local item = fakeItem({[7] = row("Weste", 15, 10, "INVTYPE_CHEST", 4, 2, 0)}, nil, {})
+    withGlobals({C_Item = item, GetItemStats = function() return {ITEM_MOD_AGILITY_SHORT = 6} end}, function()
+        assert(load().Info(7).stats.ITEM_MOD_AGILITY_SHORT == 6)
+    end)
+end)

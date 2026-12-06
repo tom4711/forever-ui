@@ -117,3 +117,50 @@ test("armor alone does not make an item with useless stats an upgrade", function
         stats = {ITEM_MOD_STRENGTH_SHORT = 2, RESISTANCE0_NAME = 20}}
     assert(R.Upgrade(useful, warrior, function() return nil end), "strength counts")
 end)
+
+test("a filled slot with score 0 shows an absolute gain, only an empty slot is new", function()
+    local R = load()
+    local ring = {kind = "armor", slot = "INVTYPE_FINGER", minLevel = 1, stats = {ITEM_MOD_AGILITY_SHORT = 5}}
+    local junk = {stats = {ITEM_MOD_SPELL_POWER_SHORT = 5}}
+    local gain = R.Upgrade(ring, ylva, function() return junk end)
+    assert(gain and gain.percent == nil and gain.filled == true and gain.score > 0, "filled slot, old score 0")
+    gain = R.Upgrade(ring, ylva, function() return nil end)
+    assert(gain and gain.percent == nil and not gain.filled, "empty slot")
+end)
+
+local warrior = {name = "Wulf", class = "WARRIOR", level = 40, spec = "FURY", faction = "Alliance", bags = {}}
+local polearm = {slot = "INVTYPE_2HWEAPON", kind = "weapon", subclass = "POLEARM", stats = {ITEM_MOD_STRENGTH_SHORT = 20}}
+
+test("a two-hander in the main hand is the loadout for the off-hand slot", function()
+    local R = load()
+    local equipped = function(slot) if slot == 16 then return polearm end end
+    local dagger = {kind = "weapon", slot = "INVTYPE_WEAPON", subclass = "DAGGER", minLevel = 1,
+        stats = {ITEM_MOD_STRENGTH_SHORT = 5}}
+    assert(R.Upgrade(dagger, warrior, equipped) == nil, "a weak one-hander is no gain over the two-hander")
+    local shield = {kind = "armor", slot = "INVTYPE_SHIELD", subclass = "SHIELD", minLevel = 1,
+        stats = {ITEM_MOD_STRENGTH_SHORT = 5}}
+    assert(R.Upgrade(shield, warrior, equipped) == nil, "a weak shield is no gain either")
+    dagger.stats.ITEM_MOD_STRENGTH_SHORT = 40
+    local gain = R.Upgrade(dagger, warrior, equipped)
+    assert(gain, "a much stronger one-hander counts")
+    assert(gain.percent ~= nil, "compared with the two-hander, not new")
+end)
+
+test("a two-hander is compared with main hand and off hand together", function()
+    local R = load()
+    local sword = {slot = "INVTYPE_WEAPON", kind = "weapon", subclass = "SWORD", stats = {ITEM_MOD_STRENGTH_SHORT = 15}}
+    local shield = {slot = "INVTYPE_SHIELD", kind = "armor", subclass = "SHIELD", stats = {ITEM_MOD_STRENGTH_SHORT = 15}}
+    local equipped = function(slot) if slot == 16 then return sword elseif slot == 17 then return shield end end
+    assert(R.Upgrade(polearm, warrior, equipped) == nil, "20 is less than 15 + 15")
+    local weak = function(slot) if slot == 16 then return sword end end
+    assert(R.Upgrade(polearm, warrior, weak), "20 beats a lone 15")
+end)
+
+test("a hunter with a polearm does not get a one-hander as new", function()
+    local R = load()
+    local hunterPolearm = {slot = "INVTYPE_2HWEAPON", kind = "weapon", subclass = "POLEARM", stats = {}, dps = 20}
+    local sword = {kind = "weapon", slot = "INVTYPE_WEAPON", subclass = "SWORD", minLevel = 1,
+        stats = {ITEM_MOD_AGILITY_SHORT = 4}}
+    local gain = R.Upgrade(sword, ylva, function(slot) if slot == 16 then return hunterPolearm end end)
+    assert(gain == nil or gain.percent ~= nil or gain.filled, "never claim an empty slot")
+end)

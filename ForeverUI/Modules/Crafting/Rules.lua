@@ -108,8 +108,12 @@ local function scoreWithoutArmor(item, class, spec)
     return Weights.Score(copy, class, spec), other
 end
 
--- Returns {score, old, percent} when the item beats what the recipient has in
--- its slot (the weaker of two equal slots); percent is nil for a new item.
+-- Returns {score, old, percent, filled} when the item beats what the recipient
+-- has in its slot (the weaker of two equal slots). percent is nil when there is
+-- nothing to compare with: filled = false means the slot is empty ("new"),
+-- filled = true means the equipped item scores 0 and only the absolute gain is
+-- meaningful. A two-hander in the main hand is the loadout of the off-hand
+-- slot, and a new two-hander replaces main hand and off hand together.
 -- Armor alone only decides for items without any other stats, so a cloth
 -- spirit bracer is never a warrior upgrade just for its armor.
 function Rules.Upgrade(item, recipient, equippedInfo)
@@ -120,14 +124,23 @@ function Rules.Upgrade(item, recipient, equippedInfo)
     local useful, other = scoreWithoutArmor(item, recipient.class, recipient.spec)
     if other and useful <= 0 then return nil end
     local score = Weights.Score(item, recipient.class, recipient.spec)
-    local old
-    for _, slot in ipairs(slots) do
-        local info = equippedInfo and equippedInfo(slot)
-        local value = info and Weights.Score(info, recipient.class, recipient.spec) or 0
-        if old == nil or value < old then old = value end
+    local function equipped(slot) return equippedInfo and equippedInfo(slot) or nil end
+    local function value(info) return info and Weights.Score(info, recipient.class, recipient.spec) or 0 end
+    local old, filled
+    local main = equipped(16)
+    if item.slot == "INVTYPE_2HWEAPON" then
+        local off = equipped(17)
+        old, filled = value(main) + value(off), (main or off) ~= nil
+    else
+        local twoHanded = main and main.slot == "INVTYPE_2HWEAPON"
+        for _, slot in ipairs(slots) do
+            local info = (slot == 17 and twoHanded) and main or equipped(slot)
+            local current = value(info)
+            if old == nil or current < old then old, filled = current, info ~= nil end
+        end
     end
     if score <= old then return nil end
-    return {score = score, old = old, percent = old > 0 and (score - old) / old * 100 or nil}
+    return {score = score, old = old, percent = old > 0 and (score - old) / old * 100 or nil, filled = filled}
 end
 
 function Rules.BagUpgrade(item, recipient)

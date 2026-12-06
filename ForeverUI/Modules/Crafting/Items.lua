@@ -62,6 +62,8 @@ end
 
 local function readStats(link, id)
     local api = C_Item and C_Item.GetItemStats
+    -- Some clients only have the global function; whichever exists is used.
+    if type(api) ~= "function" and type(GetItemStats) == "function" then api = GetItemStats end
     local raw = R.Call(api, link or id)
     local stats = {}
     if type(raw) == "table" then
@@ -133,7 +135,31 @@ function CraftItems.Request(id)
     R.Call(api, id)
 end
 
+local linkCache = {}
+
+-- Like Info for one concrete item link: random-suffix items ("of the Monkey")
+-- carry their own stats in the link. Nil while the base item is not loaded.
+function CraftItems.InfoForLink(link)
+    link = text(link)
+    local id = link and tonumber(link:match("item:(%d+)"))
+    if not id then return nil end
+    local base = CraftItems.Info(id)
+    if not base then return nil end
+    if linkCache[link] then return linkCache[link] end
+    local info = {}
+    for key, value in pairs(base) do info[key] = value end
+    local stats = readStats(link, id)
+    if next(stats) then
+        info.stats = stats
+        info.dps = stats[DPS_KEY]
+    end
+    linkCache[link] = info
+    return info
+end
+
+-- Accepts an item id or an item link.
 function CraftItems.Info(id)
+    if type(id) == "string" then return CraftItems.InfoForLink(id) end
     if cache[id] then return cache[id] end
     local info = build(id)
     if not info then

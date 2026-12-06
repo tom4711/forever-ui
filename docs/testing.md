@@ -131,6 +131,7 @@ Im Spiel zu prüfen:
 - Waffen-Unterklassen-Namen und die Waffenfertigkeiten pro Klasse (aus dem Gedächtnis geschrieben) mit dem Client abgleichen.
 - Spezialtaschen: Köcher, Munitionsbeutel und Seelentasche zählen als Verbesserung, wenn keine Tasche dieser Art angelegt ist. `bagFamily` der angelegten Taschen in `bags` prüfen.
 - `GetSpecialization` für alle sechs Charaktere prüfen; fehlt die Funktion oder liefert sie nichts, gilt der Talentbaum mit den meisten Punkten (`GetNumTalentTabs`/`GetTalentTabInfo`, Punkte an dritter Stelle). Ohne Punkte bleibt die Spezialisierung leer.
+- Getragene Items werden als Item-Link (`GetInventoryItemLink`) gespeichert, damit Zufallswerte („des Affen“ usw.) mitzählen; alte Daten mit reiner Item-ID werden weiter gelesen. Mit einem getragenen Grün-Item mit Suffix prüfen: Die Verbesserung wird gegen dessen echte Werte gerechnet (nicht gegen 0). Ein belegter Platz mit Wert 0 zeigt den absoluten Gewinn („+3,2“), nur ein wirklich leerer Platz zeigt „neu“. Trägt ein Jäger eine Zweihandwaffe im Hauptfeld, sollen Einhandwaffen und Schilde gegen sie verglichen werden und nicht als „neu“ erscheinen.
 - Bank: Erfassung beim Öffnen der Bank (`BANKFRAME_OPENED`) und bei Änderungen, nur solange sie offen ist. Bankfächer −1 und 5 bis `4 + NUM_BANKBAGSLOTS` prüfen.
 - Post-Erfassung beim Öffnen und Leeren des Briefkastens.
 - Kein Ruckeln beim Plündern mit offener Bank: Taschenänderungen werden auf 0,5 s gebündelt. Dasselbe gilt für `TRADE_SKILL_UPDATE`/`CRAFT_UPDATE` (Berufsfenster); das Öffnen des Fensters scannt sofort.

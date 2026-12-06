@@ -161,3 +161,24 @@ test("a hunter with a gun gets bullets but not arrows", function()
     assert(c.Hunter.rangedSubclass == nil, "the stored recipient must not be mutated")
     assert(c.Hunter.level == 20 and c.Hunter.equipped[18] == 500)
 end)
+
+test("bullets read by CraftItems reach a hunter with a gun", function()
+    -- name, link, quality, itemLevel, minLevel, type, subType, stack, equipLoc, icon, price, classID, subclassID, bindType
+    local rows = {
+        [600] = {"Gun", "|Hitem:600|h", 1, 10, 5, "", "", 1, "INVTYPE_RANGEDRIGHT", 0, 0, 2, 3, 2},
+        [601] = {"Bullet", "|Hitem:601|h", 1, 10, 5, "", "", 200, "INVTYPE_AMMO", 0, 0, 6, 3, 0},
+    }
+    withGlobals({C_Item = {
+        GetItemInfo = function(id) if rows[id] then return (table.unpack or unpack)(rows[id], 1, 14) end end,
+        GetItemStats = function() return {} end,
+        RequestLoadItemDataByID = function() end,
+    }}, function()
+        local ns = {Read = {}, L = {}}
+        loadAddon("Core/Read.lua", ns)
+        for _, f in ipairs({"Items", "Weights", "Rules", "Materials", "List"}) do loadAddon("Modules/Crafting/" .. f .. ".lua", ns) end
+        local c = {Hunter = crafter("HUNTER", 20), Maker = crafter("WARRIOR", 60, {Engineering = {list = {recipe(601)}}})}
+        c.Hunter.equipped = {[18] = 600}
+        local list = ns.CraftList.Build(c, "Hunter", ns.CraftItems.Info, NOW)
+        assert(ids(list.consumables) == "601" and list.consumables[1].group == "AMMO", "consumables: " .. ids(list.consumables))
+    end)
+end)

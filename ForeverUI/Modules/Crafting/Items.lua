@@ -112,7 +112,7 @@ local function build(id)
             if not info.bagSlots then return nil end
         end
     elseif class == 6 and (subclass == 2 or subclass == 3) then
-        info.consumable = subclass == 2 and "ARROW" or "BULLET"
+        info.kind, info.consumable = "consumable", subclass == 2 and "ARROW" or "BULLET"
     elseif class == 0 then
         info.kind = "consumable"
         if subclass == 1 or subclass == 5 then

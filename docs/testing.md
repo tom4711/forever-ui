@@ -133,5 +133,5 @@ Im Spiel zu prüfen:
 - `GetSpecialization` für alle sechs Charaktere prüfen; fehlt die Funktion oder liefert sie nichts, gilt der Talentbaum mit den meisten Punkten (`GetNumTalentTabs`/`GetTalentTabInfo`, Punkte an dritter Stelle). Ohne Punkte bleibt die Spezialisierung leer.
 - Bank: Erfassung beim Öffnen der Bank (`BANKFRAME_OPENED`) und bei Änderungen, nur solange sie offen ist. Bankfächer −1 und 5 bis `4 + NUM_BANKBAGSLOTS` prüfen.
 - Post-Erfassung beim Öffnen und Leeren des Briefkastens.
-- Kein Ruckeln beim Plündern mit offener Bank: Taschenänderungen werden auf 0,5 s gebündelt.
+- Kein Ruckeln beim Plündern mit offener Bank: Taschenänderungen werden auf 0,5 s gebündelt. Dasselbe gilt für `TRADE_SKILL_UPDATE`/`CRAFT_UPDATE` (Berufsfenster); das Öffnen des Fensters scannt sofort.
 - Bekannte Schwäche: Der Gleichgewicht-Druide nutzt die Wildheits-Gewichte.

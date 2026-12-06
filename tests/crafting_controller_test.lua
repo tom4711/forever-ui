@@ -267,6 +267,33 @@ test("crafting bundles bag updates into one scan", function()
     end)
 end)
 
+test("crafting bundles recipe window updates into one scan", function()
+    local queued, scans, frame = {}, 0, nil
+    local globals = tradeskill()
+    local line = globals.GetTradeSkillLine
+    globals.GetTradeSkillLine = function() scans = scans + 1; return line() end
+    globals.C_Timer = {After = function(_, fn) queued[#queued + 1] = fn end}
+    globals.CreateFrame = function()
+        frame = {}
+        function frame:RegisterEvent() end
+        function frame:SetScript(_, fn) self.onEvent = fn end
+        return frame
+    end
+    withCrafting(globals, function(ns, character)
+        ns.Crafting.Init()
+        scans = 0
+        for _ = 1, 5 do frame.onEvent(frame, "TRADE_SKILL_UPDATE") end
+        frame.onEvent(frame, "CRAFT_UPDATE")
+        assert(#queued == 1 and scans == 0)
+        queued[1]()
+        assert(scans == 1 and character.recipes.Leatherworking)
+        frame.onEvent(frame, "TRADE_SKILL_SHOW")
+        assert(scans == 2, "opening the window scans at once")
+        frame.onEvent(frame, "TRADE_SKILL_UPDATE")
+        assert(#queued == 2, "a later update schedules again")
+    end)
+end)
+
 test("crafting notifies listeners and survives a failing one", function()
     withCrafting({}, function(ns)
         local calls = 0

@@ -308,6 +308,18 @@ function Crafting.ScanRecipes()
     if changed then notify() end
 end
 
+local recipesPending = false
+
+local function scanRecipesLater()
+    if recipesPending then return end
+    recipesPending = true
+    local function run()
+        recipesPending = false
+        Crafting.ScanRecipes()
+    end
+    if C_Timer and type(C_Timer.After) == "function" then C_Timer.After(DEBOUNCE, run) else run() end
+end
+
 local function scanBagsLater()
     if pending then return end
     pending = true
@@ -324,13 +336,14 @@ local HANDLERS = {
     CHARACTER_POINTS_CHANGED = "ScanCharacter", PLAYER_EQUIPMENT_CHANGED = "ScanCharacter",
     BANKFRAME_OPENED = "ScanBank", PLAYERBANKSLOTS_CHANGED = "ScanBank",
     MAIL_INBOX_UPDATE = "ScanMail",
-    TRADE_SKILL_SHOW = "ScanRecipes", TRADE_SKILL_UPDATE = "ScanRecipes",
-    CRAFT_SHOW = "ScanRecipes", CRAFT_UPDATE = "ScanRecipes",
+    TRADE_SKILL_SHOW = "ScanRecipes", CRAFT_SHOW = "ScanRecipes",
 }
 
 local function onEvent(_, event)
     if event == "BAG_UPDATE" then
         scanBagsLater()
+    elseif event == "TRADE_SKILL_UPDATE" or event == "CRAFT_UPDATE" then
+        scanRecipesLater()
     elseif event == "BANKFRAME_OPENED" then
         bankOpen = true
         Crafting.ScanBank()
@@ -345,6 +358,8 @@ function Crafting.Init()
     if frame then return end
     frame = CreateFrame("Frame")
     local events = {"BAG_UPDATE", "BANKFRAME_CLOSED"}
+    events[#events + 1] = "TRADE_SKILL_UPDATE"
+    events[#events + 1] = "CRAFT_UPDATE"
     for event in pairs(HANDLERS) do events[#events + 1] = event end
     for _, event in ipairs(events) do pcall(frame.RegisterEvent, frame, event) end
     frame:SetScript("OnEvent", function(...) ns.Modules.Call("crafting:event", onEvent, ...) end)

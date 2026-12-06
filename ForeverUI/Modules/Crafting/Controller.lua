@@ -206,18 +206,25 @@ end
 function Crafting.ScanMail()
     local character = current()
     if not character then return end
+    if type(GetInboxNumItems) ~= "function" or type(GetInboxItemLink) ~= "function"
+        or type(GetInboxItem) ~= "function" then return end
     local inbox = R.Number(R.Call(GetInboxNumItems))
     if not inbox then return end
     local attachments = R.Number(ATTACHMENTS_MAX_RECEIVE) or DEFAULT_MAIL_ATTACHMENTS
     local counts = {}
     for mail = 1, inbox do
         for attachment = 1, attachments do
-            local id = itemID(R.Call(GetInboxItemLink, mail, attachment))
-            if id then
-                local info = results(GetInboxItem, mail, attachment) or {}
+            local ok, link = R.Try(GetInboxItemLink, mail, attachment)
+            if not ok then return end
+            if link ~= nil then
+                local id = itemID(link)
+                if not id then return end
+                local info = results(GetInboxItem, mail, attachment)
+                if not info then return end
                 -- Retail returns the item id second and the count fourth; classic has the count third.
                 local count = R.Number(info[2]) == id and R.Number(info[4]) or R.Number(info[3])
-                counts[id] = (counts[id] or 0) + (count or 1)
+                if not count then return end
+                counts[id] = (counts[id] or 0) + count
             end
         end
     end

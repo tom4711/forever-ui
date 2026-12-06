@@ -221,6 +221,25 @@ test("crafting counts mail attachments in both client layouts", function()
     end)
 end)
 
+test("crafting leaves mail data alone when it cannot be read", function()
+    local function check(globals)
+        withCrafting(globals, function(ns, character)
+            local previous = {[1] = 9}
+            character.items.mail = previous
+            character.scanned.mail = 5
+            ns.Crafting.ScanMail()
+            assert(character.items.mail == previous and character.scanned.mail == 5)
+        end)
+    end
+    check({GetInboxNumItems = function() return 1 end, GetInboxItem = function() return "S", 1, 1 end})
+    check({GetInboxNumItems = function() return 1 end, GetInboxItemLink = function() error("boom") end,
+        GetInboxItem = function() return "S", 1, 1 end})
+    check({GetInboxNumItems = function() return nil end, GetInboxItemLink = function() end,
+        GetInboxItem = function() end})
+    check({GetInboxNumItems = function() return 1 end, ATTACHMENTS_MAX_RECEIVE = 1,
+        GetInboxItemLink = function() return "item:2318" end})
+end)
+
 test("crafting bundles bag updates into one scan", function()
     local queued, scans, frame = {}, 0, nil
     local bags = {[0] = {{2318, 1}}}

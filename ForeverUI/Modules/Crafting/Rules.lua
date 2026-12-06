@@ -52,11 +52,11 @@ local SPECIAL_BAGS = {QUIVER = "HUNTER", AMMO = "HUNTER", SOUL = "WARLOCK"}
 
 function Rules.SlotsFor(itemSlot, class)
     if itemSlot == "INVTYPE_WEAPON" then
-        if class == nil or DUAL_WIELD[class] then return {16, 17} end
+        if class and DUAL_WIELD[class] then return {16, 17} end
         return {16}
     end
     if itemSlot == "INVTYPE_WEAPONOFFHAND" then
-        if class == nil or DUAL_WIELD[class] then return {17} end
+        if class and DUAL_WIELD[class] then return {17} end
         return {}
     end
     local ids = SLOT_IDS[itemSlot]

@@ -77,4 +77,6 @@ Modules/Crafting/Coverage.lua
 Modules/Crafting/Items.lua
 Modules/Crafting/Controller.lua
 Modules/Crafting/Tooltip.lua
+Modules/Crafting/View.lua
+Modules/Crafting/Manage.lua
 Core/Bootstrap.lua

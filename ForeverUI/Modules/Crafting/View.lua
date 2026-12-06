@@ -1,0 +1,411 @@
+local _, ns = ...
+local UI, T, L, R = ns.UI, ns.Theme, ns.L, ns.Read
+
+-- The "Herstellung" window: what other characters can craft for one recipient.
+-- Format is pure; Render draws into pooled widgets.
+local View = {}
+ns.CraftingView = View
+
+local WIDTH, HEIGHT, CONTENT_WIDTH = 640, 540, 580
+local PLACES = {bank = "CRAFT_PLACE_BANK", mail = "CRAFT_PLACE_MAIL"}
+local FROM = {bank = "CRAFT_FROM_BANK", mail = "CRAFT_FROM_MAIL"}
+local CHECK = "|TInterface\\Buttons\\UI-CheckBox-Check:14|t"
+
+local panel, content, scroll, bar, forButton, coverageButton, render
+local recipient
+local coverageOpen = true
+local pools = {text = {}, cell = {}}
+local used = {text = {}, cell = 0}
+local pendingInfo = false
+
+local function plainName(key)
+    return tostring(key):match("^([^%-]+)") or tostring(key)
+end
+
+local function itemName(info, id)
+    local item = info and info(id)
+    return item and item.name or ("#" .. tostring(id))
+end
+
+local function placeName(area)
+    local key = area == "bags" and "CRAFT_PLACE_BAGS" or PLACES[area]
+    return key and L[key] or area
+end
+
+local function sourceText(source)
+    local text
+    if source.place == "bags" then
+        text = string.format("%s %d", plainName(source.char), source.count)
+    else
+        text = string.format("%s (%s) %d", plainName(source.char), placeName(source.place), source.count)
+    end
+    return source.stale and text .. "!" or text
+end
+
+local function viaText(via, info)
+    local reagents = via.recipe and via.recipe.reagents or {}
+    local from = reagents[1] and itemName(info, reagents[1].item) or "?"
+    return L.CRAFT_VIA:format(plainName(via.crafter), from)
+end
+
+-- What has to be fetched from bank or mail before the crafter can start.
+local function fetchText(entry)
+    local needs = {}
+    for _, part in ipairs(entry.status.parts) do
+        local inBags, elsewhere = 0, {}
+        for _, source in ipairs(part.sources or {}) do
+            if source.char == entry.crafter then
+                if source.place == "bags" then inBags = inBags + source.count
+                else elsewhere[source.place] = true end
+            end
+        end
+        if inBags < (part.need or 0) then
+            for _, place in ipairs({"bank", "mail"}) do
+                if elsewhere[place] then needs[place] = true end
+            end
+        end
+    end
+    local texts = {}
+    for _, place in ipairs({"bank", "mail"}) do
+        if needs[place] then texts[#texts + 1] = L[FROM[place]] end
+    end
+    return table.concat(texts, " · ")
+end
+
+local function partText(part, info)
+    local head = string.format("%s %d", itemName(info, part.item), part.need)
+    if part.vendor then return head .. ": " .. L.CRAFT_VENDOR end
+    local pieces = {}
+    for _, source in ipairs(part.sources or {}) do pieces[#pieces + 1] = sourceText(source) end
+    if part.via then pieces[#pieces + 1] = viaText(part.via, info) end
+    return head .. ": " .. table.concat(pieces, ", ")
+end
+
+local function statusText(entry, info)
+    local status = entry.status
+    if status.state == 1 then
+        local fetch = fetchText(entry)
+        return fetch ~= "" and (L.CRAFT_STATE_NOW .. " · " .. fetch) or L.CRAFT_STATE_NOW
+    end
+    local texts = {}
+    if status.state == 3 then
+        for _, part in ipairs(status.parts) do
+            if part.missing then
+                texts[#texts + 1] = string.format("%s %d", itemName(info, part.item), part.missing)
+            end
+        end
+        return L.CRAFT_STATE_MISSING:format(table.concat(texts, ", "))
+    end
+    for _, part in ipairs(status.parts) do
+        local own = 0
+        for _, source in ipairs(part.sources or {}) do
+            if source.char == entry.crafter then own = own + source.count end
+        end
+        if part.vendor or part.via or own < part.need then texts[#texts + 1] = partText(part, info) end
+    end
+    return table.concat(texts, "; ")
+end
+
+-- Returns the headline (name and gain), the status line and "crafter · profession".
+function View.Format(entry, info, section)
+    local main = entry.item.name or ("#" .. tostring(entry.item.id))
+    if entry.extraSlots then
+        main = main .. "  " .. L.CRAFT_SLOTS:format(entry.extraSlots)
+    elseif entry.gain then
+        local percent = entry.gain.percent
+        main = main .. "  " .. (percent and string.format("+%d %%", math.floor(percent + 0.5)) or L.CRAFT_NEW)
+    elseif section == "soon" and entry.item.minLevel then
+        main = main .. "  " .. L.LEVEL_PREFIX .. " " .. entry.item.minLevel
+    end
+    local who = plainName(entry.crafter)
+    if entry.profession then who = who .. " · " .. entry.profession end
+    if entry.own then who = who .. " (" .. L.CRAFT_OWN .. ")" end
+    return main, statusText(entry, info), who
+end
+
+local function stateColor(state)
+    return state == 1 and T.good or state == 2 and T.goldLight or T.muted
+end
+
+local function takeText(size)
+    local pool = pools.text[size]
+    if not pool then pool = {}; pools.text[size] = pool end
+    local index = (used.text[size] or 0) + 1
+    used.text[size] = index
+    local text = pool[index]
+    if not text then
+        text = UI.Text(content, size, T.text)
+        text:SetWordWrap(true)
+        pool[index] = text
+    end
+    text:ClearAllPoints()
+    text:SetJustifyH("LEFT")
+    text:Show()
+    return text
+end
+
+local function showCellTooltip(frame)
+    local cell = frame.cell
+    if not cell then return end
+    GameTooltip:SetOwner(frame, "ANCHOR_RIGHT")
+    GameTooltip:SetText(placeName(cell.area), T.goldLight[1], T.goldLight[2], T.goldLight[3])
+    if cell.at and type(date) == "function" then
+        GameTooltip:AddLine(L.CRAFT_SCANNED:format(date("%Y-%m-%d %H:%M", cell.at)), T.text[1], T.text[2], T.text[3])
+    end
+    if cell.hint and L[cell.hint] then
+        local hint = L[cell.hint]
+        if hint:find("%%s") then hint = hint:format(cell.area) end
+        GameTooltip:AddLine(hint, T.quest[1], T.quest[2], T.quest[3])
+    end
+    GameTooltip:Show()
+end
+
+local function takeCell()
+    used.cell = used.cell + 1
+    local frame = pools.cell[used.cell]
+    if not frame then
+        frame = CreateFrame("Frame", nil, content)
+        frame:SetSize(22, 16)
+        frame:EnableMouse(true)
+        frame.text = UI.Text(frame, 12, T.text)
+        frame.text:SetPoint("CENTER")
+        frame:SetScript("OnEnter", showCellTooltip)
+        frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        pools.cell[used.cell] = frame
+    end
+    frame:ClearAllPoints()
+    frame:Show()
+    return frame
+end
+
+-- Symbols per coverage state; "!" and the dash are plain text, the tick is a texture
+-- because the client font may lack the glyph (check noted in docs/testing.md).
+local function paintCell(frame, cell)
+    frame.cell = cell
+    if cell.state == "ok" then
+        frame.text:SetText(CHECK)
+        frame.text:SetTextColor(unpack(T.good))
+    elseif cell.state == "stale" then
+        frame.text:SetText("!")
+        frame.text:SetTextColor(unpack(T.quest))
+    else
+        frame.text:SetText("–")
+        frame.text:SetTextColor(unpack(T.muted))
+    end
+end
+
+local function height(text, minimum)
+    local value = text.GetStringHeight and text:GetStringHeight()
+    return type(value) == "number" and math.max(value, minimum) or minimum
+end
+
+local function drawCoverage(rows, y)
+    coverageButton:ClearAllPoints()
+    coverageButton:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
+    coverageButton.label:SetText((coverageOpen and "- " or "+ ") .. L.CRAFT_COVERAGE)
+    y = y + 28
+    if not coverageOpen then return y end
+    for _, row in ipairs(rows or {}) do
+        local name = takeText(11)
+        name:SetPoint("TOPLEFT", content, "TOPLEFT", 8, -y)
+        name:SetWidth(120)
+        name:SetWordWrap(false)
+        name:SetTextColor(unpack(T.text))
+        name:SetText(plainName(row.key))
+        for index, cell in ipairs(row.cells) do
+            local frame = takeCell()
+            frame:SetPoint("TOPLEFT", content, "TOPLEFT", 130 + (index - 1) * 24, -y + 2)
+            paintCell(frame, cell)
+        end
+        y = y + 20
+    end
+    return y + 6
+end
+
+local function drawSection(title, entries, section, y)
+    if #entries == 0 then return y end
+    local heading = takeText(13)
+    heading:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
+    heading:SetWidth(CONTENT_WIDTH)
+    heading:SetTextColor(unpack(T.goldLight))
+    heading:SetText(title)
+    y = y + 24
+    for _, entry in ipairs(entries) do
+        local main, status, who = View.Format(entry, ns.CraftItems.Info, section)
+        local right = takeText(11)
+        right:SetPoint("TOPRIGHT", content, "TOPLEFT", CONTENT_WIDTH, -y)
+        right:SetWidth(210)
+        right:SetJustifyH("RIGHT")
+        right:SetWordWrap(false)
+        right:SetTextColor(unpack(T.muted))
+        right:SetText(who)
+        local line = takeText(12)
+        line:SetPoint("TOPLEFT", content, "TOPLEFT", 6, -y)
+        line:SetWidth(CONTENT_WIDTH - 226)
+        line:SetTextColor(unpack(T.text))
+        line:SetText(main)
+        y = y + height(line, 16)
+        if status ~= "" and section ~= "soon" then
+            local detail = takeText(11)
+            detail:SetPoint("TOPLEFT", content, "TOPLEFT", 20, -y)
+            detail:SetWidth(CONTENT_WIDTH - 24)
+            detail:SetTextColor(unpack(stateColor(entry.status.state)))
+            detail:SetText(status)
+            y = y + height(detail, 14)
+        end
+        y = y + 6
+    end
+    return y + 8
+end
+
+-- Draws a built list and coverage rows into the pooled widgets.
+function View.Render(list, rows)
+    if not content then return end
+    for size, pool in pairs(pools.text) do
+        for index = 1, #pool do pool[index]:Hide() end
+        used.text[size] = 0
+    end
+    for index = 1, #pools.cell do pools.cell[index]:Hide() end
+    used.cell = 0
+
+    local y = drawCoverage(rows, 0)
+    if list.loading and list.loading > 0 then
+        local loading = takeText(11)
+        loading:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
+        loading:SetWidth(CONTENT_WIDTH)
+        loading:SetTextColor(unpack(T.muted))
+        loading:SetText(L.CRAFT_LOADING:format(list.loading))
+        y = y + 20
+    end
+    local before = y
+    y = drawSection(L.CRAFT_UPGRADES, list.upgrades or {}, "upgrades", y)
+    y = drawSection(L.CRAFT_SOON, list.soon or {}, "soon", y)
+    y = drawSection(L.CRAFT_CONSUMABLES, list.consumables or {}, "consumables", y)
+    if y == before and not (list.loading and list.loading > 0) then
+        local empty = takeText(11)
+        empty:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
+        empty:SetWidth(CONTENT_WIDTH)
+        empty:SetTextColor(unpack(T.muted))
+        empty:SetText(L.CRAFT_EMPTY)
+        y = y + 20
+    end
+    content:SetHeight(math.max(y, 1))
+end
+
+local function resolveRecipient(keys)
+    for _, key in ipairs(keys) do
+        if key == recipient then return recipient end
+    end
+    local current = ns.Crafting and ns.Crafting.CurrentKey()
+    for _, key in ipairs(keys) do
+        if key == current then recipient = key; return key end
+    end
+    recipient = keys[1]
+    return recipient
+end
+
+function View.Refresh()
+    if not panel or not panel:IsShown() then return end
+    local db = ForeverUIAltsDB
+    local now = R.Number(R.Call(time))
+    if type(db) ~= "table" or type(db.characters) ~= "table" or not now then return end
+    local keys = ns.CraftStore.List(db)
+    resolveRecipient(keys)
+    forButton.label:SetText(L.CRAFT_FOR .. " " .. (recipient and plainName(recipient) or "–"))
+    local list = ns.CraftList.Build(db.characters, recipient, ns.CraftItems.Info, now)
+    View.Render(list, ns.CraftCoverage.Rows(db.characters, now))
+end
+
+local function scheduleRefresh()
+    if pendingInfo then return end
+    pendingInfo = true
+    local function run()
+        pendingInfo = false
+        View.Refresh()
+    end
+    if C_Timer and C_Timer.After then C_Timer.After(0.5, run) else run() end
+end
+
+local function buildScrollBar(parent)
+    bar = CreateFrame("Slider", nil, parent)
+    bar:SetOrientation("VERTICAL")
+    bar:SetWidth(10)
+    bar:SetPoint("TOPRIGHT", -18, -60)
+    bar:SetPoint("BOTTOMRIGHT", -18, 18)
+    UI.Rect(bar, {0.07, 0.13, 0.15, 1}, "BACKGROUND"):SetAllPoints()
+    local thumb = UI.Rect(bar, T.gold, "OVERLAY")
+    thumb:SetSize(10, 42)
+    bar:SetThumbTexture(thumb)
+    bar:SetValueStep(1)
+    bar:SetObeyStepOnDrag(true)
+    bar:SetScript("OnValueChanged", function(_, value) scroll:SetVerticalScroll(value) end)
+    local function updateRange()
+        local maximum = scroll:GetVerticalScrollRange() or 0
+        bar:SetMinMaxValues(0, maximum)
+        bar:SetShown(maximum > 0)
+        if bar:GetValue() > maximum then bar:SetValue(maximum) end
+    end
+    scroll:SetScript("OnScrollRangeChanged", updateRange)
+    scroll:SetScript("OnMouseWheel", function(_, delta)
+        local _, maximum = bar:GetMinMaxValues()
+        bar:SetValue(math.max(0, math.min(maximum, bar:GetValue() - delta * 48)))
+    end)
+end
+
+local function build()
+    local name = "ForeverUI_Crafting"
+    panel = UI.CreatePanel(UIParent, name)
+    panel:Hide()
+    panel:SetSize(WIDTH, HEIGHT)
+    panel:SetPoint("CENTER")
+    panel:SetFrameStrata("DIALOG")
+    panel:EnableMouse(true)
+    if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, name) end
+
+    local title = UI.Text(panel, 21, T.goldLight)
+    title:SetPoint("TOPLEFT", 23, -17)
+    title:SetText(L.CRAFT_TITLE)
+    UI.CloseButton(panel, function() panel:Hide() end)
+
+    forButton = UI.Button(panel, L.CRAFT_FOR, 190)
+    forButton:SetPoint("TOPRIGHT", -46, -13)
+    forButton:SetScript("OnClick", function()
+        local db = ForeverUIAltsDB
+        if type(db) ~= "table" then return end
+        local keys = ns.CraftStore.List(db)
+        for index, key in ipairs(keys) do
+            if key == recipient then recipient = keys[index % #keys + 1]; break end
+        end
+        View.Refresh()
+    end)
+
+    scroll = CreateFrame("ScrollFrame", nil, panel)
+    scroll:SetPoint("TOPLEFT", 20, -60)
+    scroll:SetPoint("BOTTOMRIGHT", -34, 18)
+    scroll:EnableMouseWheel(true)
+    content = CreateFrame("Frame", nil, scroll)
+    content:SetSize(CONTENT_WIDTH, 1)
+    scroll:SetScrollChild(content)
+    buildScrollBar(panel)
+
+    coverageButton = UI.Button(content, L.CRAFT_COVERAGE, 150)
+    coverageButton:SetSize(150, 24)
+    coverageButton:SetScript("OnClick", function()
+        coverageOpen = not coverageOpen
+        View.Refresh()
+    end)
+
+    panel:SetScript("OnShow", function() View.Refresh() end)
+    ns.Crafting.OnChange(function() View.Refresh() end)
+    local events = CreateFrame("Frame")
+    events:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+    events:SetScript("OnEvent", function()
+        if panel:IsShown() then scheduleRefresh() end
+    end)
+end
+
+function View.Toggle()
+    if not (ns.db and ns.db.comfort and ns.db.comfort.crafting) then return end
+    if not panel then build() end
+    panel:SetShown(not panel:IsShown())
+end

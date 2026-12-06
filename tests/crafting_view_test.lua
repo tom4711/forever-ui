@@ -1,0 +1,174 @@
+local NAMES = {[2318] = "Leichtes Leder", [2320] = "Faden", [3575] = "Kupferbarren", [2770] = "Kupfererz",
+    [2589] = "Leinenstoff", [100] = "Grobe Lederweste"}
+local function info(id) return NAMES[id] and {id = id, name = NAMES[id]} or nil end
+
+local function loadView(comfort)
+    local ns = {db = {comfort = comfort or {crafting = true}}}
+    withGlobals({GetLocale = function() return "deDE" end}, function() loadAddon("Locales.lua", ns) end)
+    ns.UI = {}
+    ns.Theme = {muted = {1, 1, 1}, text = {1, 1, 1}, goldLight = {1, 1, 1}, good = {0, 1, 0}, quest = {1, 1, 0},
+        gold = {1, 1, 0}}
+    loadAddon("Core/Read.lua", ns)
+    loadAddon("Modules/Crafting/View.lua", ns)
+    return ns, ns.CraftingView
+end
+
+local function entry(state, parts, extra)
+    local result = {item = {id = 100, name = "Grobe Lederweste"}, crafter = "Ylva", own = false,
+        profession = "Leatherworking", status = {state = state, parts = parts}}
+    for key, value in pairs(extra or {}) do result[key] = value end
+    return result
+end
+
+test("Format says what to fetch from the bank when everything is on hand", function()
+    local _, View = loadView()
+    local parts = {{item = 2318, need = 6, sources = {{char = "Ylva", place = "bank", count = 6}}}}
+    local main, status = View.Format(entry(1, parts, {gain = {percent = 38.4, score = 5, old = 3}}), info)
+    assert(status == "Jetzt herstellbar · aus der Bank holen", status)
+    assert(main:find("Grobe Lederweste", 1, true) and main:find("+38 %", 1, true), main)
+    local _, ready = View.Format(entry(1, {{item = 2318, need = 6, sources = {{char = "Ylva", place = "bags", count = 6}}}}), info)
+    assert(ready == "Jetzt herstellbar", ready)
+    local _, mail = View.Format(entry(1, {{item = 2318, need = 6, sources = {{char = "Ylva", place = "mail", count = 6}}}}), info)
+    assert(mail == "Jetzt herstellbar · aus der Post holen", mail)
+end)
+
+test("Format lists where the parts are when they are spread out", function()
+    local _, View = loadView()
+    local parts = {
+        {item = 2318, need = 6, sources = {{char = "Otto", place = "bank", count = 4}, {char = "Thyra", place = "bags", count = 2}}},
+        {item = 2320, need = 1, vendor = true, sources = {}},
+    }
+    local _, status = View.Format(entry(2, parts), info)
+    assert(status == "Leichtes Leder 6: Otto (Bank) 4, Thyra 2; Faden 1: beim Händler", status)
+    local stale = {{item = 2318, need = 6, sources = {{char = "Otto-Realm", place = "mail", count = 6, stale = true}}}}
+    local _, text = View.Format(entry(2, stale), info)
+    assert(text == "Leichtes Leder 6: Otto (Post) 6!", text)
+end)
+
+test("Format names the crafter of an intermediate product", function()
+    local _, View = loadView()
+    local via = {crafter = "Seraphine", recipe = {item = 3575, reagents = {{item = 2770, count = 2}}}}
+    local _, status = View.Format(entry(2, {{item = 3575, need = 4, sources = {}, via = via}}), info)
+    assert(status == "Kupferbarren 4: über Seraphine aus Kupfererz", status)
+end)
+
+test("Format names what is missing", function()
+    local _, View = loadView()
+    local _, status = View.Format(entry(3, {{item = 2589, need = 5, missing = 3, sources = {}},
+        {item = 2318, need = 1, sources = {{char = "Ylva", place = "bags", count = 1}}}}), info)
+    assert(status == "Fehlt: Leinenstoff 3", status)
+end)
+
+test("Format marks an empty slot as new and counts bag slots", function()
+    local _, View = loadView()
+    local main = View.Format(entry(1, {}, {gain = {score = 5, old = 0}}), info)
+    assert(main:find("neu", 1, true) and not main:find("%%"), main)
+    local bag = View.Format(entry(1, {}, {extraSlots = 2}), info)
+    assert(bag:find("+2 Plätze", 1, true), bag)
+end)
+
+test("Toggle does nothing while crafting is switched off", function()
+    local _, View = loadView({crafting = false})
+    withGlobals({CreateFrame = function() error("no frame expected") end}, function()
+        View.Toggle()
+    end)
+end)
+
+-- A forgiving stand-in for every widget: any method works, creators return new widgets.
+local function widget(log)
+    local self = {children = {}, shown = true}
+    return setmetatable(self, {__index = function(t, key)
+        if key == "CreateFontString" or key == "CreateTexture" or key == "CreateLine" then
+            return function() return widget(log) end
+        elseif key == "SetText" then
+            return function(_, text) log[#log + 1] = text; t.text = text end
+        elseif key == "SetShown" then
+            return function(_, value)
+                local changed = t.shown ~= value
+                t.shown = value
+                if changed and value and t.OnShow then t.OnShow() end
+            end
+        elseif key == "Show" then return function() t.shown = true end
+        elseif key == "Hide" then return function() t.shown = false end
+        elseif key == "IsShown" then return function() return t.shown end
+        elseif key == "SetScript" then
+            return function(_, event, fn) t[event] = fn end
+        elseif key == "GetVerticalScrollRange" or key == "GetHeight" or key == "GetValue" then
+            return function() return 0 end
+        elseif key == "GetMinMaxValues" then return function() return 0, 0 end
+        end
+        return function() end
+    end})
+end
+
+test("the window builds, renders the list and the coverage rows, and opens once", function()
+    local ns, View = loadView()
+    local log, panel = {}, nil
+    local ui = ns.UI
+    for key, value in pairs({
+        CreatePanel = function() panel = widget(log); return panel end,
+        Text = function() return widget(log) end,
+        Button = function(_, text) local b = widget(log); b.label = widget(log); b.label:SetText(text); return b end,
+        CloseButton = function() return widget(log) end,
+        Rect = function() return widget(log) end,
+    }) do ui[key] = value end
+    ns.Crafting = {CurrentKey = function() return "Ylva" end, OnChange = function(fn) ns.changed = fn end}
+    ns.CraftStore = {List = function() return {"Otto", "Ylva"} end}
+    ns.CraftCoverage = {Rows = function()
+        return {{key = "Ylva", cells = {{area = "bags", state = "ok", at = 1}, {area = "bank", state = "missing", hint = "CRAFT_HINT_BANK"}}}}
+    end}
+    ns.CraftItems = {Info = info}
+    ns.CraftList = {Build = function(_, key)
+        assert(key == "Ylva", "defaults to the current character")
+        return {loading = 2, soon = {}, consumables = {},
+            upgrades = {entry(1, {}, {gain = {score = 5, old = 0}})}}
+    end}
+    local frames = {}
+    withGlobals({
+        UISpecialFrames = {}, UIParent = widget(log), GameTooltip = widget(log), GetTime = function() return 1 end,
+        CreateFrame = function(_, name) local f = widget(log); frames[#frames + 1] = name; return f end,
+        ForeverUIAltsDB = {characters = {Ylva = {name = "Ylva"}, Otto = {name = "Otto"}}},
+        C_Timer = {After = function(_, fn) ns.timer = fn end}, time = function() return 5 end,
+    }, function()
+        View.Toggle()
+        assert(panel.shown == true, "first Toggle opens")
+        local joined = table.concat(log, "\n")
+        assert(joined:find("Grobe Lederweste", 1, true), "entry drawn")
+        assert(joined:find("2 Gegenstände werden geladen", 1, true), "loading hint drawn")
+        assert(joined:find("Für: Ylva", 1, true), "recipient button")
+        assert(UISpecialFrames[1] == "ForeverUI_Crafting")
+        assert(type(ns.changed) == "function", "listens for crafting changes")
+        View.Toggle()
+        assert(panel.shown == false, "second Toggle closes")
+    end)
+end)
+
+test("character management deletes other characters but never the current one", function()
+    local ns = loadView()
+    local log, buttons = {}, {}
+    local ui = ns.UI
+    ui.CreatePanel = function() return widget(log) end
+    ui.Text = function() return widget(log) end
+    ui.CloseButton = function() return widget(log) end
+    ui.Button = function() local b = widget(log); buttons[#buttons + 1] = b; return b end
+    ns.Crafting = {CurrentKey = function() return "Ylva" end}
+    ns.CraftStore = {List = function(db)
+        local keys = {}
+        for key in pairs(db.characters) do keys[#keys + 1] = key end
+        table.sort(keys)
+        return keys
+    end, Delete = function(db, key, current)
+        if key == current or not db.characters[key] then return false end
+        db.characters[key] = nil
+        return true
+    end}
+    loadAddon("Modules/Crafting/Manage.lua", ns)
+    withGlobals({UISpecialFrames = {}, UIParent = widget(log),
+        ForeverUIAltsDB = {characters = {Otto = {level = 5}, Ylva = {level = 33}}}}, function()
+        ns.CraftManage.Toggle()
+        assert(#buttons == 2 and buttons[1].shown == true and buttons[2].shown == false, "no delete for the current character")
+        buttons[1].OnClick()
+        assert(ForeverUIAltsDB.characters.Otto == nil and ForeverUIAltsDB.characters.Ylva)
+        assert(buttons[1].shown == false, "the row of a deleted character is hidden")
+    end)
+end)

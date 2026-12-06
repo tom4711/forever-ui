@@ -33,7 +33,7 @@ local function node(name, parent)
     return frame
 end
 
-local function withMenu(body)
+local function withMenu(body, crafting)
     local combat, ticker, events, menu, clicks, tooltipCalls = false, nil, nil, nil, 0, 0
     local competingCollector = false
     local root = node("UIParent")
@@ -69,6 +69,20 @@ local function withMenu(body)
             CreatePanel = function(parent, name) menu = node(name, parent); return menu end,
             Text = function(parent) return node(nil, parent) end,
         }}
+    local toggled = 0
+    if crafting then
+        ns.db.comfort = {crafting = true}
+        ns.L.CRAFT_TITLE = "Herstellung"
+        ns.CraftingView = {Toggle = function() toggled = toggled + 1 end}
+        ns.UI.Button = function(parent, text)
+            local button = node(nil, parent)
+            button.label = text
+            function button:SetWidth(value) self.width = value end
+            crafting.button = button
+            return button
+        end
+        crafting.toggled = function() return toggled end
+    end
     withGlobals({
         Minimap = map, UIParent = root, MinimapBackdrop = false,
         InCombatLockdown = function() return combat end,
@@ -187,4 +201,23 @@ test("a dedicated minimap collector can take over without losing the original bu
         f.menu.Toggle()
         assert(not f.panel():IsShown())
     end)
+end)
+
+test("the crafting entry sits above the button grid and opens the window", function()
+    local crafting = {}
+    withMenu(function(f)
+        f.options.collect = true
+        f.menu.Refresh()
+        local panel, button = f.panel(), crafting.button
+        assert(button and button.label == "Herstellung" and button:IsShown())
+        assert(button.points[1][1] == "TOPLEFT" and button.points[1][3] == -6)
+        local _, _, _, _, y = f.broker:GetPoint(1)
+        assert(y <= -6 - 32 - 24 + 0.001 and y >= -6 - 32 - 48, "grid starts one row lower: " .. tostring(y))
+        assert(panel.height >= 12 + 32 + 48 and panel.width >= 150)
+        f.menu.Toggle()
+        button.scripts.OnClick()
+        assert(crafting.toggled() == 1 and not panel:IsShown(), "click toggles the window and closes the menu")
+        f.options.collect = false
+        f.menu.Refresh()
+    end, crafting)
 end)

@@ -799,6 +799,7 @@ local function build()
         function(value) ns.db.comfort.tooltipCraftedBy = value end)
     addCheck(col, L.SHOW_CRAFT_TOOLTIP_OWNED, function() return ns.db.comfort.tooltipOwned end,
         function(value) ns.db.comfort.tooltipOwned = value end)
+    addButton(col, L.CRAFT_MANAGE, function() ns.CraftManage.Toggle() end)
     addCheck(col, L.REAGENTS_WARN, function() return ns.db.reagents.enabled end,
         function(value) ns.db.reagents.enabled = value end)
     addNumber(col, L.REAGENTS_THRESHOLD, 0, 50, L.INVALID_REAGENTS,

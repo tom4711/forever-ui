@@ -31,7 +31,7 @@ end
 local function tradeskill(opts)
     opts = opts or {}
     local recipes = {
-        {name = "Header", type = "header"},
+        {name = "Header", type = "header", expanded = 1},
         {name = "Boots", type = "optimal", item = "item:2300", made = {1, 1}, reagents = {{"item:2318", 6}, {"item:2320", 1}}},
         {name = "Enchant Bracer", type = "optimal"},
         {name = "Belt", type = "easy", item = "item:2301", made = {2, 4}, reagents = {{"item:2318", 3}}},
@@ -78,23 +78,41 @@ test("crafting keeps the previous list when a header is collapsed", function()
     local globals = tradeskill()
     local info = globals.GetTradeSkillInfo
     globals.GetTradeSkillInfo = function(i)
-        if i == 1 then return "Header", "header", 0, false end
+        if i == 1 then return "Header", "header", 0, nil end
         return info(i)
     end
     withCrafting(globals, function(ns, character)
         local previous = {skill = 100, scannedAt = 1, list = {}}
         character.recipes.Leatherworking = previous
         ns.Crafting.ScanRecipes()
-        assert(character.recipes.Leatherworking == previous)
+        assert(character.recipes.Leatherworking == previous and previous.scannedAt == 1)
     end)
     local crafts = {
         GetCraftDisplaySkillLine = function() return "Enchanting", 50, 75 end,
         GetNumCrafts = function() return 1 end,
-        GetCraftInfo = function() return "Header", "", "header", 0, false end,
+        GetCraftInfo = function() return "Header", "", "header", 0, nil end,
     }
     withCrafting(crafts, function(ns, character)
         ns.Crafting.ScanRecipes()
         assert(character.recipes.Enchanting == nil)
+    end)
+    local kept = {
+        GetCraftDisplaySkillLine = function() return "Enchanting", 50, 75 end,
+        GetNumCrafts = function() return 1 end,
+        GetCraftInfo = function() return "Header", "", "header", 0, nil end,
+    }
+    withCrafting(kept, function(ns, character)
+        local previous = {skill = 40, scannedAt = 1, list = {}}
+        character.recipes.Enchanting = previous
+        ns.Crafting.ScanRecipes()
+        assert(character.recipes.Enchanting == previous and previous.scannedAt == 1)
+    end)
+end)
+
+test("crafting treats an expanded flag of 1 as expanded", function()
+    withCrafting(tradeskill(), function(ns, character)
+        ns.Crafting.ScanRecipes()
+        assert(character.recipes.Leatherworking.scannedAt == 1700000000)
     end)
 end)
 

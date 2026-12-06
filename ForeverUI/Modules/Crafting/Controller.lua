@@ -262,7 +262,7 @@ local function readList(window)
         if not info then return nil end
         local kind = text(info[window.kind])
         -- Rows below a collapsed header are not listed, so the list would be incomplete.
-        if kind == "header" and info[window.expanded] == false then return nil end
+        if kind == "header" and (not info[window.expanded] or info[window.expanded] == 0) then return nil end
         if kind ~= "header" and kind ~= "subheader" then
             local recipeID = itemID(R.Call(api(window.item), index))
             -- Recipes without an item link (enchantments) are skipped.

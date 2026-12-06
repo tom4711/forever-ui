@@ -69,4 +69,5 @@ UI/Settings.lua
 UI/MinimapMenu.lua
 UI/MinimapButton.lua
 Modules/Crafting/Store.lua
+Modules/Crafting/Weights.lua
 Core/Bootstrap.lua

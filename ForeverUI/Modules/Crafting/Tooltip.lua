@@ -70,15 +70,15 @@ local function owned(characters, keys, itemID, currentKey)
     return table.concat(parts, ", ")
 end
 
--- Pure: returns {{label, value}} for the "craftable by" and "owned by" rows; empty rows are omitted.
+-- Pure: returns {{kind, label, value}} for the "craftable by" and "owned by" rows; empty rows are omitted.
 function CraftTooltip.Lines(characters, itemID, currentKey)
     local result = {}
     if type(characters) ~= "table" or type(itemID) ~= "number" then return result end
     local keys = sortedKeys(characters)
     local by = craftedBy(characters, keys, itemID)
-    if by ~= "" then result[#result + 1] = {label = ns.L.CRAFT_TOOLTIP_BY, value = by} end
+    if by ~= "" then result[#result + 1] = {kind = "crafters", label = ns.L.CRAFT_TOOLTIP_BY, value = by} end
     local have = owned(characters, keys, itemID, currentKey)
-    if have ~= "" then result[#result + 1] = {label = ns.L.CRAFT_TOOLTIP_OWNED, value = have} end
+    if have ~= "" then result[#result + 1] = {kind = "owners", label = ns.L.CRAFT_TOOLTIP_OWNED, value = have} end
     return result
 end
 
@@ -112,11 +112,11 @@ local function decorate(tooltip, data)
     local id = itemID(tooltip, data)
     if type(db) ~= "table" or type(db.characters) ~= "table" or not id then return end
 
-    local currentKey = ns.Crafting and ns.Crafting.CurrentKey and ns.Crafting.CurrentKey()
+    local currentKey = ns.Crafting and ns.Crafting.CurrentKey and R.Call(ns.Crafting.CurrentKey)
     local color = ns.Theme.muted
     for _, line in ipairs(CraftTooltip.Lines(db.characters, id, currentKey)) do
-        local enabled = line.label == ns.L.CRAFT_TOOLTIP_BY and comfort.tooltipCraftedBy
-            or line.label == ns.L.CRAFT_TOOLTIP_OWNED and comfort.tooltipOwned
+        local enabled = line.kind == "crafters" and comfort.tooltipCraftedBy
+            or line.kind == "owners" and comfort.tooltipOwned
         if enabled then
             tooltip:AddDoubleLine(line.label, line.value, color[1], color[2], color[3], 1, 1, 1)
         end

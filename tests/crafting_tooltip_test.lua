@@ -38,6 +38,7 @@ test("Lines names crafters in key order and owners by count", function()
         local lines = context.ns.CraftTooltip.Lines(ForeverUIAltsDB.characters, 2300, "Ylva")
         assert(#lines == 2)
         assert(lines[1].label == "Herstellbar von" and lines[1].value == "Nixie (Tailoring), Ylva (Leatherworking)")
+        assert(lines[1].kind == "crafters" and lines[2].kind == "owners")
         assert(lines[2].label == "Im Besitz" and lines[2].value == "Otto 12, Nixie 3")
     end)
 end)
@@ -67,5 +68,14 @@ test("tooltip adds lines once and respects the settings", function()
         context.comfort.crafting = false
         context.render(data)
         assert(#context.lines == 3)
+    end)
+end)
+
+test("tooltip crafted-by toggle hides only the crafters line", function()
+    withTooltip(function(context)
+        context.comfort.tooltipCraftedBy = false
+        context.ns.L.CRAFT_TOOLTIP_OWNED = "Owned (renamed)"
+        context.render({hyperlink = "item:2300:0:0"})
+        assert(#context.lines == 1 and context.lines[1].label == "Owned (renamed)")
     end)
 end)

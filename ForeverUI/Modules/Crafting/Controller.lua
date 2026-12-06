@@ -1,0 +1,344 @@
+local _, ns = ...
+local R = ns.Read
+
+-- Captures the current character (professions, recipes, gear, bags, bank, mail)
+-- into ForeverUIAltsDB. Runs regardless of comfort.crafting so that data is
+-- complete when the module is switched on later.
+local Crafting = {}
+ns.Crafting = Crafting
+
+local PROFESSIONS = {}
+for _, name in ipairs({
+    "Alchemy", "Blacksmithing", "Enchanting", "Engineering", "Leatherworking", "Tailoring",
+    "Mining", "Herbalism", "Skinning", "Cooking", "First Aid", "Fishing",
+    "Alchemie", "Schmiedekunst", "Verzauberkunst", "Ingenieurskunst", "Lederverarbeitung",
+    "Schneiderei", "Bergbau", "Kräuterkunde", "Kürschnerei", "Kochkunst", "Erste Hilfe", "Angeln",
+}) do PROFESSIONS[name] = true end
+
+local DEBOUNCE = 0.5
+local DEFAULT_MAIL_ATTACHMENTS = 16
+local frame, pending, bankOpen = nil, false, false
+local listeners = {}
+
+local function secret(value)
+    return issecretvalue and issecretvalue(value)
+end
+
+local function text(value)
+    if type(value) ~= "string" or secret(value) then return nil end
+    return value
+end
+
+-- Calls fn and returns all its results in a table, or nil on error or missing function.
+local function results(fn, ...)
+    if type(fn) ~= "function" then return nil end
+    local packed = {pcall(fn, ...)}
+    if not packed[1] then return nil end
+    table.remove(packed, 1)
+    return packed
+end
+
+local function first(fn, ...)
+    local packed = results(fn, ...)
+    return packed and packed[1]
+end
+
+local function itemID(link)
+    link = text(link)
+    return link and tonumber(link:match("item:(%d+)")) or nil
+end
+
+local function now()
+    return R.Number(R.Call(time))
+end
+
+local function database()
+    local db = ForeverUIAltsDB
+    if type(db) == "table" and type(db.characters) == "table" then return db end
+    return nil
+end
+
+function Crafting.CurrentKey()
+    local name = text(R.Call(UnitName, "player"))
+    if not name or name == "" then return nil end
+    return ns.CraftStore.Key(name, text(R.Call(GetRealmName)))
+end
+
+-- Returns the stored table of the current character, or nil without a database or name.
+local function current()
+    local db, key = database(), Crafting.CurrentKey()
+    if not db or not key then return nil end
+    return ns.CraftStore.Character(db, key)
+end
+
+local function notify()
+    for _, listener in ipairs(listeners) do
+        ns.Modules.Call("crafting:listener", listener)
+    end
+end
+
+function Crafting.OnChange(fn)
+    if type(fn) == "function" then listeners[#listeners + 1] = fn end
+end
+
+local function detectSpec(class)
+    local specs = ns.CraftWeights.Specs[class]
+    if not specs then return nil end
+    local index = R.Number(R.Call(GetSpecialization))
+    if index and specs.tabs[index] then return specs.tabs[index] end
+    local tabs = R.Number(R.Call(GetNumTalentTabs))
+    if not tabs then return nil end
+    local best, bestPoints = nil, 0
+    for tab = 1, tabs do
+        local info = results(GetTalentTabInfo, tab)
+        local points = info and R.Number(info[3])
+        if points and points > bestPoints then best, bestPoints = tab, points end
+    end
+    return best and specs.tabs[best] or nil
+end
+
+local function readProfessions()
+    local count = R.Number(R.Call(GetNumSkillLines))
+    if not count then return nil end
+    local found = {}
+    for line = 1, count do
+        local info = results(GetSkillLineInfo, line)
+        local name = info and text(info[1])
+        if name and info[2] ~= true and PROFESSIONS[name] then
+            local skill, max = R.Number(info[4]), R.Number(info[7])
+            if skill and max then found[name] = {skill = skill, max = max} end
+        end
+    end
+    return found
+end
+
+local function readEquipped()
+    local equipped = {}
+    for slot = 1, 19 do
+        local id = R.Number(R.Call(GetInventoryItemID, "player", slot))
+        if id then equipped[slot] = id end
+    end
+    return equipped
+end
+
+local function bagInventorySlot(bag)
+    local api = C_Container and C_Container.ContainerIDToInventoryID
+    return R.Number(R.Call(api, bag)) or 19 + bag
+end
+
+local function readBags()
+    local bags = {}
+    for bag = 1, 4 do
+        local id = R.Number(R.Call(GetInventoryItemID, "player", bagInventorySlot(bag)))
+        if id then
+            local slots = R.Number(R.Call(C_Container and C_Container.GetContainerNumSlots, bag))
+            if slots then
+                local info = ns.CraftItems and ns.CraftItems.Info(id)
+                bags[#bags + 1] = {item = id, slots = slots, family = info and info.bagFamily or "NORMAL"}
+            end
+        end
+    end
+    return bags
+end
+
+function Crafting.ScanCharacter()
+    local character = current()
+    if not character then return end
+    local class = results(UnitClass, "player")
+    class = class and text(class[2])
+    if class then character.class = class end
+    local level = R.Number(R.Call(UnitLevel, "player"))
+    if level then character.level = level end
+    local faction = text(R.Call(UnitFactionGroup, "player"))
+    if faction then character.faction = faction end
+    character.spec = class and detectSpec(class) or nil
+    local professions = readProfessions()
+    if professions then character.professions = professions end
+    character.equipped = readEquipped()
+    character.bags = readBags()
+    character.scanned.character = now()
+    notify()
+end
+
+-- Counts item stacks of the given containers; nil if any container cannot be read.
+local function countContainers(containers)
+    local api = C_Container
+    if not api then return nil end
+    local counts = {}
+    for _, bag in ipairs(containers) do
+        local slots = R.Number(R.Call(api.GetContainerNumSlots, bag))
+        if not slots then return nil end
+        for slot = 1, slots do
+            local ok, info = R.Try(api.GetContainerItemInfo, bag, slot)
+            if not ok then return nil end
+            if type(info) == "table" then
+                local id, stack = R.Number(info.itemID), R.Number(info.stackCount) or 1
+                if id then counts[id] = (counts[id] or 0) + stack end
+            end
+        end
+    end
+    return counts
+end
+
+function Crafting.ScanBags()
+    local character = current()
+    if not character then return end
+    local counts = countContainers({0, 1, 2, 3, 4})
+    if not counts then return end
+    character.items.bags = counts
+    character.scanned.bags = now()
+    notify()
+end
+
+function Crafting.ScanBank()
+    if not bankOpen then return end
+    local character = current()
+    if not character then return end
+    local containers = {-1}
+    for bag = 5, 4 + (R.Number(NUM_BANKBAGSLOTS) or 0) do containers[#containers + 1] = bag end
+    local counts = countContainers(containers)
+    if not counts then return end
+    character.items.bank = counts
+    character.scanned.bank = now()
+    notify()
+end
+
+function Crafting.ScanMail()
+    local character = current()
+    if not character then return end
+    local inbox = R.Number(R.Call(GetInboxNumItems))
+    if not inbox then return end
+    local attachments = R.Number(ATTACHMENTS_MAX_RECEIVE) or DEFAULT_MAIL_ATTACHMENTS
+    local counts = {}
+    for mail = 1, inbox do
+        for attachment = 1, attachments do
+            local id = itemID(R.Call(GetInboxItemLink, mail, attachment))
+            if id then
+                local info = results(GetInboxItem, mail, attachment) or {}
+                -- Retail returns the item id second and the count fourth; classic has the count third.
+                local count = R.Number(info[2]) == id and R.Number(info[4]) or R.Number(info[3])
+                counts[id] = (counts[id] or 0) + (count or 1)
+            end
+        end
+    end
+    character.items.mail = counts
+    character.scanned.mail = now()
+    notify()
+end
+
+local WINDOWS = {
+    {
+        line = "GetTradeSkillLine", count = "GetNumTradeSkills", info = "GetTradeSkillInfo",
+        item = "GetTradeSkillItemLink", made = "GetTradeSkillNumMade", reagents = "GetTradeSkillNumReagents",
+        reagent = "GetTradeSkillReagentInfo", reagentLink = "GetTradeSkillReagentItemLink", kind = 2,
+    },
+    {
+        line = "GetCraftDisplaySkillLine", count = "GetNumCrafts", info = "GetCraftInfo",
+        item = "GetCraftItemLink", made = "GetCraftNumMade", reagents = "GetCraftNumReagents",
+        reagent = "GetCraftReagentInfo", reagentLink = "GetCraftReagentItemLink", kind = 3,
+    },
+}
+
+local function api(name)
+    local fn = _G[name]
+    if type(fn) == "function" then return fn end
+    return nil
+end
+
+-- Returns the recipe list of one open profession window, or nil if it cannot be read completely.
+local function readList(window)
+    local count = R.Number(R.Call(api(window.count)))
+    if not count then return nil end
+    local list = {}
+    for index = 1, count do
+        local info = results(api(window.info), index)
+        if not info then return nil end
+        local kind = text(info[window.kind])
+        if kind ~= "header" and kind ~= "subheader" then
+            local recipeID = itemID(R.Call(api(window.item), index))
+            -- Recipes without an item link (enchantments) are skipped.
+            if recipeID then
+                local made = 1
+                local numMade = results(api(window.made), index)
+                if numMade then made = math.min(R.Number(numMade[1]) or 1, R.Number(numMade[2]) or 1) end
+                local reagentCount = R.Number(R.Call(api(window.reagents), index))
+                if not reagentCount then return nil end
+                local reagents = {}
+                for reagent = 1, reagentCount do
+                    local reagentInfo = results(api(window.reagent), index, reagent)
+                    local id = itemID(R.Call(api(window.reagentLink), index, reagent))
+                    local needed = reagentInfo and R.Number(reagentInfo[3])
+                    if not id or not needed then return nil end
+                    reagents[#reagents + 1] = {item = id, count = needed}
+                end
+                list[#list + 1] = {item = recipeID, made = made, reagents = reagents}
+            end
+        end
+    end
+    return list
+end
+
+function Crafting.ScanRecipes()
+    local character = current()
+    if not character then return end
+    local changed = false
+    for _, window in ipairs(WINDOWS) do
+        local line = results(api(window.line))
+        local name = line and text(line[1])
+        if name and name ~= "UNKNOWN" and name ~= "" then
+            local list = readList(window)
+            if list then
+                local previous = character.professions[name]
+                character.recipes[name] = {
+                    skill = R.Number(line[2]) or previous and previous.skill, scannedAt = now(), list = list,
+                }
+                changed = true
+            end
+        end
+    end
+    if changed then notify() end
+end
+
+local function scanBagsLater()
+    if pending then return end
+    pending = true
+    local function run()
+        pending = false
+        Crafting.ScanBags()
+        if bankOpen then Crafting.ScanBank() end
+    end
+    if C_Timer and type(C_Timer.After) == "function" then C_Timer.After(DEBOUNCE, run) else run() end
+end
+
+local HANDLERS = {
+    PLAYER_LOGIN = "ScanCharacter", PLAYER_LEVEL_UP = "ScanCharacter", SKILL_LINES_CHANGED = "ScanCharacter",
+    CHARACTER_POINTS_CHANGED = "ScanCharacter", PLAYER_EQUIPMENT_CHANGED = "ScanCharacter",
+    BANKFRAME_OPENED = "ScanBank", PLAYERBANKSLOTS_CHANGED = "ScanBank",
+    MAIL_INBOX_UPDATE = "ScanMail",
+    TRADE_SKILL_SHOW = "ScanRecipes", TRADE_SKILL_UPDATE = "ScanRecipes",
+    CRAFT_SHOW = "ScanRecipes", CRAFT_UPDATE = "ScanRecipes",
+}
+
+local function onEvent(_, event)
+    if event == "BAG_UPDATE" then
+        scanBagsLater()
+    elseif event == "BANKFRAME_OPENED" then
+        bankOpen = true
+        Crafting.ScanBank()
+    elseif event == "BANKFRAME_CLOSED" then
+        bankOpen = false
+    elseif HANDLERS[event] then
+        Crafting[HANDLERS[event]]()
+    end
+end
+
+function Crafting.Init()
+    if frame then return end
+    frame = CreateFrame("Frame")
+    local events = {"BAG_UPDATE", "BANKFRAME_CLOSED"}
+    for event in pairs(HANDLERS) do events[#events + 1] = event end
+    for _, event in ipairs(events) do pcall(frame.RegisterEvent, frame, event) end
+    frame:SetScript("OnEvent", function(...) ns.Modules.Call("crafting:event", onEvent, ...) end)
+    Crafting.ScanCharacter()
+    Crafting.ScanBags()
+end

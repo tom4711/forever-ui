@@ -30,6 +30,7 @@ local initSteps = {
     step("Party", "Init"), step("Talents", "Init"), step("ActionBars", "Init"), step("Inventory", "Init"), step("Merchant", "Init"),
     step("ItemTooltips", "Init"), step("UnitFrameAppearance", "Init"), step("Companion", "Init"),
     step("CastBar", "Init"), step("XP", "Init"), step("MinimapButton", "Init"),
+    step("Crafting", "Init"),
 }
 
 function ns.Refresh()

@@ -112,3 +112,25 @@ Neu: Fehlerisolierung pro Modul beim Laden und Aktualisieren, gedrosselter Junk-
 Das Fenster ist jetzt 880 Pixel breit, und jeder Reiter zeigt zwei Spalten wie Forever Fishing. Allgemein: links Spieler-, Ziel- und Gruppenrahmen sowie Zauberleiste, rechts Erfahrung, Layout und Komfort. Klassen: links die Klassenanzeige, rechts die Tastenkürzel. Aussehen: links Klassenfarbe, Aktionsleisten und Minikarte, rechts Inventar und Einheitenrahmen. Profile: links Name und Knöpfe, rechts die Erklärung. Scrollleiste und der Hinweis „Weitere Einstellungen unten“ bleiben gleich.
 
 Ein neuer Offline-Test baut das Fenster mit Platzhalter-Widgets und prüft, dass alle vier Reiter zwei nicht überlappende Spalten haben. Im Client zu prüfen: abgeschnittene oder überlappende deutsche Texte, die Breite auf kleinen Bildschirmen, und ob Scrollleiste und Hinweis auf Allgemein weiter erscheinen.
+
+## Herstellung (Alts)
+
+Die Erfassung (`Modules/Crafting/Controller.lua`) liest Berufe, Rezepte, Ausrüstung, Taschen, Bank und Post jedes eingeloggten Charakters in `ForeverUIAltsDB`. Sie läuft auch bei ausgeschaltetem Komfort-Modul. Die Berufs-API des Forever-Clients ist nicht dokumentiert; der Controller nutzt nur die klassischen Namen und prüft jeden mit `type(fn) == "function"`. Offline-Tests beweisen kein Verhalten im Client. Neue Datei: Client einmal neu starten, `/reload` reicht nicht.
+
+Im Spiel zu prüfen:
+- Berufs-API: Welche Variante hat der Client, `GetTradeSkill*` (klassisch) oder `C_TradeSkillUI`? Der Controller kennt nur die klassische. Nach dem Öffnen des Berufsfensters müssen die Rezepte des Berufs unter `ForeverUIAltsDB` stehen. Fehlen sie, braucht es einen `C_TradeSkillUI`-Zweig.
+- Verzauberkunst läuft über die `Craft*`-Funktionen (`GetCraftDisplaySkillLine`, `GetNumCrafts`, `GetCraftInfo` mit dem Typ an dritter Stelle). Prüfen, ob die Liste erfasst wird und Verzauberungen ohne Item-Link übersprungen werden.
+- Mining/Verhüttung öffnet ein eigenes Berufsfenster und muss erfasst werden.
+- Berufsnamen: Die Tabelle in `Controller.lua` kennt englische und deutsche Namen; stimmt die Schreibweise des Clients (z. B. „Kräuterkunde“, „Erste Hilfe“)? Ist die Berufe-Überschrift im Fertigkeitenfenster eingeklappt, fehlen die Berufe möglicherweise; prüfen.
+- Post: `GetInboxItem` liefert je nach Client den Anhang anders (Anzahl an dritter oder vierter Stelle); der Controller erkennt das über die Item-ID an zweiter Stelle. Mit einem Brief mit gestapeltem Anhang die gespeicherte Anzahl prüfen.
+- `C_Item.GetItemInfo`-Rückgabereihenfolge: itemLevel an 4, minLevel an 5, equipLoc an 9, classID an 12, subclassID an 13, bindType an 14.
+- `C_Item.GetItemStats` nimmt Link oder ID; Wertnamen `ITEM_MOD_*_SHORT`, `RESISTANCE0_NAME`, `ITEM_MOD_DAMAGE_PER_SECOND_SHORT`. Die Annahmen für Block, Verteidigung und Tempo prüfen.
+- `C_TooltipInfo.GetItemByID`: Zeilenform `lines[i].leftText`.
+- Locale-Muster an echten Tooltips: Taschenplätze („6 Platz“), Heil- und Manatrank, „Satt“ bei Essen mit Werten. Erscheint eine Tasche nie, das Taschen-Muster prüfen.
+- Waffen-Unterklassen-Namen und die Waffenfertigkeiten pro Klasse (aus dem Gedächtnis geschrieben) mit dem Client abgleichen.
+- Spezialtaschen: Köcher, Munitionsbeutel und Seelentasche zählen als Verbesserung, wenn keine Tasche dieser Art angelegt ist. `bagFamily` der angelegten Taschen in `bags` prüfen.
+- `GetSpecialization` für alle sechs Charaktere prüfen; fehlt die Funktion oder liefert sie nichts, gilt der Talentbaum mit den meisten Punkten (`GetNumTalentTabs`/`GetTalentTabInfo`, Punkte an dritter Stelle). Ohne Punkte bleibt die Spezialisierung leer.
+- Bank: Erfassung beim Öffnen der Bank (`BANKFRAME_OPENED`) und bei Änderungen, nur solange sie offen ist. Bankfächer −1 und 5 bis `4 + NUM_BANKBAGSLOTS` prüfen.
+- Post-Erfassung beim Öffnen und Leeren des Briefkastens.
+- Kein Ruckeln beim Plündern mit offener Bank: Taschenänderungen werden auf 0,5 s gebündelt.
+- Bekannte Schwäche: Der Gleichgewicht-Druide nutzt die Wildheits-Gewichte.

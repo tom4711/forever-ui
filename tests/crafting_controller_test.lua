@@ -1,0 +1,245 @@
+local function withCrafting(globals, body)
+    local db
+    local base = {
+        UnitName = function() return "Ylva" end,
+        GetRealmName = function() return "" end,
+        UnitClass = function() return "Shaman", "SHAMAN" end,
+        UnitLevel = function() return 33 end,
+        UnitFactionGroup = function() return "Alliance" end,
+        time = function() return 1700000000 end,
+        CreateFrame = function()
+            local f = {registered = {}, scripts = {}}
+            function f:RegisterEvent(event) self.registered[event] = true end
+            function f:SetScript(name, fn) self.scripts[name] = fn end
+            return f
+        end,
+    }
+    for name, value in pairs(globals) do base[name] = value end
+    local ns = {}
+    loadAddon("Core/Read.lua", ns)
+    loadAddon("Core/Modules.lua", ns)
+    loadAddon("Modules/Crafting/Store.lua", ns)
+    loadAddon("Modules/Crafting/Weights.lua", ns)
+    db = ns.CraftStore.Load(nil)
+    base.ForeverUIAltsDB = db
+    withGlobals(base, function()
+        loadAddon("Modules/Crafting/Controller.lua", ns)
+        body(ns, db.characters.Ylva or ns.CraftStore.Character(db, "Ylva"), db)
+    end)
+end
+
+local function tradeskill(opts)
+    opts = opts or {}
+    local recipes = {
+        {name = "Header", type = "header"},
+        {name = "Boots", type = "optimal", item = "item:2300", made = {1, 1}, reagents = {{"item:2318", 6}, {"item:2320", 1}}},
+        {name = "Enchant Bracer", type = "optimal"},
+        {name = "Belt", type = "easy", item = "item:2301", made = {2, 4}, reagents = {{"item:2318", 3}}},
+    }
+    return {
+        GetTradeSkillLine = function() return "Leatherworking", 105, 150 end,
+        GetNumTradeSkills = function() return #recipes end,
+        GetTradeSkillInfo = function(i) return recipes[i].name, recipes[i].type, 1 end,
+        GetTradeSkillItemLink = function(i) return recipes[i].item end,
+        GetTradeSkillNumMade = function(i) if recipes[i].made then return unpack(recipes[i].made) end end,
+        GetTradeSkillNumReagents = function(i) return recipes[i].reagents and #recipes[i].reagents or 0 end,
+        GetTradeSkillReagentInfo = function(i, r)
+            if opts.failAt == i then error("boom") end
+            return "x", "icon", recipes[i].reagents[r][2], 0
+        end,
+        GetTradeSkillReagentItemLink = function(i, r) return recipes[i].reagents[r][1] end,
+    }
+end
+
+test("crafting scans a tradeskill window into recipes", function()
+    withCrafting(tradeskill(), function(ns, character)
+        ns.Crafting.ScanRecipes()
+        local entry = character.recipes.Leatherworking
+        assert(entry.skill == 105 and entry.scannedAt == 1700000000)
+        assert(#entry.list == 2, "header and link-less enchant are skipped")
+        assert(entry.list[1].item == 2300 and entry.list[1].made == 1)
+        assert(#entry.list[1].reagents == 2 and entry.list[1].reagents[1].item == 2318
+            and entry.list[1].reagents[1].count == 6)
+        assert(entry.list[2].item == 2301 and entry.list[2].made == 2)
+    end)
+end)
+
+test("crafting keeps the previous recipe list when a read fails", function()
+    local globals = tradeskill({failAt = 4})
+    withCrafting(globals, function(ns, character)
+        local previous = {skill = 100, scannedAt = 1, list = {{item = 1, made = 1, reagents = {}}}}
+        character.recipes.Leatherworking = previous
+        ns.Crafting.ScanRecipes()
+        assert(character.recipes.Leatherworking == previous and #previous.list == 1)
+    end)
+end)
+
+test("crafting reads the enchanting window through Craft functions", function()
+    withCrafting({
+        GetCraftDisplaySkillLine = function() return "Enchanting", 50, 75 end,
+        GetNumCrafts = function() return 1 end,
+        GetCraftInfo = function() return "Rod", "", "optimal" end,
+        GetCraftItemLink = function() return "item:6339" end,
+        GetCraftNumReagents = function() return 1 end,
+        GetCraftReagentInfo = function() return "x", "i", 2, 0 end,
+        GetCraftReagentItemLink = function() return "item:6217" end,
+    }, function(ns, character)
+        ns.Crafting.ScanRecipes()
+        local list = character.recipes.Enchanting.list
+        assert(#list == 1 and list[1].item == 6339 and list[1].made == 1 and list[1].reagents[1].count == 2)
+    end)
+end)
+
+local function containers(bags)
+    return {
+        GetContainerNumSlots = function(bag) return bags[bag] and #bags[bag] or 0 end,
+        GetContainerItemInfo = function(bag, slot)
+            local entry = bags[bag] and bags[bag][slot]
+            if entry then return {itemID = entry[1], stackCount = entry[2]} end
+        end,
+    }
+end
+
+test("crafting counts bag and bank stacks of one item together", function()
+    local bags = {[0] = {{2318, 5}, {2318, 3}, false}, [1] = {{2320, 1}}, [-1] = {{2318, 7}}, [5] = {{2320, 2}}}
+    withCrafting({C_Container = containers(bags), NUM_BANKBAGSLOTS = 7}, function(ns, character)
+        ns.Crafting.Init()
+        assert(character.items.bags[2318] == 8 and character.items.bags[2320] == 1)
+        assert(character.scanned.bags == 1700000000)
+        ns.Crafting.ScanBank()
+        assert(character.scanned.bank == nil, "bank is only read while open")
+    end)
+end)
+
+test("crafting scans the bank while it is open", function()
+    local bags = {[-1] = {{2318, 7}, {2318, 1}}, [5] = {{2320, 2}}}
+    local frames = {}
+    withCrafting({
+        C_Container = containers(bags), NUM_BANKBAGSLOTS = 7,
+        CreateFrame = function()
+            local f = {registered = {}}
+            function f:RegisterEvent(e) self.registered[e] = true end
+            function f:SetScript(_, fn) self.onEvent = fn end
+            frames[#frames + 1] = f
+            return f
+        end,
+    }, function(ns, character)
+        ns.Crafting.Init()
+        frames[1].onEvent(frames[1], "BANKFRAME_OPENED")
+        assert(character.items.bank[2318] == 8 and character.items.bank[2320] == 2)
+        assert(character.scanned.bank == 1700000000)
+    end)
+end)
+
+test("crafting falls back to the talent tree with most points", function()
+    local points = {0, 5, 20}
+    local globals = {
+        GetNumTalentTabs = function() return 3 end,
+        GetTalentTabInfo = function(i) return "Tab" .. i, "icon", points[i] end,
+    }
+    withCrafting(globals, function(ns, character)
+        ns.Crafting.ScanCharacter()
+        assert(character.spec == ns.CraftWeights.Specs.SHAMAN.tabs[3])
+        assert(character.class == "SHAMAN" and character.level == 33 and character.faction == "Alliance")
+        points = {0, 0, 0}
+        ns.Crafting.ScanCharacter()
+        assert(character.spec == nil)
+    end)
+end)
+
+test("crafting uses GetSpecialization when the client has it", function()
+    withCrafting({GetSpecialization = function() return 2 end}, function(ns, character)
+        ns.Crafting.ScanCharacter()
+        assert(character.spec == ns.CraftWeights.Specs.SHAMAN.tabs[2])
+    end)
+end)
+
+test("crafting records known professions, gear and bags", function()
+    local lines = {
+        {"Professions", true}, {"Leatherworking", false, 1, 105, 0, 0, 150}, {"Swords", false, 1, 80, 0, 0, 300},
+        {"Cooking", false, 1, 20, 0, 0, 75},
+    }
+    local inventory = {[5] = 777, [20] = 4496}
+    withCrafting({
+        GetNumSkillLines = function() return #lines end,
+        GetSkillLineInfo = function(i) return unpack(lines[i]) end,
+        GetInventoryItemID = function(_, slot) return inventory[slot] end,
+        C_Container = {GetContainerNumSlots = function() return 6 end},
+    }, function(ns, character)
+        ns.Crafting.ScanCharacter()
+        assert(character.professions.Leatherworking.skill == 105 and character.professions.Leatherworking.max == 150)
+        assert(character.professions.Cooking.skill == 20 and character.professions.Swords == nil)
+        assert(character.equipped[5] == 777)
+        assert(#character.bags == 1 and character.bags[1].item == 4496 and character.bags[1].slots == 6
+            and character.bags[1].family == "NORMAL")
+        assert(character.scanned.character == 1700000000)
+    end)
+end)
+
+test("crafting counts mail attachments in both client layouts", function()
+    withCrafting({
+        GetInboxNumItems = function() return 1 end,
+        ATTACHMENTS_MAX_RECEIVE = 2,
+        GetInboxItemLink = function(_, a) return a == 1 and "item:2318" or nil end,
+        GetInboxItem = function() return "Silk", 2318, "icon", 4, 1 end,
+    }, function(ns, character)
+        ns.Crafting.ScanMail()
+        assert(character.items.mail[2318] == 4 and character.scanned.mail == 1700000000)
+    end)
+    withCrafting({
+        GetInboxNumItems = function() return 1 end,
+        ATTACHMENTS_MAX_RECEIVE = 1,
+        GetInboxItemLink = function() return "item:2318" end,
+        GetInboxItem = function() return "Silk", "icon", 3, 1 end,
+    }, function(ns, character)
+        ns.Crafting.ScanMail()
+        assert(character.items.mail[2318] == 3)
+    end)
+end)
+
+test("crafting bundles bag updates into one scan", function()
+    local queued, scans, frame = {}, 0, nil
+    local bags = {[0] = {{2318, 1}}}
+    local api = containers(bags)
+    local original = api.GetContainerNumSlots
+    api.GetContainerNumSlots = function(bag) scans = scans + (bag == 0 and 1 or 0); return original(bag) end
+    withCrafting({
+        C_Container = api,
+        C_Timer = {After = function(_, fn) queued[#queued + 1] = fn end},
+        CreateFrame = function()
+            frame = {}
+            function frame:RegisterEvent() end
+            function frame:SetScript(_, fn) self.onEvent = fn end
+            return frame
+        end,
+    }, function(ns, character)
+        ns.Crafting.Init()
+        scans = 0
+        for _ = 1, 5 do frame.onEvent(frame, "BAG_UPDATE") end
+        assert(#queued == 1 and scans == 0)
+        queued[1]()
+        assert(scans == 1)
+        frame.onEvent(frame, "BAG_UPDATE")
+        assert(#queued == 2, "a later update schedules again")
+    end)
+end)
+
+test("crafting notifies listeners and survives a failing one", function()
+    withCrafting({}, function(ns)
+        local calls = 0
+        ns.Modules.SetReporter(function() end)
+        ns.Crafting.OnChange(function() error("bad listener") end)
+        ns.Crafting.OnChange(function() calls = calls + 1 end)
+        ns.Crafting.ScanCharacter()
+        assert(calls == 1)
+    end)
+end)
+
+test("crafting keys by name and realm and skips without a database", function()
+    withCrafting({GetRealmName = function() return "Forever" end}, function(ns)
+        assert(ns.Crafting.CurrentKey() == "Ylva-Forever")
+    end)
+    withCrafting({ForeverUIAltsDB = false}, function(ns)
+        ns.Crafting.ScanCharacter()
+    end)
+end)

@@ -439,6 +439,7 @@ en.CRAFT_PATTERN_BAG_SLOTS = "(%d+) Slot"; de.CRAFT_PATTERN_BAG_SLOTS = "(%d+) P
 en.CRAFT_PATTERN_HEAL = "health"; de.CRAFT_PATTERN_HEAL = "Gesundheit"
 en.CRAFT_PATTERN_MANA = "mana"; de.CRAFT_PATTERN_MANA = "Mana"
 en.CRAFT_PATTERN_WELL_FED = "Well Fed"; de.CRAFT_PATTERN_WELL_FED = "Satt"
+en.CRAFT_MINIMAP_HINT = "Shift-click: crafting"; de.CRAFT_MINIMAP_HINT = "Umschalt-Klick: Herstellung"
 en.CRAFT_TITLE = "Crafting"; de.CRAFT_TITLE = "Herstellung"
 en.CRAFT_FOR = "For:"; de.CRAFT_FOR = "Für:"
 en.CRAFT_UPGRADES = "Upgrades"; de.CRAFT_UPGRADES = "Verbesserungen"

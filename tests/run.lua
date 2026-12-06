@@ -48,6 +48,7 @@ for _, path in ipairs({
     "tests/session_stats_ui_test.lua",
     "tests/item_tooltip_test.lua",
     "tests/minimap_menu_test.lua",
+    "tests/minimap_button_test.lua",
     "tests/action_bar_appearance_test.lua",
     "tests/unit_frame_appearance_test.lua",
     "tests/combat_queue_test.lua",

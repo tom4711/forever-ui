@@ -35,7 +35,7 @@ Enthalten sind Reagenzien- und Haltbarkeitswarnungen, die zusätzlichen XP-Toolt
 Den Ordner `ForeverUI` nach `Interface/AddOns/` im WoW-Forever-Client kopieren. Das Ergebnis muss `Interface/AddOns/ForeverUI/ForeverUI.toc` sein. Danach den Client neu starten und das Addon aktivieren. Nach einem Update reicht meist `/reload`; kommen neue Dateien hinzu, braucht der Client einen Neustart.
 
 - `/fui` öffnet die Einstellungen; Esc schließt sie. Änderungen werden automatisch gespeichert. Unter **Klassen → Tastenkürzel** lassen sich die Schnellaktionen des aktuellen Charakters belegen. Über **×** entfernst du eine Belegung. Sie wird pro Charakter gespeichert und ist aktiv, solange die Aktion in der Klassenanzeige sichtbar ist.
-- `/fui craft` öffnet das Fenster „Herstellung“ (auch über das Minimap-Menü). Jeder Charakter muss einmal eingeloggt gewesen sein und seine Bank, seinen Briefkasten und seine Berufsfenster geöffnet haben; erst dann kennt Forever UI dessen Vorräte und Rezepte.
+- `/fui craft` öffnet das Fenster „Herstellung“ (auch per Umschalt-Klick auf den Forever-UI-Minimap-Knopf und, wenn „Addon-Symbole in einem Menü sammeln“ aktiv ist, über den Knopf „Herstellung“ im Minimap-Menü). Jeder Charakter muss einmal eingeloggt gewesen sein und seine Bank, seinen Briefkasten und seine Berufsfenster geöffnet haben; erst dann kennt Forever UI dessen Vorräte und Rezepte.
 - `/fui preview` schaltet eine ausdrücklich als Beispieldaten gekennzeichnete Vorschau um.
 - Rechtsklick auf dein Porträt öffnet das WoW-Spielermenü. Dort kannst du beispielsweise deine Gruppe verlassen.
 - Positionen zum Verschieben entsperren und die jeweilige Anzeige mit Alt (Windows) beziehungsweise Option (macOS) ziehen.

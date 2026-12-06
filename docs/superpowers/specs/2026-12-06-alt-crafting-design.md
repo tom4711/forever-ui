@@ -1,6 +1,6 @@
 # Forever UI – Herstellung über alle Charaktere
 
-Stand: 6. Dezember 2026. Entwurf zur Freigabe durch Thomas. Die Tiefe der Materialprüfung (eine Stufe) hat Thomas entschieden.
+Stand: 6. Dezember 2026. Von Thomas freigegeben. Die Tiefe der Materialprüfung (eine Stufe) hat Thomas entschieden.
 
 ## Warum
 

@@ -213,7 +213,7 @@ test("crafting records known professions, gear and bags", function()
         assert(character.professions.Cooking.skill == 20 and character.professions.Swords == nil)
         assert(character.equipped[5] == 777)
         assert(#character.bags == 1 and character.bags[1].item == 4496 and character.bags[1].slots == 6
-            and character.bags[1].family == "NORMAL")
+            and character.bags[1].family == nil, "an uncached bag has no invented family")
         assert(character.scanned.character == 1700000000)
     end)
 end)
@@ -228,6 +228,37 @@ test("crafting stores the item link of equipped gear and falls back to the id", 
         assert(character.equipped[5] == link, "the link keeps the random suffix")
         assert(character.equipped[6] == 888, "no link: the id")
         assert(character.equipped[7] == nil)
+    end)
+end)
+
+test("crafting stores the family of a loaded bag and refreshes bags on bag updates", function()
+    local queued, frame, bagId = {}, nil, 4496
+    local info = {[4496] = {bagFamily = "QUIVER"}}
+    withCrafting({
+        GetInventoryItemID = function(_, slot) if slot == 20 then return bagId end end,
+        C_Container = {GetContainerNumSlots = function() return 8 end},
+        C_Timer = {After = function(_, fn) queued[#queued + 1] = fn end},
+        CreateFrame = function()
+            frame = {}
+            function frame:RegisterEvent() end
+            function frame:SetScript(_, fn) self.onEvent = fn end
+            return frame
+        end,
+    }, function(ns, character)
+        ns.CraftItems = {Info = function(id) return info[id] end}
+        ns.Crafting.Init()
+        assert(character.bags[1].family == "QUIVER")
+        bagId = 4497
+        frame.onEvent(frame, "BAG_UPDATE")
+        queued[1]()
+        assert(character.bags[1].item == 4497 and character.bags[1].family == nil, "a swapped bag is picked up")
+        info[4497] = {bagFamily = "SOUL"}
+        frame.onEvent(frame, "GET_ITEM_INFO_RECEIVED")
+        assert(#queued == 2, "loaded item data schedules a bag refresh")
+        queued[2]()
+        assert(character.bags[1].family == "SOUL")
+        frame.onEvent(frame, "GET_ITEM_INFO_RECEIVED")
+        assert(#queued == 2, "nothing unknown any more")
     end)
 end)
 

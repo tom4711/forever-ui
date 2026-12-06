@@ -164,3 +164,14 @@ test("a hunter with a polearm does not get a one-hander as new", function()
     local gain = R.Upgrade(sword, ylva, function(slot) if slot == 16 then return hunterPolearm end end)
     assert(gain == nil or gain.percent ~= nil or gain.filled, "never claim an empty slot")
 end)
+
+test("a bag of unknown family is never treated as the smallest normal bag", function()
+    local R = load()
+    local unknown = {class = "HUNTER", level = 33, bags = {
+        {slots = 6, family = "NORMAL"}, {slots = 6, family = "NORMAL"}, {slots = 6, family = "NORMAL"}, {slots = 16}}}
+    assert(R.BagUpgrade({kind = "bag", bagSlots = 8, bagFamily = "NORMAL"}, unknown) == 2, "compared with a 6, not the 16")
+    assert(R.BagUpgrade({kind = "bag", bagSlots = 8, bagFamily = "QUIVER"}, unknown) == nil, "an unidentified bag may be the quiver")
+    local onlyUnknown = {class = "WARRIOR", level = 33, bags = {{slots = 4}, {slots = 4}, {slots = 4}, {slots = 4}}}
+    assert(R.BagUpgrade({kind = "bag", bagSlots = 8, bagFamily = "NORMAL"}, onlyUnknown) == nil,
+        "four occupied slots, none known as normal: nothing to compare with")
+end)

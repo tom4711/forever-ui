@@ -151,13 +151,18 @@ function Rules.BagUpgrade(item, recipient)
     local family = item.bagFamily or "NORMAL"
     local bags = recipient.bags or {}
     if family ~= "NORMAL" and SPECIAL_BAGS[family] ~= recipient.class then return nil end
-    local smallest, count = nil, 0
+    local smallest, count, unknown = nil, 0, false
     for _, bag in pairs(bags) do
         count = count + 1
-        if (bag.family or "NORMAL") == family and (smallest == nil or bag.slots < smallest) then
+        -- A bag whose family is not known yet is never guessed to be a normal one.
+        if bag.family == nil then
+            unknown = true
+        elseif bag.family == family and (smallest == nil or bag.slots < smallest) then
             smallest = bag.slots
         end
     end
+    -- An unidentified bag might be the quiver or soul bag already worn.
+    if unknown and family ~= "NORMAL" then return nil end
     if smallest == nil then
         -- No bag of this family yet: a special bag takes any slot (the player
         -- decides what to swap out); a normal bag needs a free slot.

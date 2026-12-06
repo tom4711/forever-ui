@@ -132,15 +132,21 @@ local function bagInventorySlot(bag)
     return R.Number(R.Call(api, bag)) or 19 + bag
 end
 
+local bagFamilyUnknown = false
+
+-- A bag whose item data is not loaded yet gets no family (nil), never a guess.
 local function readBags()
     local bags = {}
+    bagFamilyUnknown = false
     for bag = 1, 4 do
         local id = R.Number(R.Call(GetInventoryItemID, "player", bagInventorySlot(bag)))
         if id then
             local slots = R.Number(R.Call(C_Container and C_Container.GetContainerNumSlots, bag))
             if slots then
                 local info = ns.CraftItems and ns.CraftItems.Info(id)
-                bags[#bags + 1] = {item = id, slots = slots, family = info and info.bagFamily or "NORMAL"}
+                local family = info and info.bagFamily or nil
+                if not family then bagFamilyUnknown = true end
+                bags[#bags + 1] = {item = id, slots = slots, family = family}
             end
         end
     end
@@ -189,6 +195,7 @@ end
 function Crafting.ScanBags()
     local character = current()
     if not character then return end
+    character.bags = readBags()
     local counts = countContainers({0, 1, 2, 3, 4})
     if not counts then return end
     character.items.bags = counts
@@ -353,6 +360,8 @@ local function onEvent(_, event)
     elseif event == "BANKFRAME_OPENED" then
         bankOpen = true
         Crafting.ScanBank()
+    elseif event == "GET_ITEM_INFO_RECEIVED" then
+        if bagFamilyUnknown then scanBagsLater() end
     elseif event == "BANKFRAME_CLOSED" then
         bankOpen = false
     elseif HANDLERS[event] then
@@ -363,7 +372,7 @@ end
 function Crafting.Init()
     if frame then return end
     frame = CreateFrame("Frame")
-    local events = {"BAG_UPDATE", "BANKFRAME_CLOSED"}
+    local events = {"BAG_UPDATE", "BANKFRAME_CLOSED", "GET_ITEM_INFO_RECEIVED"}
     events[#events + 1] = "TRADE_SKILL_UPDATE"
     events[#events + 1] = "CRAFT_UPDATE"
     for event in pairs(HANDLERS) do events[#events + 1] = event end

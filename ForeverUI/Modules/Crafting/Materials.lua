@@ -87,18 +87,22 @@ local function totalOf(item, order, characters)
 end
 
 -- The first recipe for the part whose non-vendor reagents cover the rest.
-local function intermediate(item, rest, order, characters, recipesByItem)
+local function intermediate(item, rest, order, characters, recipesByItem, now)
     for _, entry in ipairs(recipesByItem[item] or {}) do
         local crafts = math.ceil(rest / (entry.recipe.made or 1))
-        local covered = true
+        local covered, parts = true, {}
         for _, reagent in ipairs(entry.recipe.reagents or {}) do
-            if not Materials.Vendor[reagent.item]
-                and totalOf(reagent.item, order, characters) < reagent.count * crafts then
-                covered = false
-                break
+            if not Materials.Vendor[reagent.item] then
+                if totalOf(reagent.item, order, characters) < reagent.count * crafts then
+                    covered = false
+                    break
+                end
+                -- Where the raw material lies, for the "via" hint.
+                local sources = sourcesFor(reagent.item, order, characters, now)
+                parts[#parts + 1] = {item = reagent.item, need = reagent.count * crafts, sources = sources}
             end
         end
-        if covered then return {crafter = entry.crafter, recipe = entry.recipe} end
+        if covered then return {crafter = entry.crafter, recipe = entry.recipe, parts = parts} end
     end
 end
 
@@ -120,7 +124,7 @@ function Materials.Status(recipe, crafterKey, characters, recipesByItem, now)
             if own < reagent.count then state = math.max(state, 2) end
             if total < reagent.count then
                 local rest = reagent.count - total
-                part.via = intermediate(reagent.item, rest, order, characters, recipesByItem)
+                part.via = intermediate(reagent.item, rest, order, characters, recipesByItem, now)
                 if part.via then
                     state = math.max(state, 2)
                 else

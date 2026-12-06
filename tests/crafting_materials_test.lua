@@ -36,6 +36,10 @@ test("an intermediate one level deep makes missing bars obtainable", function()
     local byItem = M.ByItem(chars)
     local r = M.Status(plate, "Seraphine", chars, byItem, NOW)
     assert(r.state == 2 and r.parts[1].via.crafter == "Seraphine")
+    local ore = r.parts[1].via.parts
+    assert(#ore == 1 and ore[1].item == 2770 and ore[1].need == 4, "ore needed for four bars")
+    assert(#ore[1].sources == 1 and ore[1].sources[1].char == "Otto" and ore[1].sources[1].place == "bank"
+        and ore[1].sources[1].count == 8, "where the raw material lies")
     local deep = {item = 300, made = 1, reagents = {{item = 200, count = 1}}}
     -- plate is craftable only via bars, so a recursive lookup would cover it
     local d = M.Status(deep, "Seraphine", chars, byItem, NOW)

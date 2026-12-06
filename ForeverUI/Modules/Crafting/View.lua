@@ -43,9 +43,17 @@ local function sourceText(source)
 end
 
 local function viaText(via, info)
-    local reagents = via.recipe and via.recipe.reagents or {}
-    local from = reagents[1] and itemName(info, reagents[1].item) or "?"
-    return L.CRAFT_VIA:format(plainName(via.crafter), from)
+    local pieces = {}
+    for _, part in ipairs(via.parts or {}) do
+        local texts = {}
+        for _, source in ipairs(part.sources or {}) do texts[#texts + 1] = sourceText(source) end
+        pieces[#pieces + 1] = table.concat({itemName(info, part.item), unpack(texts)}, ", ")
+    end
+    if #pieces == 0 then
+        local reagents = via.recipe and via.recipe.reagents or {}
+        pieces[1] = reagents[1] and itemName(info, reagents[1].item) or "?"
+    end
+    return L.CRAFT_VIA:format(plainName(via.crafter), table.concat(pieces, " + "))
 end
 
 -- What has to be fetched from bank or mail before the crafter can start.

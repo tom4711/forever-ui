@@ -57,6 +57,17 @@ test("Format names the crafter of an intermediate product", function()
     assert(status == "Kupferbarren 4: über Seraphine aus Kupfererz", status)
 end)
 
+test("Format says where the raw material of an intermediate product lies", function()
+    local _, View = loadView()
+    local via = {crafter = "Seraphine", recipe = {item = 3575, reagents = {{item = 2770, count = 1}}},
+        parts = {{item = 2770, need = 4, sources = {{char = "Otto", place = "bank", count = 8}}}}}
+    local _, status = View.Format(entry(2, {{item = 3575, need = 4, sources = {}, via = via}}), info)
+    assert(status == "Kupferbarren 4: über Seraphine aus Kupfererz, Otto (Bank) 8", status)
+    via.parts[1].sources[1].stale = true
+    _, status = View.Format(entry(2, {{item = 3575, need = 4, sources = {}, via = via}}), info)
+    assert(status == "Kupferbarren 4: über Seraphine aus Kupfererz, Otto (Bank) 8!", status)
+end)
+
 test("Format names what is missing", function()
     local _, View = loadView()
     local _, status = View.Format(entry(3, {{item = 2589, need = 5, missing = 3, sources = {}},

@@ -18,13 +18,16 @@ local function text(value)
     return value
 end
 
+-- Returns nil when there is no tooltip API at all, otherwise the lines after the
+-- item name (line 1); the table is empty while the tooltip data is not loaded.
 local function tooltipLines(id)
     local api = C_TooltipInfo and C_TooltipInfo.GetItemByID
+    if type(api) ~= "function" then return nil end
     local data = R.Call(api, id)
     local lines, out = type(data) == "table" and data.lines, {}
     if type(lines) ~= "table" then return out end
-    for _, line in ipairs(lines) do
-        local left = type(line) == "table" and text(line.leftText)
+    for index, line in ipairs(lines) do
+        local left = index > 1 and type(line) == "table" and text(line.leftText)
         if left then out[#out + 1] = left end
     end
     return out
@@ -96,15 +99,29 @@ local function build(id)
         info.kind, info.subclass = "armor", ARMOR[subclass] or "MISC"
     elseif class == 1 and (subclass == 0 or subclass == 1) then
         info.kind, info.bagFamily = "bag", subclass == 0 and "NORMAL" or "SOUL"
-        info.bagSlots = bagSlots(tooltipLines(id))
+        local lines = tooltipLines(id)
+        if lines then
+            info.bagSlots = bagSlots(lines)
+            if not info.bagSlots then return nil end
+        end
     elseif class == 11 and (subclass == 2 or subclass == 3) then
         info.kind, info.bagFamily = "bag", subclass == 2 and "QUIVER" or "AMMO"
-        info.bagSlots = bagSlots(tooltipLines(id))
+        local lines = tooltipLines(id)
+        if lines then
+            info.bagSlots = bagSlots(lines)
+            if not info.bagSlots then return nil end
+        end
     elseif class == 6 and (subclass == 2 or subclass == 3) then
         info.consumable = subclass == 2 and "ARROW" or "BULLET"
     elseif class == 0 then
         info.kind = "consumable"
-        info.consumable = (subclass == 1 or subclass == 5) and consumableKind(subclass, tooltipLines(id)) or nil
+        if subclass == 1 or subclass == 5 then
+            local lines = tooltipLines(id)
+            if lines then
+                if #lines == 0 then return nil end
+                info.consumable = consumableKind(subclass, lines)
+            end
+        end
     end
     return info
 end

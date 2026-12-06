@@ -82,8 +82,8 @@ end)
 test("potions, food and a plain potion are told apart by tooltip", function()
     withGlobals({C_Item = fakeItem({[1] = row("Mana", 1, 1, "", 0, 1, 0), [2] = row("Both", 1, 1, "", 0, 1, 0),
         [3] = row("Odd", 1, 1, "", 0, 1, 0), [4] = row("Steak", 1, 1, "", 0, 5, 0), [5] = row("Water", 1, 1, "", 0, 5, 0)}, {}, {}),
-        C_TooltipInfo = tooltip({[1] = {"Restores 100 mana."}, [2] = {"Restores health and mana."}, [3] = {"Does a thing."},
-            [4] = {"Restores health.", "Well Fed: +2 Stamina"}, [5] = {"Restores mana."}})}, function()
+        C_TooltipInfo = tooltip({[1] = {"Trank", "Restores 100 mana."}, [2] = {"Trank", "Restores health and mana."}, [3] = {"Trank", "Does a thing."},
+            [4] = {"Steak", "Restores health.", "Well Fed: +2 Stamina"}, [5] = {"Water", "Restores mana."}})}, function()
         local I = load()
         assert(I.Info(1).consumable == "MANA" and I.Info(2).consumable == "HEAL" and I.Info(3).consumable == nil)
         assert(I.Info(4).consumable == "STAT_FOOD" and I.Info(5).consumable == "FOOD")
@@ -93,7 +93,7 @@ end)
 test("bags, quivers and ammunition", function()
     withGlobals({C_Item = fakeItem({[20] = row("Beutel", 1, 1, "INVTYPE_BAG", 1, 0, 0), [21] = row("Köcher", 1, 1, "INVTYPE_QUIVER", 11, 2, 0),
         [22] = row("Pfeil", 1, 1, "", 6, 2, 0), [23] = row("Kugel", 1, 1, "", 6, 3, 0), [24] = row("Kräuter", 1, 1, "INVTYPE_BAG", 1, 2, 0)}, {}, {}),
-        C_TooltipInfo = tooltip({[20] = {"Beutel", "6 Platz Tasche"}, [21] = {"10 Platz Köcher"}})}, function()
+        C_TooltipInfo = tooltip({[20] = {"Beutel", "6 Platz Tasche"}, [21] = {"Köcher", "10 Platz Köcher"}})}, function()
         local I = load("de")
         local bag = I.Info(20)
         assert(bag.kind == "bag" and bag.bagSlots == 6 and bag.bagFamily == "NORMAL")
@@ -110,5 +110,31 @@ test("without GetItemStats and tooltip data Info does not throw and stats are em
         local info = I.Info(30)
         assert(info.kind == "armor" and next(info.stats) == nil and info.dps == nil)
         assert(I.Info(31).bagSlots == nil)
+    end)
+end)
+
+test("tooltip present but empty gives nil and is not cached; later with lines it is classified", function()
+    local requests, lines = {}, {}
+    local rows = {[40] = row("Beutel", 1, 1, "INVTYPE_BAG", 1, 0, 0), [41] = row("Trank", 1, 1, "", 0, 1, 0)}
+    withGlobals({C_Item = fakeItem(rows, {}, requests),
+        C_TooltipInfo = {GetItemByID = function(id)
+            local out = {}
+            for i, t in ipairs(lines[id] or {}) do out[i] = {leftText = t} end
+            return {lines = out}
+        end}}, function()
+        local I = load()
+        assert(I.Info(40) == nil and I.Info(41) == nil)
+        assert(#requests == 2)
+        lines[40], lines[41] = {"Beutel", "6 Slot Bag"}, {"Trank", "Restores 50 health."}
+        local bag, potion = I.Info(40), I.Info(41)
+        assert(bag and bag.bagSlots == 6 and potion and potion.consumable == "HEAL")
+        assert(I.Info(40) == bag)
+    end)
+end)
+
+test("the item name on tooltip line 1 is not scanned for patterns", function()
+    withGlobals({C_Item = fakeItem({[50] = row("Heal", 1, 1, "", 0, 1, 0)}, {}, {}),
+        C_TooltipInfo = tooltip({[50] = {"Potion of health", "Use: does a thing."}})}, function()
+        assert(load().Info(50).consumable == nil)
     end)
 end)

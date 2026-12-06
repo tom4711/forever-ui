@@ -135,3 +135,8 @@ Im Spiel zu prüfen:
 - Post-Erfassung beim Öffnen und Leeren des Briefkastens.
 - Kein Ruckeln beim Plündern mit offener Bank: Taschenänderungen werden auf 0,5 s gebündelt. Dasselbe gilt für `TRADE_SKILL_UPDATE`/`CRAFT_UPDATE` (Berufsfenster); das Öffnen des Fensters scannt sofort.
 - Bekannte Schwäche: Der Gleichgewicht-Druide nutzt die Wildheits-Gewichte.
+- Fenster „Herstellung“ (`Modules/Crafting/View.lua`, `Manage.lua`; neue Dateien: Client neu starten): Es öffnet über `/fui craft` und über den Knopf „Herstellung“ oben im Minimap-Menü (das Raster der Addon-Knöpfe darunter bleibt lesbar). Bei ausgeschaltetem Komfort-Punkt „Herstellung anzeigen“ passiert nichts und der Menüknopf fehlt.
+- Symbole der Erfassungsleiste: Das Häkchen ist eine Textur (`UI-CheckBox-Check`), „!“ und „–“ sind Text, weil die Client-Schrift ✓ vermutlich nicht darstellt. Prüfen, dass alle drei Zustände sichtbar sind und der Tooltip Datum und Hinweis zeigt.
+- Item-Tooltips zeigen „Herstellbar von“ und „Im Besitz“ (Task 9) auch bei Gegenständen aus Taschen, Bank und Chat-Links.
+- „Für:“ schaltet durch die gespeicherten Charaktere; Einträge mit noch nicht geladenen Items erscheinen nach spätestens einer Sekunde (Hinweis „n Gegenstände werden geladen“ verschwindet).
+- Charakterverwaltung (Allgemein → Komfort → „Charakterdaten verwalten“): Löschen entfernt einen Charakter aus Liste, Erfassungsleiste und Tooltips; der aktuelle Charakter hat keinen Löschknopf.

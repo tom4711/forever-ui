@@ -24,6 +24,7 @@ local function professionOf(characters, crafter, recipe)
     end
 end
 
+-- Within one state gear comes before bags; gear by score gain, bags by extra slots.
 local function gainValue(entry)
     if entry.extraSlots then return entry.extraSlots end
     return entry.gain and (entry.gain.score - entry.gain.old) or 0
@@ -31,6 +32,8 @@ end
 
 local function byUpgrade(a, b)
     if a.status.state ~= b.status.state then return a.status.state < b.status.state end
+    local bagA, bagB = a.extraSlots ~= nil, b.extraSlots ~= nil
+    if bagA ~= bagB then return bagB end
     local va, vb = gainValue(a), gainValue(b)
     if va ~= vb then return va > vb end
     if a.item.id ~= b.item.id then return a.item.id < b.item.id end
@@ -81,6 +84,7 @@ function List.Build(characters, recipientKey, info, now)
 
     local byItem = Materials.ByItem(characters)
     local consumables = {}
+    local seen = {}
     for _, itemID in ipairs(sortedKeys(byItem)) do
         local item = info(itemID)
         if not item then
@@ -88,7 +92,10 @@ function List.Build(characters, recipientKey, info, now)
         else
             for _, source in ipairs(byItem[itemID]) do
                 local crafter = source.crafter
-                if not Rules.Bound(item, crafter, recipientKey) then
+                local seenKey = itemID .. "\0" .. crafter
+                -- One entry per (item, crafter), even if listed twice.
+                if not seen[seenKey] and not Rules.Bound(item, crafter, recipientKey) then
+                    seen[seenKey] = true
                     local entry = {item = item, crafter = crafter, own = crafter == recipientKey,
                         profession = professionOf(characters, crafter, source.recipe)}
                     local function finish()

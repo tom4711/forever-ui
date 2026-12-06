@@ -74,3 +74,90 @@ test("two crafters of the same item both stay listed", function()
     assert(#list.upgrades == 2 and list.upgrades[1].status.state == 1)
     assert(list.upgrades[1].crafter ~= list.upgrades[2].crafter)
 end)
+
+local function empty() return {bank = {}, mail = {}, bags = {}} end
+local function crafter(class, level, recipes)
+    return {class = class, level = level, professions = {}, equipped = {}, bags = {},
+        items = empty(), scanned = {}, recipes = recipes or {}}
+end
+local function recipe(item, reagents) return {item = item, made = 1, reagents = reagents or {}} end
+local function ids(entries)
+    local out = {}
+    for i, e in ipairs(entries) do out[i] = e.item.id end
+    return table.concat(out, ",")
+end
+
+test("a crafter listing the same item twice appears once", function()
+    local L = load()
+    local c = chars()
+    c.Ylva.recipes.Engineering = {list = {recipe(100)}}
+    c.Ylva.recipes.Leatherworking.list[#c.Ylva.recipes.Leatherworking.list + 1] = recipe(100)
+    local list = L.Build(c, "Thyra", info, NOW)
+    assert(#list.upgrades == 1, "expected one entry, got " .. #list.upgrades)
+end)
+
+local sortItems = {
+    [200] = {id = 200, kind = "armor", subclass = "LEATHER", slot = "INVTYPE_CHEST", minLevel = 8, stats = {ITEM_MOD_STRENGTH_SHORT = 4}},
+    [201] = {id = 201, kind = "armor", subclass = "LEATHER", slot = "INVTYPE_LEGS", minLevel = 8, stats = {ITEM_MOD_STRENGTH_SHORT = 8}},
+    [202] = {id = 202, kind = "armor", subclass = "LEATHER", slot = "INVTYPE_HAND", minLevel = 8, stats = {ITEM_MOD_STRENGTH_SHORT = 20}},
+    [300] = {id = 300, kind = "bag", bagSlots = 16, minLevel = 1},
+    [301] = {id = 301, kind = "bag", bagSlots = 6, minLevel = 1},
+    [302] = {id = 302, kind = "bag", bagSlots = 20, minLevel = 35},
+    [210] = {id = 210, kind = "armor", subclass = "LEATHER", slot = "INVTYPE_HEAD", minLevel = 38, stats = {ITEM_MOD_STRENGTH_SHORT = 4}},
+    [211] = {id = 211, kind = "armor", subclass = "LEATHER", slot = "INVTYPE_FEET", minLevel = 36, stats = {ITEM_MOD_STRENGTH_SHORT = 4}},
+    [400] = {id = 400, kind = "consumable", consumable = "HEAL", minLevel = 1, level = 5},
+    [401] = {id = 401, kind = "consumable", consumable = "HEAL", minLevel = 1, level = 10},
+    [402] = {id = 402, kind = "consumable", consumable = "MANA", minLevel = 1, level = 5},
+    [403] = {id = 403, kind = "consumable", consumable = "FOOD", minLevel = 1, level = 5},
+    [2318] = {id = 2318, kind = "other"},
+}
+local function sortInfo(id) return sortItems[id] end
+local MISSING = {{item = 2318, count = 1}}
+
+local function sortChars()
+    local c = {Thyra = crafter("SHAMAN", 33)}
+    c.Thyra.spec = "ENHANCEMENT"
+    c.Thyra.bags = {}
+    c.Maker = crafter("SHAMAN", 60, {
+        Leatherworking = {list = {recipe(200), recipe(201), recipe(202, MISSING), recipe(300), recipe(301),
+            recipe(302), recipe(210), recipe(211)}},
+        Alchemy = {list = {recipe(400), recipe(401), recipe(402, MISSING), recipe(403)}}})
+    return c
+end
+
+test("upgrades sort by state, then gear by gain, then bags by extra slots; soon by level", function()
+    local L = load()
+    local list = L.Build(sortChars(), "Thyra", sortInfo, NOW)
+    assert(ids(list.upgrades) == "201,200,300,301,202",
+        "upgrade order was " .. ids(list.upgrades))
+    assert(ids(list.soon) == "302,211,210", "soon order was " .. ids(list.soon))
+end)
+
+test("consumables sort by state then group and keep only the best potion per group", function()
+    local L = load()
+    local c = sortChars()
+    c.Other = crafter("PRIEST", 60, {Alchemy = {list = {recipe(401)}}})
+    local list = L.Build(c, "Thyra", sortInfo, NOW)
+    assert(ids(list.consumables) == "403,401,401,402", "order was " .. ids(list.consumables))
+    local crafters = {}
+    for _, e in ipairs(list.consumables) do if e.item.id == 401 then crafters[#crafters + 1] = e.crafter end end
+    table.sort(crafters)
+    assert(crafters[1] == "Maker" and crafters[2] == "Other", "both crafters of the best potion stay")
+end)
+
+test("a hunter with a gun gets bullets but not arrows", function()
+    local L = load()
+    local gun = {id = 500, kind = "weapon", subclass = "GUN", slot = "INVTYPE_RANGEDRIGHT", minLevel = 1}
+    local ammo = {
+        [500] = gun,
+        [501] = {id = 501, kind = "consumable", consumable = "BULLET", minLevel = 1, level = 5},
+        [502] = {id = 502, kind = "consumable", consumable = "ARROW", minLevel = 1, level = 5},
+    }
+    local c = {Hunter = crafter("HUNTER", 20), Maker = crafter("WARRIOR", 60,
+        {Engineering = {list = {recipe(501), recipe(502)}}})}
+    c.Hunter.equipped = {[18] = 500}
+    local list = L.Build(c, "Hunter", function(id) return ammo[id] end, NOW)
+    assert(ids(list.consumables) == "501" and list.consumables[1].group == "AMMO", ids(list.consumables))
+    assert(c.Hunter.rangedSubclass == nil, "the stored recipient must not be mutated")
+    assert(c.Hunter.level == 20 and c.Hunter.equipped[18] == 500)
+end)

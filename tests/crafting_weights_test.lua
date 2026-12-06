@@ -36,7 +36,7 @@ test("every class has tabs, a default among them, and weights for every tab", fu
         local found
         for _, tab in ipairs(s.tabs) do
             if tab == s.default then found = true end
-            assert(next((W.For(class, tab))), class .. " " .. tab)
+            assert(W.Has(class, tab), class .. " " .. tab .. " has no weights list of its own")
         end
         assert(found, class .. " default")
     end

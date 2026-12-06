@@ -146,6 +146,11 @@ local function resolve(class, spec)
     return spec
 end
 
+-- True if the spec has its own weights list (no fallback to the class default).
+function Weights.Has(class, spec)
+    return (LISTS[class] and LISTS[class][spec]) ~= nil
+end
+
 -- Returns the stat weight table and the per-dps weight (0 if dps does not count by spec).
 function Weights.For(class, spec)
     spec = resolve(class, spec)

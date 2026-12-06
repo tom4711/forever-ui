@@ -32,12 +32,14 @@ test("an intermediate one level deep makes missing bars obtainable", function()
     local M = load()
     local bars = {item = 2840, made = 1, reagents = {{item = 2770, count = 1}}}     -- copper bar from copper ore
     local plate = {item = 200, made = 1, reagents = {{item = 2840, count = 4}}}
-    local chars = {Seraphine = char(nil, nil, nil, {Mining = {list = {bars}}}), Otto = char(nil, {[2770] = 8})}
+    local chars = {Seraphine = char(nil, nil, nil, {Mining = {list = {bars, plate}}}), Otto = char(nil, {[2770] = 8})}
     local byItem = M.ByItem(chars)
     local r = M.Status(plate, "Seraphine", chars, byItem, NOW)
     assert(r.state == 2 and r.parts[1].via.crafter == "Seraphine")
     local deep = {item = 300, made = 1, reagents = {{item = 200, count = 1}}}
-    assert(M.Status(deep, "Seraphine", chars, byItem, NOW).state == 3, "two levels deep are not followed")
+    -- plate is craftable only via bars, so a recursive lookup would cover it
+    local d = M.Status(deep, "Seraphine", chars, byItem, NOW)
+    assert(d.state == 3 and d.parts[1].via == nil and d.parts[1].missing == 1, "two levels deep are not followed")
 end)
 
 test("vendor reagents never block craftable now and old bank stock is stale", function()

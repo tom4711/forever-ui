@@ -116,7 +116,7 @@ function List.Build(characters, recipientKey, info, now)
                             local future = {}
                             for key, value in pairs(recipient) do future[key] = value end
                             future.level = minLevel
-                            if Rules.CanWear(item, future) then
+                            if not slotsLoading(item) and Rules.Upgrade(item, future, equippedInfo) then
                                 result.soon[#result.soon + 1] = finish()
                             end
                         end

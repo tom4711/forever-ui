@@ -19,6 +19,7 @@ local ARMOR = "RESISTANCE0_NAME"
 local DPS = "WEAPON_DPS"
 
 Weights.ARMOR_WEIGHT = 0.02
+Weights.ARMOR_KEY = ARMOR
 local NO_MANA = {WARRIOR = true, ROGUE = true}
 local MANA_STATS = {INT, SPI, MP5}
 local WAND_CLASSES = {PRIEST = true, MAGE = true, WARLOCK = true}

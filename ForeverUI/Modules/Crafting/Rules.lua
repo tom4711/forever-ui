@@ -91,13 +91,34 @@ function Rules.CanWear(item, recipient)
     return false
 end
 
+-- Score without armor, and whether the item has anything besides armor.
+local function scoreWithoutArmor(item, class, spec)
+    local Weights = ns.CraftWeights
+    local stats, other = {}, false
+    for key, value in pairs(item.stats or {}) do
+        if key ~= Weights.ARMOR_KEY then
+            stats[key] = value
+            if (tonumber(value) or 0) ~= 0 then other = true end
+        end
+    end
+    if item.kind == "weapon" and type(item.dps) == "number" and item.dps > 0 then other = true end
+    local copy = {}
+    for key, value in pairs(item) do copy[key] = value end
+    copy.stats = stats
+    return Weights.Score(copy, class, spec), other
+end
+
 -- Returns {score, old, percent} when the item beats what the recipient has in
 -- its slot (the weaker of two equal slots); percent is nil for a new item.
+-- Armor alone only decides for items without any other stats, so a cloth
+-- spirit bracer is never a warrior upgrade just for its armor.
 function Rules.Upgrade(item, recipient, equippedInfo)
     if not Rules.CanWear(item, recipient) then return nil end
     local slots = Rules.SlotsFor(item.slot, recipient.class)
     if #slots == 0 then return nil end
     local Weights = ns.CraftWeights
+    local useful, other = scoreWithoutArmor(item, recipient.class, recipient.spec)
+    if other and useful <= 0 then return nil end
     local score = Weights.Score(item, recipient.class, recipient.spec)
     local old
     for _, slot in ipairs(slots) do

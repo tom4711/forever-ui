@@ -182,3 +182,23 @@ test("bullets read by CraftItems reach a hunter with a gun", function()
         assert(ids(list.consumables) == "601" and list.consumables[1].group == "AMMO", "consumables: " .. ids(list.consumables))
     end)
 end)
+
+test("soon lists only items that would be an upgrade at their level", function()
+    local L = load()
+    local soonItems = {
+        [700] = {id = 700, kind = "armor", subclass = "CLOTH", slot = "INVTYPE_ROBE", minLevel = 22,
+            stats = {ITEM_MOD_INTELLECT_SHORT = 5, RESISTANCE0_NAME = 30}},
+        [701] = {id = 701, kind = "armor", subclass = "LEATHER", slot = "INVTYPE_LEGS", minLevel = 22,
+            stats = {ITEM_MOD_STRENGTH_SHORT = 2}},
+        [702] = {id = 702, kind = "armor", subclass = "LEATHER", slot = "INVTYPE_FEET", minLevel = 22,
+            stats = {ITEM_MOD_STRENGTH_SHORT = 6}},
+        [800] = {id = 800, kind = "armor", subclass = "MAIL", slot = "INVTYPE_LEGS", minLevel = 15,
+            stats = {ITEM_MOD_STRENGTH_SHORT = 9}},
+    }
+    local c = {Warrior = crafter("WARRIOR", 20), Maker = crafter("WARRIOR", 60,
+        {Tailoring = {list = {recipe(700), recipe(701), recipe(702)}}})}
+    c.Warrior.spec = "FURY"
+    c.Warrior.equipped = {[7] = 800}
+    local list = L.Build(c, "Warrior", function(id) return soonItems[id] end, NOW)
+    assert(ids(list.soon) == "702", "soon was " .. ids(list.soon))
+end)

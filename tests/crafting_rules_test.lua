@@ -103,3 +103,17 @@ test("consumables match class, ranged weapon and keep the best rank", function()
         if entry.group == "HEAL" then assert(entry.item.level == 15) end
     end
 end)
+
+test("armor alone does not make an item with useless stats an upgrade", function()
+    local R = load()
+    local warrior = {class = "WARRIOR", level = 20, spec = "FURY"}
+    local bracer = {kind = "armor", subclass = "CLOTH", slot = "INVTYPE_WRIST", minLevel = 1,
+        stats = {ITEM_MOD_SPIRIT_SHORT = 3, RESISTANCE0_NAME = 12}}
+    assert(R.Upgrade(bracer, warrior, function() return nil end) == nil, "cloth spirit bracer is no warrior upgrade")
+    local plain = {kind = "armor", subclass = "LEATHER", slot = "INVTYPE_WRIST", minLevel = 1, stats = {RESISTANCE0_NAME = 20}}
+    local gain = R.Upgrade(plain, warrior, function() return nil end)
+    assert(gain and gain.percent == nil, "an item with armor only is judged by armor")
+    local useful = {kind = "armor", subclass = "LEATHER", slot = "INVTYPE_WRIST", minLevel = 1,
+        stats = {ITEM_MOD_STRENGTH_SHORT = 2, RESISTANCE0_NAME = 20}}
+    assert(R.Upgrade(useful, warrior, function() return nil end), "strength counts")
+end)

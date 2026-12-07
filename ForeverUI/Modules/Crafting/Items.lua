@@ -60,6 +60,23 @@ local function consumableKind(subclass, lines)
     end
 end
 
+-- An elixir or flask raises one stat; its key and amount come from the tooltip,
+-- matched against the long stat names in Locales. Unknown effects give nil.
+local function elixirStat(lines)
+    local names = ns.L and ns.L.CRAFT_STATS
+    if type(names) ~= "table" then return nil end
+    for _, line in ipairs(lines) do
+        local lower = line:lower()
+        for key, pair in pairs(names) do
+            local long = type(pair) == "table" and pair[2]
+            if type(long) == "string" and lower:find(long:lower(), 1, true) then
+                local amount = tonumber(line:match("(%d+)"))
+                if amount then return key, amount end
+            end
+        end
+    end
+end
+
 local function readStats(link, id)
     local api = C_Item and C_Item.GetItemStats
     -- Some clients only have the global function; whichever exists is used.
@@ -115,6 +132,14 @@ local function build(id)
         end
     elseif class == 6 and (subclass == 2 or subclass == 3) then
         info.kind, info.consumable = "consumable", subclass == 2 and "ARROW" or "BULLET"
+    elseif class == 0 and (subclass == 2 or subclass == 3) then
+        info.kind = "consumable"
+        local lines = tooltipLines(id)
+        if lines then
+            if #lines == 0 then return nil end
+            local key, amount = elixirStat(lines)
+            if key then info.consumable, info.elixirStat, info.elixirAmount = "ELIXIR", key, amount end
+        end
     elseif class == 0 then
         info.kind = "consumable"
         if subclass == 1 or subclass == 5 then

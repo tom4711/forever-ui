@@ -1,6 +1,7 @@
 local function load(language)
     local ns = {Read = {}, L = language == "de"
-        and {CRAFT_PATTERN_BAG_SLOTS = "(%d+) Platz", CRAFT_PATTERN_HEAL = "Gesundheit", CRAFT_PATTERN_MANA = "Mana", CRAFT_PATTERN_WELL_FED = "Satt"}
+        and {CRAFT_PATTERN_BAG_SLOTS = "(%d+) Platz", CRAFT_PATTERN_HEAL = "Gesundheit", CRAFT_PATTERN_MANA = "Mana", CRAFT_PATTERN_WELL_FED = "Satt",
+            CRAFT_STATS = {ITEM_MOD_AGILITY_SHORT = {"Bew", "Beweglichkeit"}, ITEM_MOD_INTELLECT_SHORT = {"Int", "Intelligenz"}}}
         or {CRAFT_PATTERN_BAG_SLOTS = "(%d+) Slot", CRAFT_PATTERN_HEAL = "health", CRAFT_PATTERN_MANA = "mana", CRAFT_PATTERN_WELL_FED = "Well Fed"}}
     loadAddon("Core/Read.lua", ns)
     loadAddon("Modules/Crafting/Items.lua", ns)
@@ -72,7 +73,7 @@ end)
 
 test("a health potion is HEAL from the German tooltip", function()
     withGlobals({C_Item = fakeItem({[10] = row("Trank", 1, 1, "", 0, 1, 0), [11] = row("Elixier", 1, 1, "", 0, 2, 0)}, {}, {}),
-        C_TooltipInfo = tooltip({[10] = {"Trank", "Stellt 70 bis 90 Gesundheit wieder her"}})}, function()
+        C_TooltipInfo = tooltip({[10] = {"Trank", "Stellt 70 bis 90 Gesundheit wieder her"}, [11] = {"Elixier", "Benutzen: Unbekannt."}})}, function()
         local I = load("de")
         assert(I.Info(10).consumable == "HEAL" and I.Info(10).kind == "consumable")
         assert(I.Info(11).consumable == nil)
@@ -169,5 +170,18 @@ test("stats fall back to the global GetItemStats when C_Item has none", function
     local item = fakeItem({[7] = row("Weste", 15, 10, "INVTYPE_CHEST", 4, 2, 0)}, nil, {})
     withGlobals({C_Item = item, GetItemStats = function() return {ITEM_MOD_AGILITY_SHORT = 6} end}, function()
         assert(load().Info(7).stats.ITEM_MOD_AGILITY_SHORT == 6)
+    end)
+end)
+
+test("an elixir names the stat and amount from its tooltip", function()
+    withGlobals({C_Item = fakeItem({[20] = row("Elixier der Beweglichkeit", 20, 15, "", 0, 2, 0),
+        [21] = row("Elixier der Seelenruhe", 20, 15, "", 0, 2, 0), [22] = row("Fläschchen", 50, 45, "", 0, 3, 0)}, {}, {}),
+        C_TooltipInfo = tooltip({[20] = {"Elixier", "Benutzen: Erhöht Beweglichkeit um 8 für 1 Std."},
+            [21] = {"Elixier", "Benutzen: Etwas Seltsames."}, [22] = {"Flask", "Benutzen: Erhöht Intelligenz um 25 für 2 Std."}})}, function()
+        local I = load("de")
+        local agi = I.Info(20)
+        assert(agi.consumable == "ELIXIR" and agi.elixirStat == "ITEM_MOD_AGILITY_SHORT" and agi.elixirAmount == 8)
+        assert(I.Info(21).consumable == nil, "an elixir without a known stat is not offered")
+        assert(I.Info(22).elixirStat == "ITEM_MOD_INTELLECT_SHORT", "flasks count as elixirs")
     end)
 end)

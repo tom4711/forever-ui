@@ -48,6 +48,7 @@ local WEAPONS = {
     DRUID = {DAGGER = true, FIST = true, MACE = true, STAFF = true},
 }
 
+local ELIXIR_MIN_WEIGHT = 0.2
 local SPECIAL_BAGS = {QUIVER = "HUNTER", AMMO = "HUNTER", SOUL = "WARLOCK"}
 -- Quiver and ammo pouch fill the same role; only one of them is worn.
 local BAG_ROLE = {QUIVER = "AMMO_BAG", AMMO = "AMMO_BAG"}
@@ -223,6 +224,12 @@ function Rules.Consumable(item, recipient)
     if kind == "MANA" then
         if NO_MANA[recipient.class] then return nil end
         return "MANA"
+    end
+    if kind == "ELIXIR" then
+        -- Only stats the spec's guide ranks (weight 0.2 or more); armor alone (0.02) never.
+        local weight = ns.CraftWeights.KeyWeight(item.elixirStat, item, recipient.class, recipient.spec)
+        if weight >= ELIXIR_MIN_WEIGHT then return "ELIXIR:" .. item.elixirStat end
+        return nil
     end
     if recipient.class ~= "HUNTER" then return nil end
     local ranged = recipient.rangedSubclass

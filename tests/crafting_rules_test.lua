@@ -228,3 +228,15 @@ test("quiver and ammo pouch share one role and follow the ranged weapon", functi
     assert(R.BagUpgrade(pouch, hunter("CROSSBOW")) == nil, "a crossbow shoots bolts, not bullets")
     assert(R.BagUpgrade(quiver, hunter(nil, {})) == 8, "an unknown ranged weapon is not filtered")
 end)
+
+test("elixirs are offered only for stats the spec ranks", function()
+    local R = load()
+    local agility = {kind = "consumable", consumable = "ELIXIR", elixirStat = "ITEM_MOD_AGILITY_SHORT", minLevel = 15}
+    local intellect = {kind = "consumable", consumable = "ELIXIR", elixirStat = "ITEM_MOD_INTELLECT_SHORT", minLevel = 15}
+    local armor = {kind = "consumable", consumable = "ELIXIR", elixirStat = "RESISTANCE0_NAME", minLevel = 15}
+    local warrior = {class = "WARRIOR", spec = "FURY", level = 30}
+    assert(R.Consumable(agility, ylva) == "ELIXIR:ITEM_MOD_AGILITY_SHORT")
+    assert(R.Consumable(intellect, warrior) == nil, "no intellect elixir for a warrior")
+    assert(R.Consumable(armor, ylva) == nil, "armor alone weighs too little")
+    assert(R.Consumable(agility, {class = "HUNTER", spec = "BEAST_MASTERY", level = 10}) == nil, "level too low")
+end)

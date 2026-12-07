@@ -194,7 +194,12 @@ local function talentButtons()
                 local ok, border = pcall(frame.CreateTexture, frame, nil, "OVERLAY")
                 if ok and border then
                     local setup = pcall(function()
+                        -- The action button border is a glow ring on an opaque black square:
+                        -- it needs additive blending, and the ring only fills the middle of
+                        -- the texture, so crop it to sit on the button edge.
                         border:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
+                        if border.SetBlendMode then border:SetBlendMode("ADD") end
+                        if border.SetTexCoord then border:SetTexCoord(0.21, 0.79, 0.21, 0.79) end
                         border:SetAllPoints(frame)
                         border:Hide()
                     end)

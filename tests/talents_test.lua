@@ -338,3 +338,35 @@ test("refresh hides a texture whose talent outline setup throws", function()
         assert(not border.shown and not talent.talentMark, "failed setup leaves no visible or cached overlay")
     end)
 end)
+
+test("talent outline blends additively and is cropped to the ring", function()
+    local ns = {}
+    loadAddon("Modules/Talents/Model.lua", ns)
+    loadAddon("Modules/Talents/View.lua", ns)
+    local guide = ns.TalentGuide
+    local name = "Konzentriertes Feuer"
+    local border = {
+        SetTexture = function() end,
+        SetAllPoints = function() end,
+        SetBlendMode = function(self, mode) self.blend = mode end,
+        SetTexCoord = function(self, ...) self.coords = {...} end,
+        Show = function(self) self.shown = true end,
+        Hide = function(self) self.shown = false end,
+    }
+    local talent = {spellName = name, CreateTexture = function() return border end}
+    guide.RankLookup = function()
+        return function(spell) if spell == name then return 0 end end
+    end
+    withGlobals({
+        UnitClass = function() return "Jäger", "HUNTER" end,
+        PlayerSpellsFrame = {GetChildren = function() return talent end},
+        ClassTalentFrame = false,
+    }, function()
+        guide.Refresh()
+        assert(border.shown, "the recommended talent is outlined")
+        assert(border.blend == "ADD", "the border's black background must not cover the icon")
+        local c = border.coords
+        assert(c and #c == 4 and c[1] > 0 and c[2] < 1 and c[3] > 0 and c[4] < 1,
+            "the texture is cropped so the ring sits on the button edge")
+    end)
+end)

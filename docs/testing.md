@@ -112,3 +112,7 @@ Neu: Fehlerisolierung pro Modul beim Laden und Aktualisieren, gedrosselter Junk-
 Das Fenster ist jetzt 880 Pixel breit, und jeder Reiter zeigt zwei Spalten wie Forever Fishing. Allgemein: links Spieler-, Ziel- und Gruppenrahmen sowie Zauberleiste, rechts Erfahrung, Layout und Komfort. Klassen: links die Klassenanzeige, rechts die Tastenkürzel. Aussehen: links Klassenfarbe, Aktionsleisten und Minikarte, rechts Inventar und Einheitenrahmen. Profile: links Name und Knöpfe, rechts die Erklärung. Scrollleiste und der Hinweis „Weitere Einstellungen unten“ bleiben gleich.
 
 Ein neuer Offline-Test baut das Fenster mit Platzhalter-Widgets und prüft, dass alle vier Reiter zwei nicht überlappende Spalten haben. Im Client zu prüfen: abgeschnittene oder überlappende deutsche Texte, die Breite auf kleinen Bildschirmen, und ob Scrollleiste und Hinweis auf Allgemein weiter erscheinen.
+
+## Talent-Ratgeber: Markierung ohne schwarzes Feld
+
+Der Rahmen um das empfohlene Talent nutzte die Aktionsleisten-Rahmentextur ohne additive Überblendung. Deren schwarzer Hintergrund deckte das Talentsymbol ab, sichtbar als schwarzes Quadrat mit kleinem Goldrahmen (gemeldet bei einer Disziplin-Priesterin auf „Sühne“). Jetzt wird die Textur mit `ADD` gezeichnet und auf den Ring zugeschnitten. Im Client zu prüfen: Talentfenster öffnen, das empfohlene Talent zeigt sein Symbol mit goldenem Rand auf der Buttonkante.

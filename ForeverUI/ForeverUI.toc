@@ -3,7 +3,7 @@
 ## Notes: Class controls and XP tools in an ornate gold and petrol style.
 ## Author: tom4711
 ## Version: 0.2
-## SavedVariables: ForeverUIProfilesDB
+## SavedVariables: ForeverUIProfilesDB, ForeverUIRestedDB
 ## SavedVariablesPerCharacter: ForeverUICharDB
 
 Locales.lua
@@ -62,6 +62,7 @@ Modules/XP/Model.lua
 Modules/XP/View.lua
 Modules/XP/Controller.lua
 Modules/Rested/Model.lua
+Modules/Rested/Controller.lua
 UI/Preview.lua
 UI/Bindings.lua
 Modules/Talents/Model.lua

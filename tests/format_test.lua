@@ -43,3 +43,12 @@ test("brilliance and gift bindings name the ally", function()
     assert(english.BIND_GIFT_OF_THE_WILD == "Gift of the Wild on an ally")
     assert(ns.L.BIND_GIFT_OF_THE_WILD == "Gabe der Wildnis auf Verbündete")
 end)
+
+test("spans use hours below a day and days above", function()
+    local ns = {}
+    withGlobals({GetLocale = function() return "enUS" end}, function()
+        loadAddon("Locales.lua", ns); loadAddon("Core/Format.lua", ns)
+    end)
+    local F = ns.Format
+    assert(F.Span(1800) == "<1 h" and F.Span(9 * 3600) == "9 h" and F.Span(50 * 3600) == "2 d" and F.Span(nil) == "–")
+end)

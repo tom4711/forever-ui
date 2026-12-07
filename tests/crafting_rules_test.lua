@@ -175,3 +175,39 @@ test("a bag of unknown family is never treated as the smallest normal bag", func
     assert(R.BagUpgrade({kind = "bag", bagSlots = 8, bagFamily = "NORMAL"}, onlyUnknown) == nil,
         "four occupied slots, none known as normal: nothing to compare with")
 end)
+
+test("stat diff lists what changes against the replaced item, counted stats first", function()
+    local Rules = load()
+    -- Thomas's cloak: Dunkler Lederumhang replaces Umhang des Wachhauptmanns.
+    local new = {kind = "armor", slot = "INVTYPE_CLOAK", name = "Dunkler Lederumhang",
+        stats = {RESISTANCE0_NAME = 18, ITEM_MOD_STRENGTH_SHORT = 2, ITEM_MOD_AGILITY_SHORT = 3}}
+    local old = {kind = "armor", slot = "INVTYPE_CLOAK", name = "Umhang des Wachhauptmanns",
+        stats = {RESISTANCE0_NAME = 23, ITEM_MOD_STAMINA_SHORT = 7}}
+    local gain = Rules.Upgrade(new, ylva, function(slot) if slot == 15 then return old end end)
+    assert(gain and gain.replaced and gain.replaced[1] == old, "the upgrade names the replaced item")
+    local diff = Rules.StatDiff(new, gain.replaced, "HUNTER", "BEAST_MASTERY")
+    local keys = {}
+    for i, row in ipairs(diff) do keys[i] = row.key end
+    assert(table.concat(keys, ",") ==
+        "ITEM_MOD_AGILITY_SHORT,ITEM_MOD_STAMINA_SHORT,RESISTANCE0_NAME,ITEM_MOD_STRENGTH_SHORT", table.concat(keys, ","))
+    assert(diff[1].delta == 3 and math.abs(diff[1].weight - 0.6) < 1e-6)
+    assert(diff[2].delta == -7 and math.abs(diff[2].weight - 0.2) < 1e-6)
+    assert(diff[3].delta == -5)
+    assert(diff[4].delta == 2 and diff[4].weight == 0, "strength does not count for a hunter")
+end)
+
+test("stat diff against an empty slot lists all stats and skips unchanged ones", function()
+    local Rules = load()
+    local a = {kind = "armor", stats = {ITEM_MOD_AGILITY_SHORT = 4, ITEM_MOD_STAMINA_SHORT = 2}}
+    local b = {kind = "armor", stats = {ITEM_MOD_AGILITY_SHORT = 4, ITEM_MOD_STAMINA_SHORT = 5}}
+    local empty = Rules.StatDiff(a, {}, "HUNTER", "BEAST_MASTERY")
+    assert(#empty == 2 and empty[1].key == "ITEM_MOD_AGILITY_SHORT" and empty[1].delta == 4)
+    local diff = Rules.StatDiff(b, {a}, "HUNTER", "BEAST_MASTERY")
+    assert(#diff == 1 and diff[1].key == "ITEM_MOD_STAMINA_SHORT" and diff[1].delta == 3)
+    local bow = {kind = "weapon", slot = "INVTYPE_RANGED", subclass = "BOW", dps = 12,
+        stats = {ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 12}}
+    local oldBow = {kind = "weapon", slot = "INVTYPE_RANGED", subclass = "BOW", dps = 9,
+        stats = {ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 9}}
+    local dps = Rules.StatDiff(bow, {oldBow}, "HUNTER", "BEAST_MASTERY")
+    assert(dps[1].key == "ITEM_MOD_DAMAGE_PER_SECOND_SHORT" and dps[1].delta == 3 and dps[1].weight == 10)
+end)

@@ -109,6 +109,8 @@ function List.Build(characters, recipientKey, info, now)
                                 local gain = Rules.Upgrade(item, recipient, equippedInfo)
                                 if gain then
                                     entry.gain = gain
+                                    entry.diff = Rules.StatDiff(item, gain.replaced, recipient.class, recipient.spec)
+                                entry.replaced = gain.replaced
                                     result.upgrades[#result.upgrades + 1] = finish()
                                 end
                             end
@@ -116,7 +118,10 @@ function List.Build(characters, recipientKey, info, now)
                             local future = {}
                             for key, value in pairs(recipient) do future[key] = value end
                             future.level = minLevel
-                            if not slotsLoading(item) and Rules.Upgrade(item, future, equippedInfo) then
+                            local gain = not slotsLoading(item) and Rules.Upgrade(item, future, equippedInfo)
+                            if gain then
+                                entry.diff = Rules.StatDiff(item, gain.replaced, recipient.class, recipient.spec)
+                                entry.replaced = gain.replaced
                                 result.soon[#result.soon + 1] = finish()
                             end
                         end

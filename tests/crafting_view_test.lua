@@ -224,3 +224,17 @@ test("character management deletes other characters but never the current one", 
         assert(buttons[1].shown == false, "the row of a deleted character is hidden")
     end)
 end)
+
+test("Format returns the stat changes, counted ones colored", function()
+    local ns, View = loadView()
+    local diff = {
+        {key = "ITEM_MOD_AGILITY_SHORT", delta = 3, weight = 0.6},
+        {key = "ITEM_MOD_STAMINA_SHORT", delta = -7, weight = 0.2},
+        {key = "ITEM_MOD_STRENGTH_SHORT", delta = 2, weight = 0},
+    }
+    local _, _, _, changes = View.Format(entry(1, {}, {gain = {percent = 16, score = 2.16, old = 1.86}, diff = diff}), info)
+    assert(changes:find("+3 Bew", 1, true) and changes:find("-7 Ausd", 1, true) and changes:find("+2 Stä", 1, true), changes)
+    assert(changes:find("|cff", 1, true), "counted stats are colored")
+    local _, _, _, none = View.Format(entry(1, {}), info)
+    assert(none == "")
+end)

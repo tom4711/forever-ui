@@ -14,8 +14,8 @@ local CHECK = "|TInterface\\Buttons\\UI-CheckBox-Check:14|t"
 local panel, content, scroll, bar, forButton, coverageButton, render
 local recipient
 local coverageOpen = true
-local pools = {text = {}, cell = {}}
-local used = {text = {}, cell = 0}
+local pools = {text = {}, cell = {}, hover = {}}
+local used = {text = {}, cell = 0, hover = 0}
 local pendingInfo = false
 
 local function plainName(key)
@@ -117,7 +117,41 @@ local function statusText(entry, info)
     return table.concat(texts, "; ")
 end
 
--- Returns the headline (name and gain), the status line and "crafter · profession".
+local GOOD, BAD, NEUTRAL = "|cff40ff40", "|cffff5050", "|cff999999"
+
+local function statNames(key)
+    local names = L.CRAFT_STATS and L.CRAFT_STATS[key]
+    if names then return names[1], names[2] end
+    local client = _G[key]
+    local name = type(client) == "string" and client or tostring(key)
+    return name, name
+end
+
+local function number(value)
+    local text = value == math.floor(value) and string.format("%d", value) or string.format("%.1f", value)
+    return (text:gsub("%.", L.CRAFT_DECIMAL))
+end
+
+local function signed(value)
+    return (value > 0 and "+" or "") .. number(value)
+end
+
+local function diffColor(row)
+    if row.weight <= 0 then return NEUTRAL end
+    return row.delta > 0 and GOOD or BAD
+end
+
+-- One line of stat changes; stats that count for the spec are green or red, the rest grey.
+local function changesText(diff)
+    local pieces = {}
+    for _, row in ipairs(diff or {}) do
+        local short = statNames(row.key)
+        pieces[#pieces + 1] = diffColor(row) .. signed(row.delta) .. " " .. short .. "|r"
+    end
+    return table.concat(pieces, "  ")
+end
+
+-- Returns the headline (name and gain), the status line, "crafter · profession" and the stat changes.
 function View.Format(entry, info, section)
     local main = entry.item.name or ("#" .. tostring(entry.item.id))
     if entry.extraSlots then
@@ -140,7 +174,29 @@ function View.Format(entry, info, section)
     local who = plainName(entry.crafter)
     if entry.profession then who = who .. " · " .. entry.profession end
     if entry.own then who = who .. " (" .. L.CRAFT_OWN .. ")" end
-    return main, statusText(entry, info), who
+    return main, statusText(entry, info), who, changesText(entry.diff)
+end
+
+local function showEntryTooltip(frame)
+    local entry = frame.entry
+    if not entry then return end
+    GameTooltip:SetOwner(frame, "ANCHOR_RIGHT")
+    GameTooltip:SetText(entry.item.name or ("#" .. tostring(entry.item.id)), T.goldLight[1], T.goldLight[2], T.goldLight[3])
+    local names = {}
+    for _, old in ipairs(entry.replaced or {}) do names[#names + 1] = old.name or ("#" .. tostring(old.id)) end
+    GameTooltip:AddLine(#names > 0 and L.CRAFT_REPLACES:format(table.concat(names, ", ")) or L.CRAFT_REPLACES_EMPTY,
+        T.text[1], T.text[2], T.text[3])
+    for _, row in ipairs(entry.diff or {}) do
+        local _, long = statNames(row.key)
+        local note = row.weight > 0 and L.CRAFT_COUNTS:format(number(row.weight)) or L.CRAFT_NOT_COUNTED
+        GameTooltip:AddDoubleLine(diffColor(row) .. signed(row.delta) .. " " .. long .. "|r", note,
+            T.text[1], T.text[2], T.text[3], T.muted[1], T.muted[2], T.muted[3])
+    end
+    if entry.gain then
+        GameTooltip:AddLine(L.CRAFT_SCORE:format(number(math.floor(entry.gain.old * 100 + 0.5) / 100),
+            number(math.floor(entry.gain.score * 100 + 0.5) / 100)), T.muted[1], T.muted[2], T.muted[3])
+    end
+    GameTooltip:Show()
 end
 
 local function stateColor(state)
@@ -178,6 +234,21 @@ local function showCellTooltip(frame)
         GameTooltip:AddLine(hint, T.quest[1], T.quest[2], T.quest[3])
     end
     GameTooltip:Show()
+end
+
+local function takeHover()
+    used.hover = used.hover + 1
+    local frame = pools.hover[used.hover]
+    if not frame then
+        frame = CreateFrame("Frame", nil, content)
+        frame:EnableMouse(true)
+        frame:SetScript("OnEnter", showEntryTooltip)
+        frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        pools.hover[used.hover] = frame
+    end
+    frame:ClearAllPoints()
+    frame:Show()
+    return frame
 end
 
 local function takeCell()
@@ -251,7 +322,8 @@ local function drawSection(title, entries, section, y)
     heading:SetText(title)
     y = y + 24
     for _, entry in ipairs(entries) do
-        local main, status, who = View.Format(entry, ns.CraftItems.Info, section)
+        local main, status, who, changes = View.Format(entry, ns.CraftItems.Info, section)
+        local top = y
         local right = takeText(11)
         right:SetPoint("TOPRIGHT", content, "TOPLEFT", CONTENT_WIDTH, -y)
         right:SetWidth(210)
@@ -265,6 +337,14 @@ local function drawSection(title, entries, section, y)
         line:SetTextColor(unpack(T.text))
         line:SetText(main)
         y = y + height(line, 16)
+        if changes ~= "" then
+            local stats = takeText(11)
+            stats:SetPoint("TOPLEFT", content, "TOPLEFT", 20, -y)
+            stats:SetWidth(CONTENT_WIDTH - 24)
+            stats:SetTextColor(unpack(T.text))
+            stats:SetText(changes)
+            y = y + height(stats, 14)
+        end
         if status ~= "" and section ~= "soon" then
             local detail = takeText(11)
             detail:SetPoint("TOPLEFT", content, "TOPLEFT", 20, -y)
@@ -272,6 +352,12 @@ local function drawSection(title, entries, section, y)
             detail:SetTextColor(unpack(stateColor(entry.status.state)))
             detail:SetText(status)
             y = y + height(detail, 14)
+        end
+        if entry.diff then
+            local hover = takeHover()
+            hover.entry = entry
+            hover:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -top)
+            hover:SetSize(CONTENT_WIDTH, y - top)
         end
         y = y + 6
     end
@@ -287,6 +373,8 @@ function View.Render(list, rows)
     end
     for index = 1, #pools.cell do pools.cell[index]:Hide() end
     used.cell = 0
+    for index = 1, #pools.hover do pools.hover[index]:Hide(); pools.hover[index].entry = nil end
+    used.hover = 0
 
     local y = drawCoverage(rows, 0)
     if list.loading and list.loading > 0 then

@@ -468,3 +468,31 @@ en.CRAFT_HINT_BAGS = "Open your bags"; de.CRAFT_HINT_BAGS = "Taschen öffnen"
 en.CRAFT_HINT_BANK = "Open the bank"; de.CRAFT_HINT_BANK = "Bank öffnen"
 en.CRAFT_HINT_MAIL = "Open the mailbox"; de.CRAFT_HINT_MAIL = "Briefkasten öffnen"
 en.CRAFT_HINT_RECIPES = "Open %s"; de.CRAFT_HINT_RECIPES = "%s öffnen"
+en.CRAFT_REPLACES = "Replaces: %s"; de.CRAFT_REPLACES = "Ersetzt: %s"
+en.CRAFT_REPLACES_EMPTY = "Slot is empty"; de.CRAFT_REPLACES_EMPTY = "Platz ist leer"
+en.CRAFT_COUNTS = "counts x%s"; de.CRAFT_COUNTS = "zählt x%s"
+en.CRAFT_NOT_COUNTED = "does not count"; de.CRAFT_NOT_COUNTED = "zählt nicht"
+en.CRAFT_SCORE = "Score: %s -> %s"; de.CRAFT_SCORE = "Wertung: %s -> %s"
+-- Short and long stat names, keyed by the GetItemStats keys.
+en.CRAFT_STATS = {
+    ITEM_MOD_STRENGTH_SHORT = {"Str", "Strength"}, ITEM_MOD_AGILITY_SHORT = {"Agi", "Agility"},
+    ITEM_MOD_STAMINA_SHORT = {"Sta", "Stamina"}, ITEM_MOD_INTELLECT_SHORT = {"Int", "Intellect"},
+    ITEM_MOD_SPIRIT_SHORT = {"Spi", "Spirit"}, ITEM_MOD_HIT_RATING_SHORT = {"Hit", "Hit"},
+    ITEM_MOD_CRIT_RATING_SHORT = {"Crit", "Critical strike"}, ITEM_MOD_SPELL_POWER_SHORT = {"SP", "Spell power"},
+    ITEM_MOD_SPELL_HEALING_DONE_SHORT = {"Heal", "Healing"}, ITEM_MOD_MANA_REGENERATION_SHORT = {"MP5", "Mana per 5 sec."},
+    ITEM_MOD_ATTACK_POWER_SHORT = {"AP", "Attack power"}, ITEM_MOD_RANGED_ATTACK_POWER_SHORT = {"RAP", "Ranged attack power"},
+    ITEM_MOD_EXPERTISE_RATING_SHORT = {"Exp", "Expertise"}, ITEM_MOD_HASTE_RATING_SHORT = {"Haste", "Haste"},
+    ITEM_MOD_BLOCK_RATING_SHORT = {"Block", "Block"}, ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = {"Def", "Defense"},
+    RESISTANCE0_NAME = {"Armor", "Armor"}, ITEM_MOD_DAMAGE_PER_SECOND_SHORT = {"DPS", "Damage per second"},
+}
+de.CRAFT_STATS = {
+    ITEM_MOD_STRENGTH_SHORT = {"Stä", "Stärke"}, ITEM_MOD_AGILITY_SHORT = {"Bew", "Beweglichkeit"},
+    ITEM_MOD_STAMINA_SHORT = {"Ausd", "Ausdauer"}, ITEM_MOD_INTELLECT_SHORT = {"Int", "Intelligenz"},
+    ITEM_MOD_SPIRIT_SHORT = {"Wil", "Willenskraft"}, ITEM_MOD_HIT_RATING_SHORT = {"Treff", "Trefferchance"},
+    ITEM_MOD_CRIT_RATING_SHORT = {"Krit", "Kritische Treffer"}, ITEM_MOD_SPELL_POWER_SHORT = {"ZM", "Zaubermacht"},
+    ITEM_MOD_SPELL_HEALING_DONE_SHORT = {"Heil", "Heilung"}, ITEM_MOD_MANA_REGENERATION_SHORT = {"MP5", "Mana alle 5 Sek."},
+    ITEM_MOD_ATTACK_POWER_SHORT = {"AK", "Angriffskraft"}, ITEM_MOD_RANGED_ATTACK_POWER_SHORT = {"DAK", "Distanzangriffskraft"},
+    ITEM_MOD_EXPERTISE_RATING_SHORT = {"Wk", "Waffenkunde"}, ITEM_MOD_HASTE_RATING_SHORT = {"Tempo", "Tempo"},
+    ITEM_MOD_BLOCK_RATING_SHORT = {"Block", "Blocken"}, ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = {"Vert", "Verteidigung"},
+    RESISTANCE0_NAME = {"Rüst", "Rüstung"}, ITEM_MOD_DAMAGE_PER_SECOND_SHORT = {"DPS", "Schaden pro Sekunde"},
+}

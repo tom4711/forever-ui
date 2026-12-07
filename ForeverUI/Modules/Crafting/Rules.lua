@@ -126,21 +126,55 @@ function Rules.Upgrade(item, recipient, equippedInfo)
     local score = Weights.Score(item, recipient.class, recipient.spec)
     local function equipped(slot) return equippedInfo and equippedInfo(slot) or nil end
     local function value(info) return info and Weights.Score(info, recipient.class, recipient.spec) or 0 end
-    local old, filled
+    local old, filled, replaced
     local main = equipped(16)
     if item.slot == "INVTYPE_2HWEAPON" then
         local off = equipped(17)
         old, filled = value(main) + value(off), (main or off) ~= nil
+        replaced = {}
+        if main then replaced[#replaced + 1] = main end
+        if off then replaced[#replaced + 1] = off end
     else
         local twoHanded = main and main.slot == "INVTYPE_2HWEAPON"
         for _, slot in ipairs(slots) do
             local info = (slot == 17 and twoHanded) and main or equipped(slot)
             local current = value(info)
-            if old == nil or current < old then old, filled = current, info ~= nil end
+            if old == nil or current < old then old, filled, replaced = current, info ~= nil, {info} end
         end
     end
     if score <= old then return nil end
-    return {score = score, old = old, percent = old > 0 and (score - old) / old * 100 or nil, filled = filled}
+    return {score = score, old = old, percent = old > 0 and (score - old) / old * 100 or nil, filled = filled,
+        replaced = replaced}
+end
+
+-- What changes against the replaced items: {key, delta, weight} per stat, counted stats
+-- first (by weighted change), then the rest (by size of change). Pure logic.
+function Rules.StatDiff(item, replaced, class, spec)
+    local Weights = ns.CraftWeights
+    local deltas = {}
+    for key, value in pairs(type(item) == "table" and item.stats or {}) do
+        deltas[key] = (deltas[key] or 0) + (tonumber(value) or 0)
+    end
+    for _, old in ipairs(replaced or {}) do
+        for key, value in pairs(type(old) == "table" and old.stats or {}) do
+            deltas[key] = (deltas[key] or 0) - (tonumber(value) or 0)
+        end
+    end
+    local rows = {}
+    for key, delta in pairs(deltas) do
+        if delta ~= 0 then
+            rows[#rows + 1] = {key = key, delta = delta, weight = Weights.KeyWeight(key, item, class, spec)}
+        end
+    end
+    table.sort(rows, function(a, b)
+        local ca, cb = a.weight > 0, b.weight > 0
+        if ca ~= cb then return ca end
+        local va = math.abs(a.delta * (ca and a.weight or 1))
+        local vb = math.abs(b.delta * (cb and b.weight or 1))
+        if va ~= vb then return va > vb end
+        return a.key < b.key
+    end)
+    return rows
 end
 
 function Rules.BagUpgrade(item, recipient)

@@ -182,6 +182,17 @@ local function dpsCounts(item, class, dpsWeight)
     return dpsWeight
 end
 
+Weights.DPS_KEY = "ITEM_MOD_DAMAGE_PER_SECOND_SHORT"
+
+-- Weight of one point of a stat for this item, class and spec (weapon dps included).
+function Weights.KeyWeight(key, item, class, spec)
+    local weights, dpsWeight = Weights.For(class, spec)
+    if key == Weights.DPS_KEY then
+        return type(item) == "table" and item.kind == "weapon" and dpsCounts(item, class, dpsWeight) or 0
+    end
+    return weights[key] or 0
+end
+
 function Weights.Score(item, class, spec)
     if type(item) ~= "table" then return 0 end
     local weights, dpsWeight = Weights.For(class, spec)

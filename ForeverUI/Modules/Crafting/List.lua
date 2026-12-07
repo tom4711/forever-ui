@@ -157,6 +157,25 @@ function List.Build(characters, recipientKey, info, now)
     end
 
     local enchanters = enchantersFor(characters, recipientKey)
+    -- Best enchant any enchanter knows for this item; without captured enchants only who can enchant.
+    local function enchantHint(entry, item, who)
+        if #enchanters == 0 then return end
+        local best, bestValue, known = nil, 0, false
+        for _, key in ipairs(enchanters) do
+            local list = characters[key].enchants
+            if type(list) == "table" and #list > 0 then
+                known = true
+                local enchant = Rules.BestEnchant(item, list, who.class, who.spec)
+                local value = enchant and enchant.amount * ns.CraftWeights.KeyWeight(enchant.stat, item, who.class, who.spec) or 0
+                if enchant and value > bestValue then best, bestValue = {crafter = key, name = enchant.name}, value end
+            end
+        end
+        if best then
+            entry.enchanters, entry.enchant = {best.crafter}, best
+        elseif not known then
+            entry.enchanters = enchanters
+        end
+    end
     local byItem = Materials.ByItem(characters)
     local consumables = {}
     local seen = {}
@@ -187,7 +206,7 @@ function List.Build(characters, recipientKey, info, now)
                                     entry.diff = Rules.StatDiff(item, gain.replaced, recipient.class, recipient.spec)
                                     entry.replaced = gain.replaced
                                     -- Not bound yet: it can be mailed to an enchanter before it is worn.
-                                    if item.bind == "equip" and #enchanters > 0 then entry.enchanters = enchanters end
+                                    if item.bind == "equip" then enchantHint(entry, item, recipient) end
                                     result.upgrades[#result.upgrades + 1] = finish()
                                 end
                             end
@@ -200,7 +219,7 @@ function List.Build(characters, recipientKey, info, now)
                                 entry.diff = Rules.StatDiff(item, gain.replaced, recipient.class, recipient.spec)
                                     entry.replaced = gain.replaced
                                     -- Not bound yet: it can be mailed to an enchanter before it is worn.
-                                    if item.bind == "equip" and #enchanters > 0 then entry.enchanters = enchanters end
+                                    if item.bind == "equip" then enchantHint(entry, item, recipient) end
                                 result.soon[#result.soon + 1] = finish()
                             end
                         end

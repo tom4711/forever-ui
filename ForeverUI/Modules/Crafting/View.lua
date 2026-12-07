@@ -161,6 +161,9 @@ end
 View.Number = number
 
 local function enchantHint(entry)
+    if entry.enchant then
+        return L.CRAFT_ENCHANT_BEST:format(plainName(entry.enchant.crafter), entry.enchant.name or "?")
+    end
     if not entry.enchanters or #entry.enchanters == 0 then return nil end
     local names = {}
     for _, key in ipairs(entry.enchanters) do names[#names + 1] = plainName(key) end

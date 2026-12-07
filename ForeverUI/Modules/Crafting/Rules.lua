@@ -257,3 +257,59 @@ end
 function Rules.Bound(item, crafterKey, recipientKey)
     return type(item) == "table" and item.bind == "pickup" and crafterKey ~= recipientKey
 end
+
+-- Enchant slot words as the client names them (German and English) and the item slots they fit.
+local ENCHANT_SLOTS = {
+    Armschiene = "WRIST", Bracer = "WRIST", Brust = "CHEST", Chest = "CHEST", Umhang = "CLOAK", Cloak = "CLOAK",
+    Stiefel = "FEET", Boots = "FEET", Handschuhe = "HANDS", Gloves = "HANDS", Schild = "SHIELD", Shield = "SHIELD",
+    Waffe = "WEAPON", Weapon = "WEAPON", Zweihandwaffe = "2H", ["2H Weapon"] = "2H",
+}
+local ITEM_ENCHANT_SLOTS = {
+    INVTYPE_WRIST = {WRIST = true}, INVTYPE_CHEST = {CHEST = true}, INVTYPE_ROBE = {CHEST = true},
+    INVTYPE_CLOAK = {CLOAK = true}, INVTYPE_FEET = {FEET = true}, INVTYPE_HAND = {HANDS = true},
+    INVTYPE_SHIELD = {SHIELD = true}, INVTYPE_WEAPON = {WEAPON = true}, INVTYPE_WEAPONMAINHAND = {WEAPON = true},
+    INVTYPE_WEAPONOFFHAND = {WEAPON = true}, INVTYPE_2HWEAPON = {WEAPON = true, ["2H"] = true},
+}
+
+-- Reads "Brust - Minderwertige Ausdauer" plus "... die Ausdauer des Trägers um 2 erhöht." into
+-- {slot, stat, amount}; statNames maps stat keys to {short, long}. Unknown slot or effect: nil.
+function Rules.ParseEnchant(name, description, statNames)
+    if type(name) ~= "string" or type(description) ~= "string" or type(statNames) ~= "table" then return nil end
+    local prefix = name:match("^(.-)%s+%-%s+")
+    local slot = prefix and ENCHANT_SLOTS[prefix]
+    if not slot then return nil end
+    local lower = description:lower()
+    -- The stat word must start a word: "Brustrüstung" does not mean armor.
+    local function startsWord(word)
+        local from = 1
+        while true do
+            local at = lower:find(word, from, true)
+            if not at then return false end
+            local before = at > 1 and lower:sub(at - 1, at - 1) or " "
+            if not before:match("[%w\128-\255]") then return true end
+            from = at + 1
+        end
+    end
+    for key, pair in pairs(statNames) do
+        local long = type(pair) == "table" and pair[2]
+        if type(long) == "string" and startsWord(long:lower()) then
+            local amount = tonumber(description:match("(%d+)"))
+            if amount then return {slot = slot, stat = key, amount = amount} end
+        end
+    end
+    return nil
+end
+
+-- The enchant with the highest weighted value that fits the item's slot, or nil.
+function Rules.BestEnchant(item, enchants, class, spec)
+    local fits = type(item) == "table" and ITEM_ENCHANT_SLOTS[item.slot]
+    if not fits then return nil end
+    local best, bestValue = nil, 0
+    for _, enchant in ipairs(enchants or {}) do
+        if fits[enchant.slot] then
+            local value = (tonumber(enchant.amount) or 0) * ns.CraftWeights.KeyWeight(enchant.stat, item, class, spec)
+            if value > bestValue then best, bestValue = enchant, value end
+        end
+    end
+    return best
+end

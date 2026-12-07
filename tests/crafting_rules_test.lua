@@ -240,3 +240,32 @@ test("elixirs are offered only for stats the spec ranks", function()
     assert(R.Consumable(armor, ylva) == nil, "armor alone weighs too little")
     assert(R.Consumable(agility, {class = "HUNTER", spec = "BEAST_MASTERY", level = 10}) == nil, "level too low")
 end)
+
+local STAT_NAMES = {ITEM_MOD_STAMINA_SHORT = {"Ausd", "Ausdauer"}, ITEM_MOD_AGILITY_SHORT = {"Bew", "Beweglichkeit"},
+    ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = {"Vert", "Verteidigung"}, RESISTANCE0_NAME = {"Rüst", "Rüstung"}}
+
+test("enchant recipes are read from the client's name and description", function()
+    local R = load()
+    local chest = R.ParseEnchant("Brust - Minderwertige Ausdauer",
+        "Eine Brustrüstung dauerhaft so verzaubern, dass sie die Ausdauer des Trägers um 2 erhöht.", STAT_NAMES)
+    assert(chest and chest.slot == "CHEST" and chest.stat == "ITEM_MOD_STAMINA_SHORT" and chest.amount == 2)
+    local bracer = R.ParseEnchant("Armschiene - Schwache Abwehr",
+        "Armschienen dauerhaft so verzaubern, dass sie die Verteidigungsfertigkeit des Trägers um 3 erhöhen.", STAT_NAMES)
+    assert(bracer.slot == "WRIST" and bracer.stat == "ITEM_MOD_DEFENSE_SKILL_RATING_SHORT" and bracer.amount == 3)
+    assert(R.ParseEnchant("Verzauberte Laute", "Stellt eine verzauberte Laute her.", STAT_NAMES) == nil)
+    assert(R.ParseEnchant("Brust - Geringe Gesundheit", "… die Gesundheit um 15 erhöht.", STAT_NAMES) == nil, "unknown effect")
+end)
+
+test("the best learned enchant for a slot follows the stat weights", function()
+    local R = load()
+    local enchants = {
+        {name = "Umhang - Geringer Schutz", slot = "CLOAK", stat = "RESISTANCE0_NAME", amount = 20},
+        {name = "Umhang - Geringe Beweglichkeit", slot = "CLOAK", stat = "ITEM_MOD_AGILITY_SHORT", amount = 1},
+        {name = "Brust - Minderwertige Ausdauer", slot = "CHEST", stat = "ITEM_MOD_STAMINA_SHORT", amount = 2},
+    }
+    local best = R.BestEnchant({kind = "armor", slot = "INVTYPE_CLOAK"}, enchants, "HUNTER", "BEAST_MASTERY")
+    assert(best and best.name == "Umhang - Geringe Beweglichkeit", best and best.name)
+    assert(R.BestEnchant({kind = "armor", slot = "INVTYPE_FEET"}, enchants, "HUNTER", "BEAST_MASTERY") == nil)
+    local robe = R.BestEnchant({kind = "armor", slot = "INVTYPE_ROBE"}, enchants, "HUNTER", "BEAST_MASTERY")
+    assert(robe and robe.slot == "CHEST")
+end)

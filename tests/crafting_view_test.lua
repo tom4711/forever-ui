@@ -317,3 +317,10 @@ test("Format adds the enchanting hint to the status line", function()
     local _, status = View.Format(entry(1, {}, {enchanters = {"Nixie-Realm"}}), info)
     assert(status:find("Nixie", 1, true) and status:find("verzaubern", 1, true), status)
 end)
+
+test("Format names the best enchant in the hint", function()
+    local _, View = loadView()
+    local _, status = View.Format(entry(1, {}, {enchanters = {"Nixie"},
+        enchant = {crafter = "Nixie-Realm", name = "Umhang - Geringe Beweglichkeit"}}), info)
+    assert(status:find("Umhang - Geringe Beweglichkeit", 1, true) and status:find("Nixie", 1, true), status)
+end)

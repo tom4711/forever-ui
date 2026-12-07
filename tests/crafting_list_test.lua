@@ -273,3 +273,24 @@ test("gear that binds on equip names the enchanters who can enchant it first", f
     assert(byId[600] and byId[600].enchanters and byId[600].enchanters[1] == "Nixie", "Nixie can enchant the cloak first")
     assert(byId[601] and byId[601].enchanters == nil, "soulbound on pickup cannot be mailed")
 end)
+
+test("the enchant hint names the best enchant an enchanter knows for the slot", function()
+    local L = load()
+    local cloak = {id = 610, kind = "armor", subclass = "CLOTH", slot = "INVTYPE_CLOAK", minLevel = 1, bind = "equip",
+        stats = {ITEM_MOD_AGILITY_SHORT = 4}}
+    local boots = {id = 611, kind = "armor", subclass = "LEATHER", slot = "INVTYPE_FEET", minLevel = 1, bind = "equip",
+        stats = {ITEM_MOD_AGILITY_SHORT = 4}}
+    local pool = {[610] = cloak, [611] = boots}
+    local c = {Ylva = crafter("HUNTER", 33, {Leatherworking = {list = {recipe(610), recipe(611)}}}), Nixie = crafter("WARLOCK", 10)}
+    c.Ylva.spec = "BEAST_MASTERY"
+    c.Nixie.professions = {Verzauberkunst = {skill = 50, max = 75}}
+    c.Nixie.enchants = {
+        {name = "Umhang - Geringer Schutz", slot = "CLOAK", stat = "RESISTANCE0_NAME", amount = 20},
+        {name = "Umhang - Geringe Beweglichkeit", slot = "CLOAK", stat = "ITEM_MOD_AGILITY_SHORT", amount = 1},
+    }
+    local list = L.Build(c, "Ylva", function(id) return pool[id] end, NOW)
+    local byId = {}
+    for _, e in ipairs(list.upgrades) do byId[e.item.id] = e end
+    assert(byId[610].enchant and byId[610].enchant.name == "Umhang - Geringe Beweglichkeit" and byId[610].enchant.crafter == "Nixie")
+    assert(byId[611].enchant == nil and byId[611].enchanters == nil, "Nixie knows nothing for boots, so no hint")
+end)

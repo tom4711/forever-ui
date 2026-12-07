@@ -20,6 +20,7 @@ local function withCrafting(globals, body)
     loadAddon("Core/Modules.lua", ns)
     loadAddon("Modules/Crafting/Store.lua", ns)
     loadAddon("Modules/Crafting/Weights.lua", ns)
+    loadAddon("Modules/Crafting/Rules.lua", ns)
     db = ns.CraftStore.Load(nil)
     base.ForeverUIAltsDB = db
     withGlobals(base, function()
@@ -564,5 +565,33 @@ test("an empty GetProfessions answer at login keeps the stored professions", fun
         character.professions = {Alchemie = {skill = 50, max = 75}}
         ns.Crafting.ScanCharacter()
         assert(character.professions.Alchemie and character.professions.Alchemie.skill == 50)
+    end)
+end)
+
+test("a modern scan stores learned enchants that have no item", function()
+    local globals = modernTradeskill()
+    local api = globals.C_TradeSkillUI
+    local ids = {101, 900}
+    api.GetAllRecipeIDs = function() return ids end
+    local info, schematic = api.GetRecipeInfo, api.GetRecipeSchematic
+    api.GetRecipeInfo = function(id)
+        if id == 900 then return {recipeID = 900, learned = true, name = "Brust - Minderwertige Ausdauer"} end
+        return info(id)
+    end
+    api.GetRecipeSchematic = function(id)
+        if id == 900 then return {quantityMin = 1, quantityMax = 1, reagentSlotSchematics = {}} end
+        return schematic(id)
+    end
+    api.GetRecipeDescription = function(id, reagents)
+        assert(type(reagents) == "table", "the client needs a reagents table")
+        return "Eine Brustrüstung dauerhaft so verzaubern, dass sie die Ausdauer des Trägers um 2 erhöht."
+    end
+    globals.GetLocale = function() return "deDE" end
+    withCrafting(globals, function(ns, character)
+        ns.L = {CRAFT_STATS = {ITEM_MOD_STAMINA_SHORT = {"Ausd", "Ausdauer"}}}
+        ns.Crafting.ScanRecipes("trade")
+        local enchants = character.enchants
+        assert(enchants and #enchants == 1 and enchants[1].slot == "CHEST" and enchants[1].amount == 2)
+        assert(#character.recipes["Lederverarbeitung"].list == 1, "the item recipe list is unchanged")
     end)
 end)

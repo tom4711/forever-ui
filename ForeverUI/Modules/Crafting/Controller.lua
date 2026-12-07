@@ -364,7 +364,17 @@ local function readModernRecipe(recipeID)
     local schematic = first(tradeSkillUI("GetRecipeSchematic"), recipeID, false)
     if type(schematic) ~= "table" then return nil end
     local item = R.Number(schematic.outputItemID)
-    if not item then return false end
+    if not item then
+        -- No item: an enchantment. Keep it if its slot and stat can be read.
+        local description = first(tradeSkillUI("GetRecipeDescription"), recipeID, {})
+        local enchant = ns.CraftRules and ns.CraftRules.ParseEnchant(text(info.name), text(description),
+            ns.L and ns.L.CRAFT_STATS)
+        if enchant then
+            enchant.recipe, enchant.name = recipeID, text(info.name)
+            return false, enchant
+        end
+        return false
+    end
     local made = math.min(R.Number(schematic.quantityMin) or 1, R.Number(schematic.quantityMax) or 1)
     local reagents, basic = {}, basicReagentType()
     for _, slot in ipairs(type(schematic.reagentSlotSchematics) == "table" and schematic.reagentSlotSchematics or {}) do
@@ -397,12 +407,14 @@ local function scanModern(character)
     local ids = first(tradeSkillUI("GetAllRecipeIDs"))
     -- An empty list means the window is not loaded yet; never overwrite with it.
     if type(ids) ~= "table" or #ids == 0 then return false end
-    local list = {}
+    local list, enchants = {}, {}
     for _, recipeID in ipairs(ids) do
-        local recipe = readModernRecipe(recipeID)
+        local recipe, enchant = readModernRecipe(recipeID)
         if recipe == nil then return false end
         if recipe then list[#list + 1] = recipe end
+        if enchant then enchants[#enchants + 1] = enchant end
     end
+    if #enchants > 0 then character.enchants = enchants end
     local previous = character.professions[name]
     local skill = type(child) == "table" and R.Number(child.skillLevel)
     if not skill or skill == 0 then skill = R.Number(base.skillLevel) end

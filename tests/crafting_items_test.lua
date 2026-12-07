@@ -1,7 +1,8 @@
 local function load(language)
     local ns = {Read = {}, L = language == "de"
         and {CRAFT_PATTERN_BAG_SLOTS = "(%d+) Platz", CRAFT_PATTERN_HEAL = "Gesundheit", CRAFT_PATTERN_MANA = "Mana", CRAFT_PATTERN_WELL_FED = "Satt",
-            CRAFT_STATS = {ITEM_MOD_AGILITY_SHORT = {"Bew", "Beweglichkeit"}, ITEM_MOD_INTELLECT_SHORT = {"Int", "Intelligenz"}}}
+            CRAFT_STATS = {ITEM_MOD_AGILITY_SHORT = {"Bew", "Beweglichkeit"}, ITEM_MOD_INTELLECT_SHORT = {"Int", "Intelligenz"}},
+            CRAFT_PATTERN_SPEED = "Tempo (%d+[,.]%d+)"}
         or {CRAFT_PATTERN_BAG_SLOTS = "(%d+) Slot", CRAFT_PATTERN_HEAL = "health", CRAFT_PATTERN_MANA = "mana", CRAFT_PATTERN_WELL_FED = "Well Fed"}}
     loadAddon("Core/Read.lua", ns)
     loadAddon("Modules/Crafting/Items.lua", ns)
@@ -183,5 +184,13 @@ test("an elixir names the stat and amount from its tooltip", function()
         assert(agi.consumable == "ELIXIR" and agi.elixirStat == "ITEM_MOD_AGILITY_SHORT" and agi.elixirAmount == 8)
         assert(I.Info(21).consumable == nil, "an elixir without a known stat is not offered")
         assert(I.Info(22).elixirStat == "ITEM_MOD_INTELLECT_SHORT", "flasks count as elixirs")
+    end)
+end)
+
+test("weapon speed is read from the tooltip", function()
+    withGlobals({C_Item = fakeItem({[30] = row("Axt", 20, 15, "INVTYPE_2HWEAPON", 2, 1, 2)}, {}, {}),
+        C_TooltipInfo = tooltip({[30] = {"Axt", "Zweihändig", "25 - 38 Schaden   Tempo 2,90"}})}, function()
+        local I = load("de")
+        assert(I.Info(30).speed == 2.9, tostring(I.Info(30).speed))
     end)
 end)

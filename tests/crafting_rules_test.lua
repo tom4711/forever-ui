@@ -269,3 +269,23 @@ test("the best learned enchant for a slot follows the stat weights", function()
     local robe = R.BestEnchant({kind = "armor", slot = "INVTYPE_ROBE"}, enchants, "HUNTER", "BEAST_MASTERY")
     assert(robe and robe.slot == "CHEST")
 end)
+
+local WORDS = {HEALTH = {"Gesundheit"}, MANA = {"Mana"}, ALL_STATS = {"alle Werte", "alle Attribute"}, WEAPON_DAMAGE = {"Schaden"}}
+
+test("health, mana, all stats and weapon damage enchants are converted by classic rules", function()
+    local R = load()
+    local health = R.ParseEnchant("Brust - Geringe Gesundheit", "… die Gesundheit des Trägers um 15 erhöht.", STAT_NAMES, WORDS)
+    assert(health and health.stat == "HEALTH" and health.amount == 15)
+    local all = R.ParseEnchant("Brust - Geringe Werte", "… alle Werte des Trägers um 1 erhöht.", STAT_NAMES, WORDS)
+    assert(all and all.stat == "ALL_STATS")
+    local dmg = R.ParseEnchant("Waffe - Geringes Schlagen", "… zusätzlich 2 Schaden zufügt.", STAT_NAMES, WORDS)
+    assert(dmg and dmg.slot == "WEAPON" and dmg.stat == "WEAPON_DAMAGE" and dmg.amount == 2)
+    local chest = {kind = "armor", slot = "INVTYPE_CHEST"}
+    -- Hunter: stamina 0.2, intellect 0.2, agility 0.6, strength 0, spirit 0.2.
+    assert(math.abs(R.EnchantValue(health, chest, "HUNTER", "BEAST_MASTERY") - 1.5 * 0.2) < 1e-6)
+    assert(math.abs(R.EnchantValue(all, chest, "HUNTER", "BEAST_MASTERY") - (0.2 + 0.2 + 0.6 + 0.2)) < 1e-6)
+    local axe = {kind = "weapon", slot = "INVTYPE_2HWEAPON", subclass = "AXE", speed = 2.5}
+    -- Warrior Fury: weapon damage first, 10 per dps; +2 damage at 2.5 speed = 0.8 dps.
+    assert(math.abs(R.EnchantValue(dmg, axe, "WARRIOR", "FURY") - 8) < 1e-6)
+    assert(R.EnchantValue(dmg, {kind = "weapon", slot = "INVTYPE_2HWEAPON"}, "WARRIOR", "FURY") == 0, "unknown speed counts 0")
+end)

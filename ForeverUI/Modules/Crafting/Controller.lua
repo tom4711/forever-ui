@@ -368,7 +368,7 @@ local function readModernRecipe(recipeID)
         -- No item: an enchantment. Keep it if its slot and stat can be read.
         local description = first(tradeSkillUI("GetRecipeDescription"), recipeID, {})
         local enchant = ns.CraftRules and ns.CraftRules.ParseEnchant(text(info.name), text(description),
-            ns.L and ns.L.CRAFT_STATS)
+            ns.L and ns.L.CRAFT_STATS, ns.L and ns.L.CRAFT_ENCHANT_WORDS)
         if enchant then
             enchant.recipe, enchant.name = recipeID, text(info.name)
             return false, enchant

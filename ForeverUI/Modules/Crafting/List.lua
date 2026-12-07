@@ -166,7 +166,7 @@ function List.Build(characters, recipientKey, info, now)
             if type(list) == "table" and #list > 0 then
                 known = true
                 local enchant = Rules.BestEnchant(item, list, who.class, who.spec)
-                local value = enchant and enchant.amount * ns.CraftWeights.KeyWeight(enchant.stat, item, who.class, who.spec) or 0
+                local value = enchant and Rules.EnchantValue(enchant, item, who.class, who.spec) or 0
                 if enchant and value > bestValue then best, bestValue = {crafter = key, name = enchant.name}, value end
             end
         end

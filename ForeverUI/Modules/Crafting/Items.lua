@@ -114,6 +114,13 @@ local function build(id)
 
     if class == 2 then
         info.kind, info.subclass = "weapon", WEAPON[subclass]
+        -- Speed is only in the tooltip ("Tempo 2,90"); unknown stays nil.
+        local lines = tooltipLines(id)
+        local pattern = ns.L and ns.L.CRAFT_PATTERN_SPEED
+        for _, line in ipairs(lines or {}) do
+            local speed = type(pattern) == "string" and line:match(pattern)
+            if speed then info.speed = tonumber((speed:gsub(",", "."))); break end
+        end
     elseif class == 4 then
         info.kind, info.subclass = "armor", ARMOR[subclass] or "MISC"
     elseif class == 1 and (subclass == 0 or subclass == 1) then

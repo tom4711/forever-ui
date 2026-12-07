@@ -273,7 +273,8 @@ local ITEM_ENCHANT_SLOTS = {
 
 -- Reads "Brust - Minderwertige Ausdauer" plus "... die Ausdauer des Trägers um 2 erhöht." into
 -- {slot, stat, amount}; statNames maps stat keys to {short, long}. Unknown slot or effect: nil.
-function Rules.ParseEnchant(name, description, statNames)
+-- words maps the pseudo stats HEALTH, MANA, ALL_STATS and WEAPON_DAMAGE to lists of phrases.
+function Rules.ParseEnchant(name, description, statNames, words)
     if type(name) ~= "string" or type(description) ~= "string" or type(statNames) ~= "table" then return nil end
     local prefix = name:match("^(.-)%s+%-%s+")
     local slot = prefix and ENCHANT_SLOTS[prefix]
@@ -297,7 +298,43 @@ function Rules.ParseEnchant(name, description, statNames)
             if amount then return {slot = slot, stat = key, amount = amount} end
         end
     end
+    -- Effects without a weighted stat, converted later by EnchantValue.
+    for _, key in ipairs({"ALL_STATS", "HEALTH", "MANA", "WEAPON_DAMAGE"}) do
+        local weapon = slot == "WEAPON" or slot == "2H"
+        if key ~= "WEAPON_DAMAGE" or weapon then
+            for _, phrase in ipairs(type(words) == "table" and type(words[key]) == "table" and words[key] or {}) do
+                if type(phrase) == "string" and startsWord(phrase:lower()) then
+                    local amount = tonumber(description:match("(%d+)"))
+                    if amount then return {slot = slot, stat = key, amount = amount} end
+                end
+            end
+        end
+    end
     return nil
+end
+
+local PRIMARY = {"ITEM_MOD_STRENGTH_SHORT", "ITEM_MOD_AGILITY_SHORT", "ITEM_MOD_STAMINA_SHORT",
+    "ITEM_MOD_INTELLECT_SHORT", "ITEM_MOD_SPIRIT_SHORT"}
+
+-- Weighted value of an enchant on this item. Classic rules: 10 health per stamina, 15 mana per
+-- intellect, "all stats" adds one point of each primary stat, extra weapon damage is damage / speed in dps.
+function Rules.EnchantValue(enchant, item, class, spec)
+    local Weights = ns.CraftWeights
+    local function w(key) return Weights.KeyWeight(key, item, class, spec) end
+    local amount, stat = tonumber(enchant and enchant.amount) or 0, enchant and enchant.stat
+    if stat == "HEALTH" then return amount / 10 * w("ITEM_MOD_STAMINA_SHORT") end
+    if stat == "MANA" then return amount / 15 * w("ITEM_MOD_INTELLECT_SHORT") end
+    if stat == "ALL_STATS" then
+        local sum = 0
+        for _, key in ipairs(PRIMARY) do sum = sum + w(key) end
+        return amount * sum
+    end
+    if stat == "WEAPON_DAMAGE" then
+        local speed = type(item) == "table" and tonumber(item.speed)
+        if not speed or speed <= 0 then return 0 end
+        return amount / speed * w(Weights.DPS_KEY)
+    end
+    return amount * w(stat)
 end
 
 -- The enchant with the highest weighted value that fits the item's slot, or nil.
@@ -307,7 +344,7 @@ function Rules.BestEnchant(item, enchants, class, spec)
     local best, bestValue = nil, 0
     for _, enchant in ipairs(enchants or {}) do
         if fits[enchant.slot] then
-            local value = (tonumber(enchant.amount) or 0) * ns.CraftWeights.KeyWeight(enchant.stat, item, class, spec)
+            local value = Rules.EnchantValue(enchant, item, class, spec)
             if value > bestValue then best, bestValue = enchant, value end
         end
     end

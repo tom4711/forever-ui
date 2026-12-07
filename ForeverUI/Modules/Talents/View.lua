@@ -39,17 +39,22 @@ local function label(entry)
     return entry.name
 end
 
-function M.Rows(class, rankOf)
+function M.Rows(class, rankOf, availableOf)
     local rows = {}
     local order = M.Order[class] or {}
     local nextName = M.Next(class, rankOf)
+    local locked = M.Locked(class, rankOf, availableOf)
     for _, entry in ipairs(order) do
         local rank = rankOf and M.Rank(entry, rankOf)
         local color = text
         if rank == false or rank == nil then color = text
         elseif entry.name == nextName then color = gold
         elseif type(rank) == "number" and rank >= entry.need then color = muted end
-        rows[#rows + 1] = {name = label(entry), color = color}
+        local name = label(entry)
+        if locked and entry.name == nextName and ns.L and ns.L.TALENT_LOCKED then
+            name = name .. " (" .. ns.L.TALENT_LOCKED .. ")"
+        end
+        rows[#rows + 1] = {name = name, color = color}
     end
     return rows
 end
@@ -93,6 +98,17 @@ local function activeEntryID(node)
     if type(entry) == "number" then return entry end
 end
 
+local function availability(node)
+    local result
+    for _, key in ipairs({"isAvailable", "meetsEdgeRequirements"}) do
+        local value = node[key]
+        if issecretvalue and issecretvalue(value) then return end
+        if value == false then return false end
+        if value == true then result = true end
+    end
+    return result
+end
+
 local function unreadableRank()
     return false
 end
@@ -111,7 +127,7 @@ function M.RankLookup()
     local okInfo, info = pcall(traits.GetConfigInfo, config)
     local trees = okInfo and type(info) == "table" and info.treeIDs
     if type(trees) ~= "table" then return function() return nil end end
-    local ranks = {}
+    local ranks, open = {}, {}
     for _, treeID in ipairs(trees) do
         local okNodes, nodes = pcall(traits.GetTreeNodes, treeID)
         if not okNodes then return unreadableRank end
@@ -122,6 +138,7 @@ function M.RankLookup()
                 if type(node) == "table" then
                     local rank = nodeRank(node)
                     local activeID = activeEntryID(node)
+                    local available = availability(node)
                     if rank == false or activeID == false then return unreadableRank end
                     local entryIDs = node.entryIDs
                     if issecretvalue and issecretvalue(entryIDs) then return unreadableRank end
@@ -140,6 +157,7 @@ function M.RankLookup()
                                 if name then
                                     local entryRank = activeID and entryID ~= activeID and 0 or rank
                                     ranks[name] = math.max(ranks[name] or 0, entryRank)
+                                    if available ~= nil and open[name] ~= true then open[name] = available end
                                 end
                             end
                         end
@@ -150,6 +168,8 @@ function M.RankLookup()
     end
     return function(name)
         return ranks[name]
+    end, function(name)
+        return open[name]
     end
 end
 
@@ -250,24 +270,26 @@ end
 
 function M.Refresh()
     local _, class = UnitClass("player")
-    local ranksOK, rankOf = pcall(M.RankLookup)
+    local ranksOK, rankOf, availableOf = pcall(M.RankLookup)
     if ranksOK then
+        local nextName = M.Next(class, rankOf)
+        if M.Locked(class, rankOf, availableOf) then nextName = nil end
         local ok, buttons = pcall(talentButtons)
-        M.Mark(ok and buttons or nil, M.Next(class, rankOf))
+        M.Mark(ok and buttons or nil, nextName)
     else
         M.Mark(nil, nil)
-        rankOf = unreadableRank
+        rankOf, availableOf = unreadableRank, nil
     end
-    if window and window:IsShown() then M.Paint(class, rankOf) end
+    if window and window:IsShown() then M.Paint(class, rankOf, availableOf) end
 end
 
-function M.Paint(class, rankOf)
+function M.Paint(class, rankOf, availableOf)
     ensureWindow()
     if rowsParent.rows then
         for _, row in ipairs(rowsParent.rows) do row:Hide() end
     end
     rowsParent.rows = rowsParent.rows or {}
-    local rows = M.Rows(class, rankOf)
+    local rows = M.Rows(class, rankOf, availableOf)
     rowsParent:SetHeight(math.max(1, #rows * 16))
     for index, row in ipairs(rows) do
         local line = rowsParent.rows[index]
@@ -287,8 +309,8 @@ function M.Toggle()
     if window:IsShown() then window:Hide()
     else
         local _, class = UnitClass("player")
-        local ok, rankOf = pcall(M.RankLookup)
-        M.Paint(class, ok and rankOf or unreadableRank)
+        local ok, rankOf, availableOf = pcall(M.RankLookup)
+        if ok then M.Paint(class, rankOf, availableOf) else M.Paint(class, unreadableRank) end
         window:Show()
     end
 end

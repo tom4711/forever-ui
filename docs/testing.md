@@ -116,3 +116,13 @@ Ein neuer Offline-Test baut das Fenster mit Platzhalter-Widgets und prüft, dass
 ## Talent-Ratgeber: Markierung ohne schwarzes Feld
 
 Der Rahmen um das empfohlene Talent nutzte die Aktionsleisten-Rahmentextur ohne additive Überblendung. Deren schwarzer Hintergrund deckte das Talentsymbol ab, sichtbar als schwarzes Quadrat mit kleinem Goldrahmen (gemeldet bei einer Disziplin-Priesterin auf „Sühne“). Jetzt wird die Textur mit `ADD` gezeichnet und auf den Ring zugeschnitten. Im Client zu prüfen: Talentfenster öffnen, das empfohlene Talent zeigt sein Symbol mit goldenem Rand auf der Buttonkante.
+
+## Talent-Ratgeber: gesperrte Talente
+
+Ist das nächste empfohlene Talent noch gesperrt (Stufe im Baum nicht erreicht oder Pfeil-Voraussetzung fehlt), bekommt es keine goldene Umrandung. Im Fenster „Empfohlene Skillung“ steht es weiter gold, mit dem Zusatz „noch gesperrt: erst freie Punkte im Baum verteilen“. Gelesen werden `isAvailable` und `meetsEdgeRequirements` aus `C_Traits.GetNodeInfo`. Fehlen die Felder oder sind sie geheim, gilt das Talent als unbekannt und wird wie bisher umrandet.
+
+Im Client zu prüfen, ob die Felder geliefert werden (Ausgabe: frei / gesperrt / unbekannt):
+
+`/run local c=C_ClassTalents.GetActiveConfigID() local t=C_Traits.GetConfigInfo(c).treeIDs[1] local a,b,u=0,0,0 for _,id in ipairs(C_Traits.GetTreeNodes(t)) do local v=C_Traits.GetNodeInfo(c,id).isAvailable if v==true then a=a+1 elseif v==false then b=b+1 else u=u+1 end end print("frei",a,"gesperrt",b,"unbekannt",u)`
+
+Danach mit einem Priester mit 2/2 Zauberstab-Spezialisierung das Talentfenster öffnen: Sühne ist nicht umrandet, das Fenster zeigt den Hinweis.

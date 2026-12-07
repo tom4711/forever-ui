@@ -20,6 +20,8 @@ Die Umrandung gilt für den Knopf im offenen Talentfenster, dessen Zaubernamen d
 
 Das Addon klickt kein Talent, vergibt keinen Punkt und verschiebt nichts. Gibt kein Knopf diesen Namen her, bleibt die Umrandung aus, und es gibt keine Fehlermeldung. Schlägt eine geschützte Änderung am Fenster fehl, bleibt die Umrandung ebenfalls aus.
 
+Nachtrag 7. Dezember 2026: Ist der nächste Punkt laut Client noch gesperrt (`isAvailable` oder `meetsEdgeRequirements` ist `false`), bleibt die Umrandung aus, und die Liste hängt „noch gesperrt: erst freie Punkte im Baum verteilen“ an den goldenen Namen. Unbekannte Werte sperren nicht.
+
 ## Klasseneinstellungen
 
 Auf der Klassenseite steht unter den vorhandenen Optionen der Knopf „Empfohlene Skillung“, „Recommended talents“. Er öffnet ein scrollbares Fenster mit einem Namen pro Zeile. Gelernte Namen nutzen das gedämpfte Grau `{0.53, 0.65, 0.65, 1}`. Der nächste Name nutzt dasselbe Gold wie die Umrandung. Die übrigen Namen bleiben in der normalen Textfarbe. Das Fenster ändert keine Talente.

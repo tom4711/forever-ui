@@ -61,6 +61,7 @@ Modules/CastBar.lua
 Modules/XP/Model.lua
 Modules/XP/View.lua
 Modules/XP/Controller.lua
+Modules/Rested/Model.lua
 UI/Preview.lua
 UI/Bindings.lua
 Modules/Talents/Model.lua

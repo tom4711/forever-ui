@@ -97,17 +97,39 @@ local function detectSpec(class)
     return best and specs.tabs[best] or nil
 end
 
+local function addProfession(found, name, skill, max)
+    name = text(name)
+    skill, max = R.Number(skill), R.Number(max)
+    if name and PROFESSIONS[name] and skill and max then found[name] = {skill = skill, max = max} end
+end
+
+-- Modern clients (the Forever client among them) have GetProfessions instead of skill lines.
+local function readModernProfessions()
+    local packed = {pcall(GetProfessions)}
+    if not packed[1] then return nil end
+    local found = {}
+    -- prof1, prof2, archaeology, fishing, cooking; empty slots are nil.
+    for slot = 2, 6 do
+        local index = R.Number(packed[slot])
+        if index then
+            local info = results(GetProfessionInfo, index)
+            if not info then return nil end
+            addProfession(found, info[1], info[3], info[4])
+        end
+    end
+    return found
+end
+
 local function readProfessions()
+    if type(GetProfessions) == "function" and type(GetProfessionInfo) == "function" then
+        return readModernProfessions()
+    end
     local count = R.Number(R.Call(GetNumSkillLines))
     if not count then return nil end
     local found = {}
     for line = 1, count do
         local info = results(GetSkillLineInfo, line)
-        local name = info and text(info[1])
-        if name and info[2] ~= true and PROFESSIONS[name] then
-            local skill, max = R.Number(info[4]), R.Number(info[7])
-            if skill and max then found[name] = {skill = skill, max = max} end
-        end
+        if info and info[2] ~= true then addProfession(found, info[1], info[4], info[7]) end
     end
     return found
 end

@@ -218,6 +218,35 @@ test("crafting records known professions, gear and bags", function()
     end)
 end)
 
+test("crafting records professions through the modern profession api", function()
+    -- GetProfessions returns prof1, prof2, archaeology, fishing, cooking; empty slots are nil.
+    local info = {
+        [7] = {"Lederverarbeitung", "icon", 105, 150},
+        [9] = {"Kürschnerei", "icon", 120, 150},
+        [12] = {"Kochkunst", "icon", 20, 75},
+    }
+    withCrafting({
+        GetProfessions = function() return 7, 9, nil, nil, 12 end,
+        GetProfessionInfo = function(i) return unpack(info[i]) end,
+    }, function(ns, character)
+        ns.Crafting.ScanCharacter()
+        local p = character.professions
+        assert(p["Lederverarbeitung"] and p["Lederverarbeitung"].skill == 105 and p["Lederverarbeitung"].max == 150)
+        assert(p["Kürschnerei"].skill == 120 and p["Kochkunst"].max == 75)
+    end)
+end)
+
+test("crafting keeps stored professions when the modern api fails", function()
+    withCrafting({
+        GetProfessions = function() error("boom") end,
+        GetProfessionInfo = function() end,
+    }, function(ns, character)
+        character.professions = {Alchemy = {skill = 50, max = 75}}
+        ns.Crafting.ScanCharacter()
+        assert(character.professions.Alchemy.skill == 50)
+    end)
+end)
+
 test("crafting stores the item link of equipped gear and falls back to the id", function()
     local link = "|cff1eff00|Hitem:777:0:0:0:0:0:-12:5|h[Weste of the Monkey]|h|r"
     withCrafting({

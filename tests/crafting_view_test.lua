@@ -238,3 +238,59 @@ test("Format returns the stat changes, counted ones colored", function()
     local _, _, _, none = View.Format(entry(1, {}), info)
     assert(none == "")
 end)
+
+test("window layout keeps valid saved size and position and clamps the rest", function()
+    local _, View = loadView()
+    local default = View.WindowLayout(nil)
+    assert(default.width == 640 and default.height == 540 and default.point == "CENTER" and default.x == 0)
+    local saved = View.WindowLayout({point = "TOPLEFT", relativePoint = "TOPLEFT", x = 40, y = -60, width = 900, height = 700})
+    assert(saved.point == "TOPLEFT" and saved.x == 40 and saved.y == -60 and saved.width == 900 and saved.height == 700)
+    local clamped = View.WindowLayout({point = "NOPE", x = 1 / 0, width = 100, height = 99999})
+    assert(clamped.point == "CENTER" and clamped.x == 0 and clamped.width == 520 and clamped.height == 1200)
+end)
+
+test("the window can be dragged and resized and remembers both", function()
+    local ns, View = loadView()
+    local log, panel = {}, nil
+    local ui = ns.UI
+    for key, value in pairs({
+        CreatePanel = function()
+            panel = widget(log)
+            panel.calls = {}
+            for _, name in ipairs({"SetMovable", "SetResizable", "RegisterForDrag", "SetClampedToScreen"}) do
+                panel[name] = function(_, ...) panel.calls[name] = {...} end
+            end
+            panel.SetSize = function(_, w, h) panel.w, panel.h = w, h end
+            panel.GetSize = function() return panel.w, panel.h end
+            panel.GetWidth = function() return panel.w end
+            panel.GetHeight = function() return panel.h end
+            panel.GetPoint = function() return "TOPLEFT", nil, "TOPLEFT", 10, -20 end
+            return panel
+        end,
+        Text = function() return widget(log) end,
+        Button = function() local b = widget(log); b.label = widget(log); return b end,
+        CloseButton = function() return widget(log) end,
+        Rect = function() return widget(log) end,
+    }) do ui[key] = value end
+    ns.Crafting = {CurrentKey = function() return "Ylva" end, OnChange = function() end}
+    ns.CraftStore = {List = function() return {"Ylva"} end}
+    ns.CraftCoverage = {Rows = function() return {} end}
+    ns.CraftItems = {Info = info}
+    ns.CraftList = {Build = function() return {loading = 0, soon = {}, consumables = {}, upgrades = {}} end}
+    local db = {characters = {Ylva = {name = "Ylva"}}, window = {point = "CENTER", relativePoint = "CENTER", x = 0, y = 0, width = 800, height = 600}}
+    withGlobals({
+        UISpecialFrames = {}, UIParent = widget(log), GameTooltip = widget(log), InCombatLockdown = function() return false end,
+        CreateFrame = function() return widget(log) end, ForeverUIAltsDB = db,
+        C_Timer = {After = function() end}, time = function() return 5 end,
+    }, function()
+        View.Toggle()
+        assert(panel.w == 800 and panel.h == 600, "saved size applied")
+        assert(panel.calls.SetMovable and panel.calls.SetMovable[1] == true and panel.calls.RegisterForDrag)
+        assert(panel.calls.SetResizable and panel.calls.SetResizable[1] == true)
+        assert(panel.OnDragStart and panel.OnDragStop)
+        panel.w, panel.h = 700, 500
+        panel.OnDragStop(panel)
+        assert(db.window.point == "TOPLEFT" and db.window.x == 10 and db.window.y == -20
+            and db.window.width == 700 and db.window.height == 500, "position and size saved")
+    end)
+end)

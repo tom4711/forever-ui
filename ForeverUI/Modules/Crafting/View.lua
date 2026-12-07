@@ -7,6 +7,10 @@ local View = {}
 ns.CraftingView = View
 
 local WIDTH, HEIGHT, CONTENT_WIDTH = 640, 540, 580
+local MIN_WIDTH, MIN_HEIGHT, MAX_WIDTH, MAX_HEIGHT = 520, 360, 1600, 1200
+local CONTENT_MARGIN = WIDTH - CONTENT_WIDTH
+local ANCHORS = {CENTER = true, TOP = true, BOTTOM = true, LEFT = true, RIGHT = true,
+    TOPLEFT = true, TOPRIGHT = true, BOTTOMLEFT = true, BOTTOMRIGHT = true}
 local PLACES = {bank = "CRAFT_PLACE_BANK", mail = "CRAFT_PLACE_MAIL"}
 local FROM = {bank = "CRAFT_FROM_BANK", mail = "CRAFT_FROM_MAIL"}
 local CHECK = "|TInterface\\Buttons\\UI-CheckBox-Check:14|t"
@@ -464,12 +468,88 @@ local function buildScrollBar(parent)
     end)
 end
 
+local function finite(value)
+    return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
+end
+
+local function clamp(value, low, high, default)
+    if not finite(value) then return default end
+    return math.max(low, math.min(high, value))
+end
+
+-- Position and size of the window from ForeverUIAltsDB.window, with defaults and limits.
+function View.WindowLayout(saved)
+    saved = type(saved) == "table" and saved or {}
+    local valid = ANCHORS[saved.point] and ANCHORS[saved.relativePoint] and finite(saved.x) and finite(saved.y)
+    return {
+        point = valid and saved.point or "CENTER", relativePoint = valid and saved.relativePoint or "CENTER",
+        x = valid and saved.x or 0, y = valid and saved.y or 0,
+        width = clamp(saved.width, MIN_WIDTH, MAX_WIDTH, WIDTH),
+        height = clamp(saved.height, MIN_HEIGHT, MAX_HEIGHT, HEIGHT),
+    }
+end
+
+local function saveLayout()
+    local db = ForeverUIAltsDB
+    if type(db) ~= "table" or not panel then return end
+    local point, _, relativePoint, x, y = panel:GetPoint()
+    db.window = View.WindowLayout({point = point, relativePoint = relativePoint, x = R.Number(x), y = R.Number(y),
+        width = R.Number(panel:GetWidth()), height = R.Number(panel:GetHeight())})
+end
+
+local function applyWidth(width)
+    width = R.Number(width)
+    if not width then return end
+    local contentWidth = math.max(width - CONTENT_MARGIN, MIN_WIDTH - CONTENT_MARGIN)
+    if contentWidth == CONTENT_WIDTH then return end
+    CONTENT_WIDTH = contentWidth
+    if content then content:SetWidth(CONTENT_WIDTH) end
+    View.Refresh()
+end
+
+-- Dragging the title area moves the window; the grip in the corner resizes it.
+local function makeMovable(layout)
+    panel:SetMovable(true)
+    panel:SetClampedToScreen(true)
+    panel:RegisterForDrag("LeftButton")
+    panel:SetScript("OnDragStart", function(self)
+        if not (InCombatLockdown and InCombatLockdown()) then self:StartMoving() end
+    end)
+    panel:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        saveLayout()
+    end)
+    panel:SetResizable(true)
+    if type(panel.SetResizeBounds) == "function" then
+        panel:SetResizeBounds(MIN_WIDTH, MIN_HEIGHT, MAX_WIDTH, MAX_HEIGHT)
+    else
+        if type(panel.SetMinResize) == "function" then panel:SetMinResize(MIN_WIDTH, MIN_HEIGHT) end
+        if type(panel.SetMaxResize) == "function" then panel:SetMaxResize(MAX_WIDTH, MAX_HEIGHT) end
+    end
+    local grip = CreateFrame("Button", nil, panel)
+    grip:SetSize(16, 16)
+    grip:SetPoint("BOTTOMRIGHT", -4, 4)
+    grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+    grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+    grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+    grip:SetScript("OnMouseDown", function()
+        if not (InCombatLockdown and InCombatLockdown()) then panel:StartSizing("BOTTOMRIGHT") end
+    end)
+    grip:SetScript("OnMouseUp", function()
+        panel:StopMovingOrSizing()
+        saveLayout()
+    end)
+    panel:SetScript("OnSizeChanged", function(_, width) applyWidth(width) end)
+    applyWidth(layout.width)
+end
+
 local function build()
     local name = "ForeverUI_Crafting"
     panel = UI.CreatePanel(UIParent, name)
     panel:Hide()
-    panel:SetSize(WIDTH, HEIGHT)
-    panel:SetPoint("CENTER")
+    local layout = View.WindowLayout(type(ForeverUIAltsDB) == "table" and ForeverUIAltsDB.window or nil)
+    panel:SetSize(layout.width, layout.height)
+    panel:SetPoint(layout.point, UIParent, layout.relativePoint, layout.x, layout.y)
     panel:SetFrameStrata("DIALOG")
     panel:EnableMouse(true)
     if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, name) end
@@ -507,6 +587,7 @@ local function build()
         View.Refresh()
     end)
 
+    makeMovable(layout)
     panel:SetScript("OnShow", function() View.Refresh() end)
     ns.Crafting.OnChange(function() View.Refresh() end)
     local events = CreateFrame("Frame")

@@ -131,8 +131,10 @@ local function statNames(key)
     return name, name
 end
 
-local function number(value)
-    local text = value == math.floor(value) and string.format("%d", value) or string.format("%.1f", value)
+-- Whole numbers stay whole; others get up to `places` decimals (default 1), trailing zeros dropped.
+local function number(value, places)
+    local text = value == math.floor(value) and string.format("%d", value)
+        or string.format("%." .. (places or 1) .. "f", value):gsub("0+$", ""):gsub("%.$", "")
     return (text:gsub("%.", L.CRAFT_DECIMAL))
 end
 
@@ -156,6 +158,8 @@ local function changesText(diff)
 end
 
 -- Returns the headline (name and gain), the status line, "crafter · profession" and the stat changes.
+View.Number = number
+
 function View.Format(entry, info, section)
     local main = entry.item.name or ("#" .. tostring(entry.item.id))
     if entry.extraSlots then
@@ -192,13 +196,13 @@ local function showEntryTooltip(frame)
         T.text[1], T.text[2], T.text[3])
     for _, row in ipairs(entry.diff or {}) do
         local _, long = statNames(row.key)
-        local note = row.weight > 0 and L.CRAFT_COUNTS:format(number(row.weight)) or L.CRAFT_NOT_COUNTED
+        local note = row.weight > 0 and L.CRAFT_COUNTS:format(number(row.weight, 2)) or L.CRAFT_NOT_COUNTED
         GameTooltip:AddDoubleLine(diffColor(row) .. signed(row.delta) .. " " .. long .. "|r", note,
             T.text[1], T.text[2], T.text[3], T.muted[1], T.muted[2], T.muted[3])
     end
     if entry.gain then
-        GameTooltip:AddLine(L.CRAFT_SCORE:format(number(math.floor(entry.gain.old * 100 + 0.5) / 100),
-            number(math.floor(entry.gain.score * 100 + 0.5) / 100)), T.muted[1], T.muted[2], T.muted[3])
+        GameTooltip:AddLine(L.CRAFT_SCORE:format(number(entry.gain.old, 2), number(entry.gain.score, 2)),
+            T.muted[1], T.muted[2], T.muted[3])
     end
     GameTooltip:Show()
 end

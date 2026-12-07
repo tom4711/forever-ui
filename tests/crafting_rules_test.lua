@@ -211,3 +211,20 @@ test("stat diff against an empty slot lists all stats and skips unchanged ones",
     local dps = Rules.StatDiff(bow, {oldBow}, "HUNTER", "BEAST_MASTERY")
     assert(dps[1].key == "ITEM_MOD_DAMAGE_PER_SECOND_SHORT" and dps[1].delta == 3 and dps[1].weight == 10)
 end)
+
+test("quiver and ammo pouch share one role and follow the ranged weapon", function()
+    local R = load()
+    local function hunter(ranged, bags)
+        return {class = "HUNTER", level = 33, rangedSubclass = ranged, bags = bags or {
+            {slots = 6, family = "NORMAL"}, {slots = 6, family = "NORMAL"}, {slots = 6, family = "NORMAL"},
+            {slots = 10, family = "AMMO"}}}
+    end
+    local quiver = {kind = "bag", bagSlots = 8, bagFamily = "QUIVER"}
+    local pouch = {kind = "bag", bagSlots = 12, bagFamily = "AMMO"}
+    assert(R.BagUpgrade(quiver, hunter("GUN")) == nil, "a gun needs no quiver")
+    assert(R.BagUpgrade(quiver, hunter("BOW")) == nil, "the bigger ammo pouch already fills the role")
+    assert(R.BagUpgrade({kind = "bag", bagSlots = 14, bagFamily = "QUIVER"}, hunter("BOW")) == 4)
+    assert(R.BagUpgrade(pouch, hunter("GUN")) == 2)
+    assert(R.BagUpgrade(pouch, hunter("CROSSBOW")) == nil, "a crossbow shoots bolts, not bullets")
+    assert(R.BagUpgrade(quiver, hunter(nil, {})) == 8, "an unknown ranged weapon is not filtered")
+end)

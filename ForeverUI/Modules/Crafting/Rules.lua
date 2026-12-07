@@ -49,6 +49,10 @@ local WEAPONS = {
 }
 
 local SPECIAL_BAGS = {QUIVER = "HUNTER", AMMO = "HUNTER", SOUL = "WARLOCK"}
+-- Quiver and ammo pouch fill the same role; only one of them is worn.
+local BAG_ROLE = {QUIVER = "AMMO_BAG", AMMO = "AMMO_BAG"}
+-- Which ranged weapons each ammo bag serves (arrows: bows, crossbows; bullets: guns).
+local AMMO_BAG_FOR = {QUIVER = {BOW = true, CROSSBOW = true}, AMMO = {GUN = true}}
 
 function Rules.SlotsFor(itemSlot, class)
     if itemSlot == "INVTYPE_WEAPON" then
@@ -185,13 +189,16 @@ function Rules.BagUpgrade(item, recipient)
     local family = item.bagFamily or "NORMAL"
     local bags = recipient.bags or {}
     if family ~= "NORMAL" and SPECIAL_BAGS[family] ~= recipient.class then return nil end
+    local ranged = recipient.rangedSubclass
+    if AMMO_BAG_FOR[family] and ranged and not AMMO_BAG_FOR[family][ranged] then return nil end
+    local role = BAG_ROLE[family] or family
     local smallest, count, unknown = nil, 0, false
     for _, bag in pairs(bags) do
         count = count + 1
         -- A bag whose family is not known yet is never guessed to be a normal one.
         if bag.family == nil then
             unknown = true
-        elseif bag.family == family and (smallest == nil or bag.slots < smallest) then
+        elseif (BAG_ROLE[bag.family] or bag.family) == role and (smallest == nil or bag.slots < smallest) then
             smallest = bag.slots
         end
     end

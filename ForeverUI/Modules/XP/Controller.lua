@@ -206,7 +206,8 @@ local function render()
     local summary=ns.XP.GetSummary()
     summary.questXP=questXP
     summary.questPotential=questPotential
-    summary.restedForecast=M.RestedForecast(summary.rested,summary.maximum,R.Boolean(R.Call(IsResting)))
+    local factor=ns.Rested and ns.Rested.CurrentFactor and ns.Rested.CurrentFactor()
+    summary.restedForecast=M.RestedForecast(summary.rested,summary.maximum,R.Boolean(R.Call(IsResting)),factor)
     if not summary.atCap then summary.killsToLevel,summary.killXP=M.KillsToLevel(state.recent,summary.remaining) end
     summary.flight=ns.XP.FlightSnapshot()
     view.Render(summary)

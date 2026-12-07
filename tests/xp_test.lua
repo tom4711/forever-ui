@@ -218,6 +218,14 @@ test("rested forecast counts time to the 150 percent cap only while resting",fun
     assert(M.RestedForecast(nil,1000,true)==nil and M.RestedForecast(0,0,true)==nil)
 end)
 
+test("rested forecast honors the legacy factor for rate and cap",function()
+    local f=ns.XPModel.RestedForecast(0,1000,true,1.2)
+    -- cap 1800 at 60 XP per 8 h = 30 periods = 240 h
+    assert(f and math.abs(f.seconds-240*3600)<1)
+    assert(not ns.XPModel.RestedForecast(1500,1000,false,1.2),"1500 is not full with rank 5 and not resting")
+    assert(ns.XPModel.RestedForecast(1800,1000,false,1.2).full)
+end)
+
 test("kills to level use the median recent gain and need enough samples",function()
     local M=ns.XPModel
     local recent={samples={{xp=100},{xp=110},{xp=90},{xp=105},{xp=2500}}}

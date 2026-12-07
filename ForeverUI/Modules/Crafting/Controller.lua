@@ -107,6 +107,10 @@ end
 local function readModernProfessions()
     local packed = {pcall(GetProfessions)}
     if not packed[1] then return nil end
+    -- Right after login the list can still be empty; never overwrite stored professions with that.
+    local any = false
+    for slot = 2, 6 do if R.Number(packed[slot]) then any = true end end
+    if not any then return nil end
     local found = {}
     -- prof1, prof2, archaeology, fishing, cooking; empty slots are nil.
     for slot = 2, 6 do
@@ -404,6 +408,12 @@ local function scanModern(character)
     if not skill or skill == 0 then skill = R.Number(base.skillLevel) end
     if not skill or skill == 0 then skill = previous and previous.skill end
     character.recipes[name] = {skill = skill, scannedAt = now(), list = list}
+    -- The open window names the profession exactly as the recipes are stored, so the
+    -- coverage overview finds it even if GetProfessions spelled it differently or was empty.
+    local max = type(child) == "table" and R.Number(child.maxSkillLevel)
+    if not max or max == 0 then max = R.Number(base.maxSkillLevel) end
+    if not max or max == 0 then max = previous and previous.max end
+    if skill then character.professions[name] = {skill = skill, max = max or skill} end
     return true
 end
 

@@ -546,3 +546,23 @@ test("the modern recipe list update schedules a scan", function()
         assert(character.recipes["Lederverarbeitung"])
     end)
 end)
+
+test("a modern recipe scan also records the profession for the coverage overview", function()
+    withCrafting(modernTradeskill(), function(ns, character)
+        character.professions = {}
+        ns.Crafting.ScanRecipes("trade")
+        local p = character.professions["Lederverarbeitung"]
+        assert(p and p.skill == 105, "the scanned profession appears with its skill")
+    end)
+end)
+
+test("an empty GetProfessions answer at login keeps the stored professions", function()
+    withCrafting({
+        GetProfessions = function() return nil end,
+        GetProfessionInfo = function() end,
+    }, function(ns, character)
+        character.professions = {Alchemie = {skill = 50, max = 75}}
+        ns.Crafting.ScanCharacter()
+        assert(character.professions.Alchemie and character.professions.Alchemie.skill == 50)
+    end)
+end)

@@ -222,16 +222,18 @@ function Q.Collect(provider,ignored)
     return Q.Total(entries,loaded),Q.Potential(entries,loaded)
 end
 
--- Classic rested rules: 5 % of a level per 8 hours in an inn or city, capped at
--- 150 % of a level. Nothing accrues while online outside a rested area.
+-- Forever rested rules: 5 % of a level per 8 hours in an inn or city, capped at
+-- 150 % of a level. Nothing accrues while online outside a rested area. The Legacy
+-- talent "Well Rested" scales rate and cap by `factor` (1 + 0.04 per rank).
 local RESTED_PER_SECOND=0.05/(8*3600)
 local RESTED_CAP=1.5
-function M.RestedForecast(rested,maximum,resting)
+function M.RestedForecast(rested,maximum,resting,factor)
     if not finite(maximum) or maximum<=0 or not finite(rested) or rested<0 then return nil end
-    local cap=maximum*RESTED_CAP
+    if not finite(factor) or factor<=0 then factor=1 end
+    local cap=maximum*RESTED_CAP*factor
     if rested>=cap then return {full=true,seconds=0} end
     if resting~=true then return nil end
-    return {full=false,seconds=(cap-rested)/(maximum*RESTED_PER_SECOND)}
+    return {full=false,seconds=(cap-rested)/(maximum*RESTED_PER_SECOND*factor)}
 end
 
 -- Typical gain per kill from recent gains. The median ignores the occasional quest turn-in.

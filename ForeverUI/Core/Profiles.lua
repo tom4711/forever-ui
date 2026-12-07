@@ -25,7 +25,7 @@ local fields = {
     companion = frame, castBar = frame,
     party = {enabled = true, scale = true, position = point, replaceBlizzard = true, compact = true,
         showPortrait = true, showMissingBuff = true, showCasts = true, showThreat = true, showPets = true},
-    xp = {enabled = true, scale = true, position = point, width = true, showAtCap = true,
+    xp = {enabled = true, scale = true, position = point, width = true, showAtCap = true, showOthers = true,
         questDisplay = true, restedDisplay = true},
     actionBars = {enabled = true, opacity = true, hideEmpty = true},
     inventory = {enabled = true, opacity = true},

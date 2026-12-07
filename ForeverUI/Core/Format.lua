@@ -37,3 +37,13 @@ function ns.Format.Duration(value)
     local h=math.floor(value/3600);local m=math.floor(value/60)%60
     return string.format("%d:%02d:%02d",h,m,value%60)
 end
+
+-- Coarse span for overviews: "<1 h", "9 h", "2 d".
+function ns.Format.Span(value)
+    if type(value)~="number" or value~=value then return "–"end
+    local L=ns.L or {}
+    value=math.max(0,value)
+    if value<3600 then return L.SPAN_LESS_HOUR or "<1 h"end
+    if value<86400 then return (L.SPAN_HOURS or "%d h"):format(math.floor(value/3600))end
+    return (L.SPAN_DAYS or "%d d"):format(math.floor(value/86400))
+end

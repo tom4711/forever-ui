@@ -32,6 +32,27 @@ function ns.XPView.Create(name,preview)
     UI.MakeMovable(frame,"xp")
     local summary
     local statsAvailable = not preview and ns.StatsView
+    -- Estimated rested state of the other characters, most urgent first.
+    local function addOtherCharacters()
+        if ns.db.xp.showOthers==false or not (ns.Rested and ns.Rested.Others)then return end
+        local rows=ns.Rested.Others()
+        if #rows==0 then return end
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine(L.RESTED_OTHERS,1,0.82,0.42)
+        for _,row in ipairs(rows)do
+            local label=row.level and string.format("%s (%d)",row.name,row.level)or row.name
+            local estimate,text=row.estimate,"–"
+            if estimate then
+                local status=estimate.full and L.RESTED_FULL_SINCE:format(ns.Format.Span(estimate.fullSince))
+                    or L.RESTED_FULL_IN_SHORT:format(ns.Format.Span(estimate.fullIn))
+                text=string.format("~%d %%  %s",math.floor(estimate.percent+0.5),status)
+            end
+            if row.rankSource=="unknown"then text=text.."  · "..L.RESTED_RANK_UNKNOWN end
+            local r,g,b=0.79,0.85,0.84
+            if estimate and estimate.full then r,g,b=1,0.82,0.42 end
+            GameTooltip:AddDoubleLine(label,text,r,g,b,r,g,b)
+        end
+    end
     local function showXPTooltip(self)
         if not summary then return end
         GameTooltip:SetOwner(self,"ANCHOR_TOP");GameTooltip:SetText(L.EXPERIENCE,1,0.82,0.42)
@@ -44,6 +65,7 @@ function ns.XPView.Create(name,preview)
         local forecast=summary.restedForecast
         if forecast and forecast.full then GameTooltip:AddLine(L.RESTED_FULL,0.57,0.75,0.96,true)
         elseif forecast then GameTooltip:AddLine(L.RESTED_FULL_IN:format(ns.Format.Duration(forecast.seconds)),0.57,0.75,0.96,true)end
+        addOtherCharacters()
         if summary.killsToLevel then
             GameTooltip:AddLine(L.KILLS_TO_LEVEL:format(ns.Format.Number(summary.killsToLevel),ns.Format.Number(summary.killXP)),0.79,0.85,0.84,true)
         end

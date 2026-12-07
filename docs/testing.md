@@ -1,5 +1,20 @@
 # Prüfung
 
+## Erholungsbonus aller Charaktere
+
+Neue Dateien und eine neue SavedVariables-Datei: **Client komplett neu starten**, `/reload` reicht nicht.
+
+- Eine Schnittstelle für den Vermächtnis-Rang gibt es nicht (im Spiel geprüft am 7. Dezember 2026, kein `C_…Legacy…`-Namespace).
+- Auf zwei Charakteren nacheinander einloggen und im Gasthaus bzw. draußen ausloggen. Danach auf einem dritten den EP-Tooltip öffnen: beide stehen unter „Andere Charaktere“, der im Gasthaus wächst viermal so schnell.
+- Einen Charakter nach mindestens 8 Stunden wieder einloggen, ohne Rang einzutragen: In `ForeverUIRestedDB` steht danach `learnedRank`, „Rang ?“ verschwindet aus dem Tooltip. Passt der gelernte Rang nicht zu dem im Vermächtnis-Fenster, bitte melden (dann stimmen die Regeln aus den Guides nicht).
+- `/fui rested rank <Name> 3` und `/fui rested rank <Name> ?` setzen bzw. löschen den Rang; das Zahlenfeld in den Einstellungen setzt ihn für den aktuellen Charakter.
+- Einen Charakter, der voll erholt ist, beim Einloggen eines anderen: Chatzeile „Voll erholt: …“ erscheint einmal, nicht bei Zonenwechseln.
+- Direkt nach dem Einloggen `/run print(GetXPExhaustion())` auf einem Charakter mit Bonus: Kommt `nil`, obwohl die EP-Leiste Bonus zeigt, wird der Stand beim Einloggen fälschlich als 0 gespeichert (bitte melden).
+- Die Chatzeile hängt am Anmelde-Flag von `PLAYER_ENTERING_WORLD`. Erscheint sie nie, obwohl ein anderer Charakter laut Tooltip voll ist, bitte melden.
+- Einen eingetragenen Rang löscht nur `/fui rested rank <Name> ?`, nicht das Zahlenfeld.
+- „voll in“ der EP-Leiste des aktuellen Charakters rechnet mit dem Rang (bei Rang 5 Obergrenze 180 %).
+
+
 ## Prüfrunde 0.1.35-alpha
 
 - XP verdienen, die Sitzungswerte ablesen und `/reload` ausführen. XP-Gewinn und Sitzungszeit sollen erhalten bleiben. Bei einer neuen Anmeldung beginnt eine neue Sitzung.

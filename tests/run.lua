@@ -70,6 +70,8 @@ for _, path in ipairs({
     "tests/crafting_controller_test.lua",
     "tests/crafting_tooltip_test.lua",
     "tests/crafting_view_test.lua",
+    "tests/rested_test.lua",
+    "tests/rested_controller_test.lua",
 }) do
     dofile(path)
 end

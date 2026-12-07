@@ -44,14 +44,14 @@ Quellen: warcrafttavern.com/forever/guides/experience, coachcarry.com (Rested XP
 ## Aufbau
 
 - Neue accountweite Speicherdatei `ForeverUIRestedDB` (`SavedVariables` in der `.toc`). Schlüssel `Name-Realm`.
-- Pro Charakter: Name, Klasse, Stufe, EP zur nächsten Stufe (`UnitXPMax`), Erholungsbonus (`GetXPExhaustion`), Ruhegebiet ja/nein, Zeitpunkt (`GetServerTime`), ob die Stufe die Höchststufe ist, Vermächtnis-Rang und dessen Herkunft (`api`, `gelernt`, `unbekannt`).
+- Pro Charakter: Name, Klasse, Stufe, EP zur nächsten Stufe (`UnitXPMax`), Erholungsbonus (`GetXPExhaustion`), Ruhegebiet ja/nein, Zeitpunkt (`GetServerTime`), ob die Stufe die Höchststufe ist, Vermächtnis-Rang und dessen Herkunft (`eingetragen`, `gelernt`, `unbekannt`).
 - Gespeichert bei `PLAYER_LOGOUT`, zusätzlich bei `PLAYER_UPDATE_RESTING` und `UPDATE_EXHAUSTION`, damit ein Absturz nicht alles verliert.
 - `Modules/Rested/Model.lua`: reine Rechnung (Schätzung, Sortierung, Rang lernen), offline getestet. `Controller.lua`: API und Speicher. Anzeige über die EP-Leiste und eine Chatzeile.
 
 ## Vermächtnis-Rang ermitteln
 
-1. **API**, falls der Client eine Funktion dafür hat. Unbekannt; vor der Umsetzung im Spiel prüfen lassen (`/run` mit `type(...)`), Prüfschritt in `docs/testing.md`.
-2. **Lernen beim Einloggen**: Gespeicherter Stand beim Ausloggen und echter Stand beim Einloggen ergeben das tatsächliche Tempo. Nur wenn mindestens 8 Stunden vergangen sind und keiner der Werte an der Obergrenze lag. Liegt der echte Wert an einer Obergrenze, ergibt sich der Rang aus `Wert / EP-pro-Stufe / 1,5`. Das Ergebnis wird auf den nächsten Rang 0–5 gerundet; liegt es mehr als einen halben Rang daneben, wird nichts gelernt.
+1. **Eingetragen**: Pro Charakter lässt sich der Rang (0–5) in den Einstellungen eintragen. Ein eingetragener Rang gilt immer. Eine Schnittstelle zum Auslesen gibt es nicht: Im Spiel geprüft am 7. Dezember 2026, kein `C_…Legacy…`-Namespace, auch nicht nach Öffnen des Vermächtnis-Fensters.
+2. **Lernen beim Einloggen**: Gespeicherter Stand beim Ausloggen und echter Stand beim Einloggen ergeben das tatsächliche Tempo. Nur wenn mindestens 8 Stunden vergangen sind und keiner der Werte an der Obergrenze lag. Liegt der echte Wert an einer Obergrenze, ergibt sich der Rang aus `Wert / EP-pro-Stufe / 1,5`. Das Ergebnis wird auf den nächsten Rang 0–5 gerundet; liegt es mehr als einen halben Rang daneben, wird nichts gelernt. Weicht ein gelernter Rang von einem eingetragenen ab, erscheint ein Hinweis im Chat.
 3. Sonst **unbekannt**: Schätzung mit Rang 0, Anzeige „Rang ?“. Die Schätzung ist dann eine Untergrenze.
 
 Die EP-Leiste des aktuellen Charakters nutzt denselben Rang für „voll in X“.

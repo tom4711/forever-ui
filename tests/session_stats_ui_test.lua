@@ -202,3 +202,32 @@ test("player gold has a motion-only hover target and displays signed session tot
         assert(not find(preview.frame, function(child) return child.mouseMotion end))
     end)
 end)
+
+test("xp tooltip lists other characters with estimates and hides them when switched off", function()
+    withStatsUI(function(ns, _, live, tooltip)
+        local view = ns.XPView.Create("TestXPRested")
+        ns.XPModel = {DisplayAmount = function() return 0 end, Segments = function()
+            local value = {start = 0, size = 0}
+            return {current = value, quest = value, rested = value}
+        end}
+        ns.Rested = {Others = function() return {
+            {name = "Thyra", level = 10, rankSource = "learned",
+                estimate = {full = true, fullSince = 50 * 3600, percent = 180}},
+            {name = "Nixie", level = 10, rankSource = "unknown",
+                estimate = {full = false, fullIn = 9 * 3600, percent = 139.6}},
+        } end}
+        view.Render(live.xp)
+        local badge = assert(find(view.frame, function(child) return child.icon ~= nil end))
+        badge:Fire("OnEnter")
+        local thyra, nixie = tooltip.lines["Thyra (10)"], tooltip.lines["Nixie (10)"]
+        assert(thyra and thyra:find("~180 %%") and thyra:find("full for 2 d") and not thyra:find("rank"), tostring(thyra))
+        assert(nixie and nixie:find("~140 %%") and nixie:find("full in 9 h") and nixie:find("rank %?"), tostring(nixie))
+        local heading
+        for _, line in ipairs(tooltip.lines) do if line == ns.L.RESTED_OTHERS then heading = true end end
+        assert(heading)
+        badge:Fire("OnLeave")
+        ns.db.xp.showOthers = false
+        badge:Fire("OnEnter")
+        assert(tooltip.lines["Thyra (10)"] == nil)
+    end)
+end)

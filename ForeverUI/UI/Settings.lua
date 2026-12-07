@@ -775,6 +775,16 @@ local function build()
     end)
     add(col, 34, function(p, y) choice(p, L.QUEST_DISPLAY, "questDisplay", y) end)
     add(col, 34, function(p, y) choice(p, L.RESTED_DISPLAY, "restedDisplay", y) end)
+    addCheck(col, L.RESTED_SHOW_OTHERS, function() return ns.db.xp.showOthers end,
+        function(value) ns.db.xp.showOthers = value end)
+    if ns.Rested then
+        addNumber(col, L.RESTED_RANK_CURRENT, 0, 5, L.INVALID_RESTED_RANK,
+            function()
+                local rank, source = ns.Rested.CurrentRank()
+                return source == "manual" and tostring(rank) or ""
+            end,
+            function(value) ns.Rested.SetRank(ns.Rested.CurrentName(), value) end)
+    end
 
     section(col, L.LAYOUT)
     addCheck(col, L.LOCK, function() return ns.db.locked end, function(value) ns.db.locked = value end)

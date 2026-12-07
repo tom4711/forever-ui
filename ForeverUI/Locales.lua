@@ -119,6 +119,13 @@ en.RESTED_COMMAND_HELP="/fui rested rank <name> <0-5|?>  ·  /fui rested forget 
 en.SPAN_LESS_HOUR="<1 h";de.SPAN_LESS_HOUR="<1 Std"
 en.SPAN_HOURS="%d h";de.SPAN_HOURS="%d Std"
 en.SPAN_DAYS="%d d";de.SPAN_DAYS="%d T"
+en.RESTED_OTHERS="Other characters";de.RESTED_OTHERS="Andere Charaktere"
+en.RESTED_FULL_SINCE="full for %s";de.RESTED_FULL_SINCE="voll seit %s"
+en.RESTED_FULL_IN_SHORT="full in %s";de.RESTED_FULL_IN_SHORT="voll in %s"
+en.RESTED_RANK_UNKNOWN="rank ?";de.RESTED_RANK_UNKNOWN="Rang ?"
+en.RESTED_SHOW_OTHERS="Other characters in XP tooltip";de.RESTED_SHOW_OTHERS="Andere Charaktere im EP-Tooltip"
+en.RESTED_RANK_CURRENT="Well Rested rank (this character)";de.RESTED_RANK_CURRENT="Rang „Gut ausgeruht“ (dieser Charakter)"
+en.INVALID_RESTED_RANK="Enter a rank from 0 to 5.";de.INVALID_RESTED_RANK="Bitte einen Rang von 0 bis 5 eingeben."
 ns.L=setmetatable(GetLocale() == "deDE" and de or {}, {__index=en})
 en.QUEST_DISPLAY="Quest XP display";de.QUEST_DISPLAY="Quest-XP anzeigen als"
 en.RESTED_DISPLAY="Rested XP display";de.RESTED_DISPLAY="Erholungsbonus anzeigen als"

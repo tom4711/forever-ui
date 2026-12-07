@@ -66,14 +66,27 @@ test("bound items are dropped unless the crafter is the recipient", function()
     assert(#list.upgrades == 1 and list.upgrades[1].own == true)
 end)
 
-test("two crafters of the same item both stay listed", function()
+test("two crafters of the same item share one entry", function()
     local L = load()
     local c = chars()
     c.Thyra.recipes = {Leatherworking = {list = {{item = 100, made = 1, reagents = {}}}}}
     local list = L.Build(c, "Thyra", info, NOW)
-    assert(#list.upgrades == 2 and list.upgrades[1].status.state == 1)
-    assert(list.upgrades[1].crafter ~= list.upgrades[2].crafter)
+    assert(#list.upgrades == 1 and list.upgrades[1].status.state == 1)
+    local entry = list.upgrades[1]
+    assert(#entry.others == 1 and entry.others[1].crafter ~= entry.crafter, "the second crafter is listed as another")
 end)
+
+test("consumables made by several characters appear once", function()
+    local L = load()
+    local c = chars()
+    c.Thyra.recipes = {Alchemy = {list = {{item = 102, made = 1, reagents = {}}}}}
+    c.Ylva.recipes.Alchemy = {list = {{item = 102, made = 1, reagents = {}}}}
+    local list = L.Build(c, "Thyra", info, NOW)
+    local heal = 0
+    for _, e in ipairs(list.consumables) do if e.item.id == 102 then heal = heal + 1; assert(#e.others == 2) end end
+    assert(heal == 1)
+end)
+
 
 local function empty() return {bank = {}, mail = {}, bags = {}} end
 local function crafter(class, level, recipes)
@@ -114,6 +127,19 @@ local sortItems = {
 local function sortInfo(id) return sortItems[id] end
 local MISSING = {{item = 2318, count = 1}}
 
+test("per slot only the best upgrade and the best one craftable now stay", function()
+    local L = load()
+    local chest = function(id, str) return {id = id, kind = "armor", subclass = "LEATHER", slot = "INVTYPE_CHEST",
+        minLevel = 1, stats = {ITEM_MOD_STRENGTH_SHORT = str}} end
+    local pool = {[500] = chest(500, 10), [501] = chest(501, 6), [502] = chest(502, 4), [503] = chest(503, 2),
+        [2318] = {id = 2318, kind = "other"}}
+    local c = {Thyra = crafter("SHAMAN", 33), Maker = crafter("SHAMAN", 60, {Leatherworking = {list = {
+        recipe(500, MISSING), recipe(501), recipe(502), recipe(503)}}})}
+    c.Thyra.spec = "ENHANCEMENT"
+    local list = L.Build(c, "Thyra", function(id) return pool[id] end, NOW)
+    assert(ids(list.upgrades) == "501,500", "kept " .. ids(list.upgrades))
+end)
+
 local function sortChars()
     local c = {Thyra = crafter("SHAMAN", 33)}
     c.Thyra.spec = "ENHANCEMENT"
@@ -128,7 +154,7 @@ end
 test("upgrades sort by state, then gear by gain, then bags by extra slots; soon by level", function()
     local L = load()
     local list = L.Build(sortChars(), "Thyra", sortInfo, NOW)
-    assert(ids(list.upgrades) == "201,200,300,301,202",
+    assert(ids(list.upgrades) == "201,200,300,202",
         "upgrade order was " .. ids(list.upgrades))
     assert(ids(list.soon) == "302,211,210", "soon order was " .. ids(list.soon))
 end)
@@ -138,11 +164,11 @@ test("consumables sort by state then group and keep only the best potion per gro
     local c = sortChars()
     c.Other = crafter("PRIEST", 60, {Alchemy = {list = {recipe(401)}}})
     local list = L.Build(c, "Thyra", sortInfo, NOW)
-    assert(ids(list.consumables) == "403,401,401,402", "order was " .. ids(list.consumables))
-    local crafters = {}
-    for _, e in ipairs(list.consumables) do if e.item.id == 401 then crafters[#crafters + 1] = e.crafter end end
+    assert(ids(list.consumables) == "403,401,402", "order was " .. ids(list.consumables))
+    local potion = list.consumables[2]
+    local crafters = {potion.crafter, potion.others[1].crafter}
     table.sort(crafters)
-    assert(crafters[1] == "Maker" and crafters[2] == "Other", "both crafters of the best potion stay")
+    assert(crafters[1] == "Maker" and crafters[2] == "Other", "both crafters of the best potion stay in one entry")
 end)
 
 test("a hunter with a gun gets bullets but not arrows", function()

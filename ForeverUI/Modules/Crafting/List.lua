@@ -7,6 +7,7 @@ local List = {}
 ns.CraftList = List
 
 local SOON_LEVELS = 5
+local keepPerSlot
 
 local function sortedKeys(t)
     local keys = {}
@@ -52,6 +53,59 @@ local function byConsumable(a, b)
     if a.group ~= b.group then return a.group < b.group end
     if a.item.id ~= b.item.id then return a.item.id < b.item.id end
     return a.crafter < b.crafter
+end
+
+-- One entry per item: the first (best sorted) crafter leads, the others are listed with it.
+local function mergeCrafters(entries)
+    local byId, merged = {}, {}
+    for _, entry in ipairs(entries) do
+        local lead = byId[entry.item.id]
+        if lead then
+            lead.others[#lead.others + 1] = {crafter = entry.crafter, profession = entry.profession,
+                state = entry.status and entry.status.state}
+        else
+            entry.others = {}
+            byId[entry.item.id] = entry
+            merged[#merged + 1] = entry
+        end
+    end
+    return merged
+end
+
+local BAG_GROUP = {QUIVER = "AMMO_BAG", AMMO = "AMMO_BAG"}
+
+local function slotGroup(entry)
+    if entry.extraSlots or entry.item.kind == "bag" then
+        local family = entry.item.bagFamily or "NORMAL"
+        return "bag:" .. (BAG_GROUP[family] or family)
+    end
+    return "slot:" .. tostring(entry.item.slot)
+end
+
+-- Per slot keep the best upgrade and, if different, the best one that can be crafted now;
+-- for soon items (upgrades = false) only the first per slot. Keeps the sorted order.
+keepPerSlot = function(entries, upgrades)
+    local keep, best = {}, {}
+    for _, entry in ipairs(entries) do
+        local group = slotGroup(entry)
+        local slot = best[group]
+        if not slot then slot = {}; best[group] = slot end
+        if upgrades then
+            if not slot.gain or gainValue(entry) > gainValue(slot.gain) then slot.gain = entry end
+            if not slot.now and entry.status and entry.status.state == 1 then slot.now = entry end
+        elseif not slot.gain then
+            slot.gain = entry
+        end
+    end
+    for _, slot in pairs(best) do
+        if slot.gain then keep[slot.gain] = true end
+        if slot.now then keep[slot.now] = true end
+    end
+    local result = {}
+    for _, entry in ipairs(entries) do
+        if keep[entry] then result[#result + 1] = entry end
+    end
+    return result
 end
 
 function List.Build(characters, recipientKey, info, now)
@@ -170,6 +224,9 @@ function List.Build(characters, recipientKey, info, now)
     table.sort(result.upgrades, byUpgrade)
     table.sort(result.soon, bySoon)
     table.sort(result.consumables, byConsumable)
+    result.upgrades = keepPerSlot(mergeCrafters(result.upgrades), true)
+    result.soon = keepPerSlot(mergeCrafters(result.soon), false)
+    result.consumables = mergeCrafters(result.consumables)
     for _ in pairs(loadingIds) do result.loading = result.loading + 1 end
     return result
 end

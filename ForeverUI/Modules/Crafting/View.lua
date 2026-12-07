@@ -182,6 +182,7 @@ function View.Format(entry, info, section)
     local who = plainName(entry.crafter)
     if entry.profession then who = who .. " · " .. entry.profession end
     if entry.own then who = who .. " (" .. L.CRAFT_OWN .. ")" end
+    if entry.others and #entry.others > 0 then who = who .. " · " .. L.CRAFT_MORE:format(#entry.others) end
     return main, statusText(entry, info), who, changesText(entry.diff)
 end
 
@@ -190,15 +191,26 @@ local function showEntryTooltip(frame)
     if not entry then return end
     GameTooltip:SetOwner(frame, "ANCHOR_RIGHT")
     GameTooltip:SetText(entry.item.name or ("#" .. tostring(entry.item.id)), T.goldLight[1], T.goldLight[2], T.goldLight[3])
-    local names = {}
-    for _, old in ipairs(entry.replaced or {}) do names[#names + 1] = old.name or ("#" .. tostring(old.id)) end
-    GameTooltip:AddLine(#names > 0 and L.CRAFT_REPLACES:format(table.concat(names, ", ")) or L.CRAFT_REPLACES_EMPTY,
-        T.text[1], T.text[2], T.text[3])
+    if entry.diff then
+        local names = {}
+        for _, old in ipairs(entry.replaced or {}) do names[#names + 1] = old.name or ("#" .. tostring(old.id)) end
+        GameTooltip:AddLine(#names > 0 and L.CRAFT_REPLACES:format(table.concat(names, ", ")) or L.CRAFT_REPLACES_EMPTY,
+            T.text[1], T.text[2], T.text[3])
+    end
     for _, row in ipairs(entry.diff or {}) do
         local _, long = statNames(row.key)
         local note = row.weight > 0 and L.CRAFT_COUNTS:format(number(row.weight, 2)) or L.CRAFT_NOT_COUNTED
         GameTooltip:AddDoubleLine(diffColor(row) .. signed(row.delta) .. " " .. long .. "|r", note,
             T.text[1], T.text[2], T.text[3], T.muted[1], T.muted[2], T.muted[3])
+    end
+    if entry.others and #entry.others > 0 then
+        local names = {}
+        for _, other in ipairs(entry.others) do
+            local text = plainName(other.crafter)
+            if other.state == 1 then text = text .. " (" .. L.CRAFT_STATE_NOW .. ")" end
+            names[#names + 1] = text
+        end
+        GameTooltip:AddLine(L.CRAFT_ALSO:format(table.concat(names, ", ")), T.text[1], T.text[2], T.text[3], true)
     end
     if entry.gain then
         GameTooltip:AddLine(L.CRAFT_SCORE:format(number(entry.gain.old, 2), number(entry.gain.score, 2)),
@@ -361,7 +373,7 @@ local function drawSection(title, entries, section, y)
             detail:SetText(status)
             y = y + height(detail, 14)
         end
-        if entry.diff then
+        if entry.diff or (entry.others and #entry.others > 0) then
             local hover = takeHover()
             hover.entry = entry
             hover:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -top)

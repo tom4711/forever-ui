@@ -302,3 +302,12 @@ test("weights and scores keep two decimals so armor does not read as 0", functio
     assert(View.Number(1.86, 2) == "1,86")
     assert(View.Number(3) == "3" and View.Number(2.5) == "2,5")
 end)
+
+test("Format names how many other characters can craft the same item", function()
+    local _, View = loadView()
+    local e = entry(1, {}, {others = {{crafter = "Pixie-Realm", profession = "Kochkunst"}, {crafter = "Seraphine"}}})
+    local _, _, who = View.Format(e, info)
+    assert(who:find("+2 weitere", 1, true), who)
+    local _, _, alone = View.Format(entry(1, {}, {others = {}}), info)
+    assert(not alone:find("weitere", 1, true))
+end)

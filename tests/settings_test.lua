@@ -227,6 +227,13 @@ test("equipment item-level tooltips are an independent opt-in", function()
     assert(load({comfort = {tooltipItemLevel = "true"}}).comfort.tooltipItemLevel == false)
 end)
 
+test("crafting comfort settings default on and keep a saved false", function()
+    local comfort = load(nil).comfort
+    assert(comfort.crafting == true and comfort.tooltipCraftedBy == true and comfort.tooltipOwned == true)
+    comfort = load({comfort = {crafting = false, tooltipCraftedBy = false, tooltipOwned = false}}).comfort
+    assert(comfort.crafting == false and comfort.tooltipCraftedBy == false and comfort.tooltipOwned == false)
+end)
+
 test("the minimap launcher menu is optional and follows saved preferences", function()
     assert(not load(nil).minimapButton.collect)
     assert(load({minimapButton = {angle = 180, collect = true}}).minimapButton.collect)

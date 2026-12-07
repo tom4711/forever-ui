@@ -154,6 +154,9 @@ function ns.Settings.Load(saved)
         autoRepair = boolean(comfort.autoRepair, false),
         sellJunk = boolean(comfort.sellJunk, false),
         tooltipItemLevel = boolean(comfort.tooltipItemLevel, false),
+        crafting = boolean(comfort.crafting, true),
+        tooltipCraftedBy = boolean(comfort.tooltipCraftedBy, true),
+        tooltipOwned = boolean(comfort.tooltipOwned, true),
     }
     local durability = tableOrEmpty(saved.durability)
     local durabilityThreshold = durability.threshold

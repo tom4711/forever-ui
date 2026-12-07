@@ -26,15 +26,24 @@ function ns.MinimapButton.Init()
     button:RegisterForDrag("LeftButton")
     UI.Tooltip(button,ns.L.OPTIONS)
     button:HookScript("OnEnter", function()
+        local hinted = false
         if ns.db.minimapButton.collect then
             GameTooltip:AddLine(ns.L.MINIMAP_ADDONS_HINT, 0.78, 0.84, 0.84)
-            GameTooltip:Show()
+            hinted = true
         end
+        if ns.db.comfort and ns.db.comfort.crafting then
+            GameTooltip:AddLine(ns.L.CRAFT_MINIMAP_HINT, 0.78, 0.84, 0.84)
+            hinted = true
+        end
+        if hinted then GameTooltip:Show() end
     end)
     button:SetScript("OnHide", ns.MinimapMenu.Close)
     button:SetScript("OnClick", function(_, mouseButton)
         if mouseButton == "RightButton" then
             ns.MinimapMenu.Toggle()
+        elseif ns.Read.Boolean(ns.Read.Call(IsShiftKeyDown)) == true and ns.CraftingView then
+            ns.MinimapMenu.Close()
+            ns.CraftingView.Toggle()
         else
             ns.MinimapMenu.Close()
             ns.Options.Toggle()

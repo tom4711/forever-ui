@@ -3,9 +3,10 @@ local UI, R = ns.UI, ns.Read
 local Menu = {}
 ns.MinimapMenu = Menu
 
-local anchor, panel, placeholder, ticker
+local anchor, panel, placeholder, ticker, craftButton
 local parked = {}
 local columns, cell = 6, 48
+local topRow = 32
 local otherCollectors = {"MBB", "MinimapButtonBag", "MinimapButtonButton"}
 local knownLaunchers = {ForeverXPBarMinimapButton = true, OpenMapMinimapButton = true,
     MastercraftMinimapButton = true, WickCoreMinimapButton = true}
@@ -105,15 +106,26 @@ local function layoutButtons()
     end
     table.sort(visible, function(a, b) return parked[a].name < parked[b].name end)
     local count = #visible
-    if count == 0 then panel:SetSize(190, 52)
-    else panel:SetSize(12 + math.min(count, columns) * cell, 12 + math.ceil(count / columns) * cell) end
+    -- One text row at the top holds the crafting entry; the button grid sits below it.
+    local craft = craftButton and ns.db.comfort and ns.db.comfort.crafting
+    local top = craft and topRow or 0
+    local width = count == 0 and 190 or 12 + math.min(count, columns) * cell
+    if craft then width = math.max(width, 150) end
+    if count == 0 then panel:SetSize(width, 52 + top)
+    else panel:SetSize(width, 12 + top + math.ceil(count / columns) * cell) end
+    if craftButton then
+        craftButton:SetShown(craft == true)
+        if craft then craftButton:SetWidth(width - 12) end
+    end
     placeholder:SetShown(count == 0)
+    placeholder:ClearAllPoints()
+    placeholder:SetPoint("CENTER", panel, "CENTER", 0, -top / 2)
 
     for index, frame in ipairs(visible) do
         local state = parked[frame]
         rememberExternalPosition(frame, state)
         local x = 6 + ((index - 1) % columns + 0.5) * cell
-        local y = -6 - (math.floor((index - 1) / columns) + 0.5) * cell
+        local y = -6 - top - (math.floor((index - 1) / columns) + 0.5) * cell
         local point, relative, relativePoint, currentX, currentY = frame:GetPoint(1)
         if point ~= "CENTER" or relative ~= panel or relativePoint ~= "TOPLEFT"
             or currentX ~= x or currentY ~= y or frame:GetNumPoints() ~= 1 then
@@ -149,6 +161,14 @@ function Menu.Refresh()
         placeholder = UI.Text(panel, 11, ns.Theme.muted)
         placeholder:SetPoint("CENTER")
         placeholder:SetText(ns.L.MINIMAP_ADDONS_EMPTY)
+        if ns.UI.Button and ns.L.CRAFT_TITLE then
+            craftButton = ns.UI.Button(panel, ns.L.CRAFT_TITLE, 130)
+            craftButton:SetPoint("TOPLEFT", 6, -6)
+            craftButton:SetScript("OnClick", function()
+                Menu.Close()
+                if ns.CraftingView then ns.CraftingView.Toggle() end
+            end)
+        end
     end
     collect(Minimap)
     collect(MinimapBackdrop)

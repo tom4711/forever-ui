@@ -30,6 +30,7 @@ local initSteps = {
     step("Party", "Init"), step("Talents", "Init"), step("ActionBars", "Init"), step("Inventory", "Init"), step("Merchant", "Init"),
     step("ItemTooltips", "Init"), step("UnitFrameAppearance", "Init"), step("Companion", "Init"),
     step("CastBar", "Init"), step("XP", "Init"), step("MinimapButton", "Init"),
+    step("Crafting", "Init"), step("CraftTooltip", "Init"),
 }
 
 function ns.Refresh()
@@ -54,6 +55,7 @@ events:SetScript("OnEvent",function(_,event,name)
         ns.db=ns.Settings.Load(ForeverUICharDB)
         ForeverUICharDB=ns.db
         ForeverUIProfilesDB=ns.Profiles.Init(ForeverUIProfilesDB)
+        ForeverUIAltsDB=ns.CraftStore.Load(ForeverUIAltsDB)
     elseif event=="PLAYER_LOGIN" then
         ns.Theme.SetClassAccent(ns.db.classAccent)
         SLASH_FOREVERUI1="/fui"
@@ -61,6 +63,7 @@ events:SetScript("OnEvent",function(_,event,name)
             if message:match("^%s*preview%s*$") then ns.Preview.SetEnabled(not ns.Preview.IsEnabled())
             elseif message:match("^%s*layout%s*$") then ns.Layout.SetEditing(not ns.Layout.IsEditing())
             elseif message:match("^%s*stats%s*$") then ns.StatsView.Toggle()
+            elseif message:match("^%s*craft%s*$") then ns.CraftingView.Toggle()
             else ns.Options.Toggle() end
         end
         ns.Modules.Run("init", initSteps)

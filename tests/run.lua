@@ -48,6 +48,7 @@ for _, path in ipairs({
     "tests/session_stats_ui_test.lua",
     "tests/item_tooltip_test.lua",
     "tests/minimap_menu_test.lua",
+    "tests/minimap_button_test.lua",
     "tests/action_bar_appearance_test.lua",
     "tests/unit_frame_appearance_test.lua",
     "tests/combat_queue_test.lua",
@@ -59,6 +60,16 @@ for _, path in ipairs({
     "tests/xp_test.lua",
     "tests/quest_xp_test.lua",
     "tests/xp_controller_test.lua",
+    "tests/crafting_store_test.lua",
+    "tests/crafting_weights_test.lua",
+    "tests/crafting_rules_test.lua",
+    "tests/crafting_materials_test.lua",
+    "tests/crafting_list_test.lua",
+    "tests/crafting_coverage_test.lua",
+    "tests/crafting_items_test.lua",
+    "tests/crafting_controller_test.lua",
+    "tests/crafting_tooltip_test.lua",
+    "tests/crafting_view_test.lua",
 }) do
     dofile(path)
 end

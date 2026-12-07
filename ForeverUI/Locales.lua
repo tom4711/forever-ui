@@ -430,3 +430,77 @@ en.STATS_GOLD_NET = "Net"; de.STATS_GOLD_NET = "Netto"
 en.STATS_GOLD_RATE = "Net gold per hour"; de.STATS_GOLD_RATE = "Netto pro Stunde"
 en.STATS_MERCHANT_SALES = "Automatic vendor sales"; de.STATS_MERCHANT_SALES = "Automatische Verkäufe"
 en.STATS_MERCHANT_REPAIRS = "Automatic repairs"; de.STATS_MERCHANT_REPAIRS = "Automatische Reparaturen"
+en.CRAFT_ENABLE = "Show crafting"; de.CRAFT_ENABLE = "Herstellung anzeigen"
+en.CRAFT_TOOLTIP_BY = "Craftable by"; de.CRAFT_TOOLTIP_BY = "Herstellbar von"
+en.CRAFT_TOOLTIP_OWNED = "Owned by"; de.CRAFT_TOOLTIP_OWNED = "Im Besitz"
+en.SHOW_CRAFT_TOOLTIP_BY = "Show crafters in item tooltips"; de.SHOW_CRAFT_TOOLTIP_BY = "Hersteller im Item-Tooltip anzeigen"
+en.SHOW_CRAFT_TOOLTIP_OWNED = "Show owners in item tooltips"; de.SHOW_CRAFT_TOOLTIP_OWNED = "Besitzer im Item-Tooltip anzeigen"
+en.CRAFT_PATTERN_BAG_SLOTS = "(%d+) Slot"; de.CRAFT_PATTERN_BAG_SLOTS = "(%d+) Platz"
+en.CRAFT_PATTERN_HEAL = "health"; de.CRAFT_PATTERN_HEAL = "Gesundheit"
+en.CRAFT_PATTERN_MANA = "mana"; de.CRAFT_PATTERN_MANA = "Mana"
+en.CRAFT_PATTERN_WELL_FED = "Well Fed"; de.CRAFT_PATTERN_WELL_FED = "Satt"
+en.CRAFT_PATTERN_SPEED = "Speed (%d+%.%d+)"; de.CRAFT_PATTERN_SPEED = "Tempo (%d+[,.]%d+)"
+-- Enchant effects without a weighted stat (matched in the recipe description).
+en.CRAFT_ENCHANT_WORDS = {HEALTH = {"health"}, MANA = {"mana"}, ALL_STATS = {"all stats", "all attributes"}, WEAPON_DAMAGE = {"damage"}}
+de.CRAFT_ENCHANT_WORDS = {HEALTH = {"Gesundheit"}, MANA = {"Mana"}, ALL_STATS = {"alle Werte", "alle Attribute"}, WEAPON_DAMAGE = {"Schaden"}}
+en.CRAFT_MINIMAP_HINT = "Shift-click: crafting"; de.CRAFT_MINIMAP_HINT = "Umschalt-Klick: Herstellung"
+en.CRAFT_TITLE = "Crafting"; de.CRAFT_TITLE = "Herstellung"
+en.CRAFT_FOR = "For:"; de.CRAFT_FOR = "Für:"
+en.CRAFT_UPGRADES = "Upgrades"; de.CRAFT_UPGRADES = "Verbesserungen"
+en.CRAFT_SOON = "Soon"; de.CRAFT_SOON = "Bald"
+en.CRAFT_CONSUMABLES = "Consumables"; de.CRAFT_CONSUMABLES = "Verbrauchsgüter"
+en.CRAFT_COVERAGE = "Coverage"; de.CRAFT_COVERAGE = "Erfassung"
+en.CRAFT_STATE_NOW = "Craftable now"; de.CRAFT_STATE_NOW = "Jetzt herstellbar"
+en.CRAFT_STATE_MISSING = "Missing: %s"; de.CRAFT_STATE_MISSING = "Fehlt: %s"
+en.CRAFT_VIA = "via %s from %s"; de.CRAFT_VIA = "über %s aus %s"
+en.CRAFT_VENDOR = "from a vendor"; de.CRAFT_VENDOR = "beim Händler"
+en.CRAFT_FROM_BANK = "fetch from the bank"; de.CRAFT_FROM_BANK = "aus der Bank holen"
+en.CRAFT_FROM_MAIL = "fetch from the mail"; de.CRAFT_FROM_MAIL = "aus der Post holen"
+en.CRAFT_NEW = "new"; de.CRAFT_NEW = "neu"
+en.CRAFT_DECIMAL = "."; de.CRAFT_DECIMAL = ","
+en.CRAFT_SLOTS = "+%d slots"; de.CRAFT_SLOTS = "+%d Plätze"
+en.CRAFT_LOADING = "Loading %d items"; de.CRAFT_LOADING = "%d Gegenstände werden geladen"
+en.CRAFT_OWN = "own profession"; de.CRAFT_OWN = "eigener Beruf"
+en.CRAFT_EMPTY = "Nothing to show for this character yet."; de.CRAFT_EMPTY = "Für diesen Charakter gibt es noch nichts anzuzeigen."
+en.CRAFT_MANAGE = "Manage character data"; de.CRAFT_MANAGE = "Charakterdaten verwalten"
+en.CRAFT_DELETE = "Delete"; de.CRAFT_DELETE = "Löschen"
+en.CRAFT_PLACE_BAGS = "Bags"; de.CRAFT_PLACE_BAGS = "Taschen"
+en.CRAFT_PLACE_BANK = "Bank"; de.CRAFT_PLACE_BANK = "Bank"
+en.CRAFT_PLACE_MAIL = "Mail"; de.CRAFT_PLACE_MAIL = "Post"
+en.CRAFT_SCANNED = "Scanned: %s"; de.CRAFT_SCANNED = "Erfasst: %s"
+en.CRAFT_HINT_BAGS = "Open your bags"; de.CRAFT_HINT_BAGS = "Taschen öffnen"
+en.CRAFT_HINT_BANK = "Open the bank"; de.CRAFT_HINT_BANK = "Bank öffnen"
+en.CRAFT_HINT_MAIL = "Open the mailbox"; de.CRAFT_HINT_MAIL = "Briefkasten öffnen"
+en.CRAFT_HINT_RECIPES = "Open %s"; de.CRAFT_HINT_RECIPES = "%s öffnen"
+en.CRAFT_REPLACES = "Replaces: %s"; de.CRAFT_REPLACES = "Ersetzt: %s"
+en.CRAFT_MORE = "+%d more"; de.CRAFT_MORE = "+%d weitere"
+en.CRAFT_ALSO = "Also: %s"; de.CRAFT_ALSO = "Auch: %s"
+en.CRAFT_ENCHANT_HINT = "have %s enchant it before equipping"; de.CRAFT_ENCHANT_HINT = "vor dem Anlegen von %s verzaubern lassen"
+en.CRAFT_ENCHANT_BEST = "have %s enchant it before equipping: %s"; de.CRAFT_ENCHANT_BEST = "vor dem Anlegen von %s verzaubern lassen: %s"
+en.CRAFT_REPLACES_EMPTY = "Slot is empty"; de.CRAFT_REPLACES_EMPTY = "Platz ist leer"
+en.CRAFT_COUNTS = "counts x%s"; de.CRAFT_COUNTS = "zählt x%s"
+en.CRAFT_NOT_COUNTED = "does not count"; de.CRAFT_NOT_COUNTED = "zählt nicht"
+en.CRAFT_SCORE = "Score: %s -> %s"; de.CRAFT_SCORE = "Wertung: %s -> %s"
+-- Short and long stat names, keyed by the GetItemStats keys.
+en.CRAFT_STATS = {
+    ITEM_MOD_STRENGTH_SHORT = {"Str", "Strength"}, ITEM_MOD_AGILITY_SHORT = {"Agi", "Agility"},
+    ITEM_MOD_STAMINA_SHORT = {"Sta", "Stamina"}, ITEM_MOD_INTELLECT_SHORT = {"Int", "Intellect"},
+    ITEM_MOD_SPIRIT_SHORT = {"Spi", "Spirit"}, ITEM_MOD_HIT_RATING_SHORT = {"Hit", "Hit"},
+    ITEM_MOD_CRIT_RATING_SHORT = {"Crit", "Critical strike"}, ITEM_MOD_SPELL_POWER_SHORT = {"SP", "Spell power"},
+    ITEM_MOD_SPELL_HEALING_DONE_SHORT = {"Heal", "Healing"}, ITEM_MOD_MANA_REGENERATION_SHORT = {"MP5", "Mana per 5 sec."},
+    ITEM_MOD_ATTACK_POWER_SHORT = {"AP", "Attack power"}, ITEM_MOD_RANGED_ATTACK_POWER_SHORT = {"RAP", "Ranged attack power"},
+    ITEM_MOD_EXPERTISE_RATING_SHORT = {"Exp", "Expertise"}, ITEM_MOD_HASTE_RATING_SHORT = {"Haste", "Haste"},
+    ITEM_MOD_BLOCK_RATING_SHORT = {"Block", "Block"}, ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = {"Def", "Defense"},
+    RESISTANCE0_NAME = {"Armor", "Armor"}, ITEM_MOD_DAMAGE_PER_SECOND_SHORT = {"DPS", "Damage per second"},
+}
+de.CRAFT_STATS = {
+    ITEM_MOD_STRENGTH_SHORT = {"Stä", "Stärke"}, ITEM_MOD_AGILITY_SHORT = {"Bew", "Beweglichkeit"},
+    ITEM_MOD_STAMINA_SHORT = {"Ausd", "Ausdauer"}, ITEM_MOD_INTELLECT_SHORT = {"Int", "Intelligenz"},
+    ITEM_MOD_SPIRIT_SHORT = {"Wil", "Willenskraft"}, ITEM_MOD_HIT_RATING_SHORT = {"Treff", "Trefferchance"},
+    ITEM_MOD_CRIT_RATING_SHORT = {"Krit", "Kritische Treffer"}, ITEM_MOD_SPELL_POWER_SHORT = {"ZM", "Zaubermacht"},
+    ITEM_MOD_SPELL_HEALING_DONE_SHORT = {"Heil", "Heilung"}, ITEM_MOD_MANA_REGENERATION_SHORT = {"MP5", "Mana alle 5 Sek."},
+    ITEM_MOD_ATTACK_POWER_SHORT = {"AK", "Angriffskraft"}, ITEM_MOD_RANGED_ATTACK_POWER_SHORT = {"DAK", "Distanzangriffskraft"},
+    ITEM_MOD_EXPERTISE_RATING_SHORT = {"Wk", "Waffenkunde"}, ITEM_MOD_HASTE_RATING_SHORT = {"Tempo", "Tempo"},
+    ITEM_MOD_BLOCK_RATING_SHORT = {"Block", "Blocken"}, ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = {"Vert", "Verteidigung"},
+    RESISTANCE0_NAME = {"Rüst", "Rüstung"}, ITEM_MOD_DAMAGE_PER_SECOND_SHORT = {"DPS", "Schaden pro Sekunde"},
+}

@@ -338,3 +338,116 @@ test("refresh hides a texture whose talent outline setup throws", function()
         assert(not border.shown and not talent.talentMark, "failed setup leaves no visible or cached overlay")
     end)
 end)
+
+test("talent outline blends additively and is cropped to the ring", function()
+    local ns = {}
+    loadAddon("Modules/Talents/Model.lua", ns)
+    loadAddon("Modules/Talents/View.lua", ns)
+    local guide = ns.TalentGuide
+    local name = "Konzentriertes Feuer"
+    local border = {
+        SetTexture = function() end,
+        SetAllPoints = function() end,
+        SetBlendMode = function(self, mode) self.blend = mode end,
+        SetTexCoord = function(self, ...) self.coords = {...} end,
+        Show = function(self) self.shown = true end,
+        Hide = function(self) self.shown = false end,
+    }
+    local talent = {spellName = name, CreateTexture = function() return border end}
+    guide.RankLookup = function()
+        return function(spell) if spell == name then return 0 end end
+    end
+    withGlobals({
+        UnitClass = function() return "Jäger", "HUNTER" end,
+        PlayerSpellsFrame = {GetChildren = function() return talent end},
+        ClassTalentFrame = false,
+    }, function()
+        guide.Refresh()
+        assert(border.shown, "the recommended talent is outlined")
+        assert(border.blend == "ADD", "the border's black background must not cover the icon")
+        local c = border.coords
+        assert(c and #c == 4 and c[1] > 0 and c[2] < 1 and c[3] > 0 and c[4] < 1,
+            "the texture is cropped so the ring sits on the button edge")
+    end)
+end)
+
+test("a recommended talent that is still locked is reported and not outlined", function()
+    local ns = {L = {RECOMMENDED_TALENTS = "Recommended talents", TALENT_LOCKED = "locked"}}
+    loadAddon("Modules/Talents/Model.lua", ns)
+    loadAddon("Modules/Talents/View.lua", ns)
+    local guide = ns.TalentGuide
+    local wand, penance = "Zauberstab-Spezialisierung", "Sühne"
+    local ranks = {[wand] = 2, [penance] = 0}
+    local function rankOf(name) return ranks[name] end
+    local open = {}
+    local function availableOf(name) return open[name] end
+
+    assert(guide.Next("PRIEST", rankOf) == penance)
+    assert(guide.Locked("PRIEST", rankOf, availableOf) == false, "unknown availability is not treated as locked")
+    open[penance] = false
+    assert(guide.Locked("PRIEST", rankOf, availableOf) == true)
+    open[penance] = true
+    assert(guide.Locked("PRIEST", rankOf, availableOf) == false)
+    assert(guide.Locked("PRIEST", rankOf, nil) == false, "a missing availability lookup is unknown")
+    open.Penance = false
+    assert(guide.Locked("PRIEST", rankOf, availableOf) == true, "any client name reporting locked counts")
+    open.Penance = nil
+
+    open[penance] = false
+    local rows = guide.Rows("PRIEST", rankOf, availableOf)
+    assert(rows[2].name:find("locked", 1, true) and rows[2].color[1] == 1, "the locked next row stays gold with a hint")
+    assert(not rows[1].name:find("locked", 1, true))
+
+    local border = {
+        Show = function(self) self.shown = true end,
+        Hide = function(self) self.shown = false end,
+    }
+    local talent = {spellName = penance, talentMark = border}
+    guide.RankLookup = function() return rankOf, availableOf end
+    withGlobals({
+        UnitClass = function() return "Priester", "PRIEST" end,
+        PlayerSpellsFrame = {GetChildren = function() return talent end},
+        ClassTalentFrame = false,
+    }, function()
+        guide.Refresh()
+        assert(not border.shown, "a locked talent gets no outline")
+        open[penance] = true
+        guide.Refresh()
+        assert(border.shown, "an available talent is outlined")
+    end)
+end)
+
+test("trait lookup reports node availability from gates and edges", function()
+    local ns = {}
+    loadAddon("Modules/Talents/Model.lua", ns)
+    loadAddon("Modules/Talents/View.lua", ns)
+    local guide = ns.TalentGuide
+    local secret = {}
+    local node = {currentRank = 0, entryIDs = {11}}
+    withGlobals({
+        C_ClassTalents = {GetActiveConfigID = function() return 1 end},
+        C_Traits = {
+            GetConfigInfo = function() return {treeIDs = {2}} end,
+            GetTreeNodes = function() return {3} end,
+            GetNodeInfo = function() return node end,
+            GetEntryInfo = function(_, id) return {definitionID = id} end,
+            GetDefinitionInfo = function(id) return {spellID = id} end,
+        },
+        C_Spell = {GetSpellInfo = function() return {name = "Sühne"} end},
+        issecretvalue = function(value) return value == secret end,
+    }, function()
+        local function available()
+            local _, availableOf = guide.RankLookup()
+            return availableOf("Sühne")
+        end
+        assert(available() == nil, "missing fields are unknown")
+        node.isAvailable, node.meetsEdgeRequirements = true, true
+        assert(available() == true)
+        node.isAvailable = false
+        assert(available() == false, "an unmet tier gate locks the talent")
+        node.isAvailable, node.meetsEdgeRequirements = true, false
+        assert(available() == false, "an unmet arrow requirement locks the talent")
+        node.isAvailable, node.meetsEdgeRequirements = secret, secret
+        assert(available() == nil, "secret availability is unknown")
+    end)
+end)

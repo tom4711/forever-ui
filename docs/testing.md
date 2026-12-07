@@ -156,3 +156,17 @@ Im Spiel zu prüfen:
 - Item-Tooltips zeigen „Herstellbar von“ und „Im Besitz“ auch bei Gegenständen aus Taschen, Bank und Chat-Links.
 - „Für:“ schaltet durch die gespeicherten Charaktere; Einträge mit noch nicht geladenen Items erscheinen nach spätestens einer Sekunde (Hinweis „n Gegenstände werden geladen“ verschwindet).
 - Charakterverwaltung (Allgemein → Komfort → „Charakterdaten verwalten“): Löschen entfernt einen Charakter aus Liste, Erfassungsleiste und Tooltips; der aktuelle Charakter hat keinen Löschknopf.
+
+## Talent-Ratgeber: Markierung ohne schwarzes Feld
+
+Der Rahmen um das empfohlene Talent nutzte die Aktionsleisten-Rahmentextur ohne additive Überblendung. Deren schwarzer Hintergrund deckte das Talentsymbol ab, sichtbar als schwarzes Quadrat mit kleinem Goldrahmen (gemeldet bei einer Disziplin-Priesterin auf „Sühne“). Jetzt wird die Textur mit `ADD` gezeichnet und auf den Ring zugeschnitten. Im Client zu prüfen: Talentfenster öffnen, das empfohlene Talent zeigt sein Symbol mit goldenem Rand auf der Buttonkante.
+
+## Talent-Ratgeber: gesperrte Talente
+
+Ist das nächste empfohlene Talent noch gesperrt (Stufe im Baum nicht erreicht oder Pfeil-Voraussetzung fehlt), bekommt es keine goldene Umrandung. Im Fenster „Empfohlene Skillung“ steht es weiter gold, mit dem Zusatz „noch gesperrt: erst freie Punkte im Baum verteilen“. Gelesen werden `isAvailable` und `meetsEdgeRequirements` aus `C_Traits.GetNodeInfo`. Fehlen die Felder oder sind sie geheim, gilt das Talent als unbekannt und wird wie bisher umrandet.
+
+Im Client zu prüfen, ob die Felder geliefert werden (Ausgabe: drei Zahlen, frei / gesperrt / unbekannt; die Zeile passt in die 255 Zeichen des Chats):
+
+`/run C,c=C_Traits,C_ClassTalents.GetActiveConfigID() a={0,0,0} for _,i in ipairs(C.GetTreeNodes(C.GetConfigInfo(c).treeIDs[1])) do v=C.GetNodeInfo(c,i).isAvailable k=v and 1 or v==false and 2 or 3 a[k]=a[k]+1 end print(unpack(a))`
+
+Danach mit einem Priester mit 2/2 Zauberstab-Spezialisierung das Talentfenster öffnen: Sühne ist nicht umrandet, das Fenster zeigt den Hinweis.

@@ -119,3 +119,24 @@ function M.Next(class, rankOf)
         if type(rank) == "number" and rank < entry.need then return entry.name end
     end
 end
+
+-- availableOf(name) returns true, false (locked by a tier gate or arrow) or nil (unknown).
+function M.Available(entry, availableOf)
+    if type(availableOf) ~= "function" then return end
+    local result
+    for _, name in ipairs(M.Names(entry)) do
+        local value = availableOf(name)
+        if value == false then return false end
+        if value == true then result = true end
+    end
+    return result
+end
+
+function M.Locked(class, rankOf, availableOf)
+    local nextName = M.Next(class, rankOf)
+    if not nextName then return false end
+    for _, entry in ipairs(M.Order[class]) do
+        if entry.name == nextName then return M.Available(entry, availableOf) == false end
+    end
+    return false
+end

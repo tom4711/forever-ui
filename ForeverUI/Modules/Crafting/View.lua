@@ -160,6 +160,13 @@ end
 -- Returns the headline (name and gain), the status line, "crafter · profession" and the stat changes.
 View.Number = number
 
+local function enchantHint(entry)
+    if not entry.enchanters or #entry.enchanters == 0 then return nil end
+    local names = {}
+    for _, key in ipairs(entry.enchanters) do names[#names + 1] = plainName(key) end
+    return L.CRAFT_ENCHANT_HINT:format(table.concat(names, ", "))
+end
+
 function View.Format(entry, info, section)
     local main = entry.item.name or ("#" .. tostring(entry.item.id))
     if entry.extraSlots then
@@ -183,7 +190,9 @@ function View.Format(entry, info, section)
     if entry.profession then who = who .. " · " .. entry.profession end
     if entry.own then who = who .. " (" .. L.CRAFT_OWN .. ")" end
     if entry.others and #entry.others > 0 then who = who .. " · " .. L.CRAFT_MORE:format(#entry.others) end
-    return main, statusText(entry, info), who, changesText(entry.diff)
+    local status, hint = statusText(entry, info), enchantHint(entry)
+    if hint then status = status ~= "" and (status .. " · " .. hint) or hint end
+    return main, status, who, changesText(entry.diff)
 end
 
 local function showEntryTooltip(frame)

@@ -311,3 +311,9 @@ test("Format names how many other characters can craft the same item", function(
     local _, _, alone = View.Format(entry(1, {}, {others = {}}), info)
     assert(not alone:find("weitere", 1, true))
 end)
+
+test("Format adds the enchanting hint to the status line", function()
+    local _, View = loadView()
+    local _, status = View.Format(entry(1, {}, {enchanters = {"Nixie-Realm"}}), info)
+    assert(status:find("Nixie", 1, true) and status:find("verzaubern", 1, true), status)
+end)

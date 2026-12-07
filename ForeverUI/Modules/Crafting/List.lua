@@ -108,6 +108,26 @@ keepPerSlot = function(entries, upgrades)
     return result
 end
 
+local ENCHANTING = {Enchanting = true, Verzauberkunst = true}
+
+-- Characters other than the recipient who know Enchanting.
+local function enchantersFor(characters, recipientKey)
+    local found = {}
+    for _, key in ipairs(sortedKeys(characters)) do
+        local char = characters[key]
+        if key ~= recipientKey and type(char) == "table" then
+            for name in pairs(ENCHANTING) do
+                if (type(char.professions) == "table" and char.professions[name])
+                    or (type(char.recipes) == "table" and char.recipes[name]) then
+                    found[#found + 1] = key
+                    break
+                end
+            end
+        end
+    end
+    return found
+end
+
 function List.Build(characters, recipientKey, info, now)
     local result = {upgrades = {}, soon = {}, consumables = {}, loading = 0}
     characters = characters or {}
@@ -136,6 +156,7 @@ function List.Build(characters, recipientKey, info, now)
         return pending
     end
 
+    local enchanters = enchantersFor(characters, recipientKey)
     local byItem = Materials.ByItem(characters)
     local consumables = {}
     local seen = {}
@@ -164,7 +185,9 @@ function List.Build(characters, recipientKey, info, now)
                                 if gain then
                                     entry.gain = gain
                                     entry.diff = Rules.StatDiff(item, gain.replaced, recipient.class, recipient.spec)
-                                entry.replaced = gain.replaced
+                                    entry.replaced = gain.replaced
+                                    -- Not bound yet: it can be mailed to an enchanter before it is worn.
+                                    if item.bind == "equip" and #enchanters > 0 then entry.enchanters = enchanters end
                                     result.upgrades[#result.upgrades + 1] = finish()
                                 end
                             end
@@ -175,7 +198,9 @@ function List.Build(characters, recipientKey, info, now)
                             local gain = not slotsLoading(item) and Rules.Upgrade(item, future, equippedInfo)
                             if gain then
                                 entry.diff = Rules.StatDiff(item, gain.replaced, recipient.class, recipient.spec)
-                                entry.replaced = gain.replaced
+                                    entry.replaced = gain.replaced
+                                    -- Not bound yet: it can be mailed to an enchanter before it is worn.
+                                    if item.bind == "equip" and #enchanters > 0 then entry.enchanters = enchanters end
                                 result.soon[#result.soon + 1] = finish()
                             end
                         end

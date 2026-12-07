@@ -255,3 +255,21 @@ test("equipped links are rated by their own stats and old numeric ids still work
     assert(list.upgrades[1].gain.percent == nil and not list.upgrades[1].gain.filled, "empty legs are new")
     assert(list.upgrades[2].gain.percent ~= nil, "the chest is compared with the old id")
 end)
+
+test("gear that binds on equip names the enchanters who can enchant it first", function()
+    local L = load()
+    local boe = {id = 600, kind = "armor", subclass = "LEATHER", slot = "INVTYPE_CLOAK", minLevel = 1, bind = "equip",
+        stats = {ITEM_MOD_STRENGTH_SHORT = 4}}
+    local bop = {id = 601, kind = "armor", subclass = "LEATHER", slot = "INVTYPE_HAND", minLevel = 1, bind = "pickup",
+        stats = {ITEM_MOD_STRENGTH_SHORT = 4}}
+    local pool = {[600] = boe, [601] = bop}
+    local c = {Thyra = crafter("SHAMAN", 33, {Leatherworking = {list = {recipe(600), recipe(601)}}}),
+        Nixie = crafter("WARLOCK", 10), Ylva = crafter("HUNTER", 33)}
+    c.Thyra.spec = "ENHANCEMENT"
+    c.Nixie.professions = {Verzauberkunst = {skill = 50, max = 75}}
+    local list = L.Build(c, "Thyra", function(id) return pool[id] end, NOW)
+    local byId = {}
+    for _, e in ipairs(list.upgrades) do byId[e.item.id] = e end
+    assert(byId[600] and byId[600].enchanters and byId[600].enchanters[1] == "Nixie", "Nixie can enchant the cloak first")
+    assert(byId[601] and byId[601].enchanters == nil, "soulbound on pickup cannot be mailed")
+end)

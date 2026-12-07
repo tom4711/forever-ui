@@ -9,6 +9,9 @@ Neue Dateien und eine neue SavedVariables-Datei: **Client komplett neu starten**
 - Einen Charakter nach mindestens 8 Stunden wieder einloggen, ohne Rang einzutragen: In `ForeverUIRestedDB` steht danach `learnedRank`, „Rang ?“ verschwindet aus dem Tooltip. Passt der gelernte Rang nicht zu dem im Vermächtnis-Fenster, bitte melden (dann stimmen die Regeln aus den Guides nicht).
 - `/fui rested rank <Name> 3` und `/fui rested rank <Name> ?` setzen bzw. löschen den Rang; das Zahlenfeld in den Einstellungen setzt ihn für den aktuellen Charakter.
 - Einen Charakter, der voll erholt ist, beim Einloggen eines anderen: Chatzeile „Voll erholt: …“ erscheint einmal, nicht bei Zonenwechseln.
+- Direkt nach dem Einloggen `/run print(GetXPExhaustion())` auf einem Charakter mit Bonus: Kommt `nil`, obwohl die EP-Leiste Bonus zeigt, wird der Stand beim Einloggen fälschlich als 0 gespeichert (bitte melden).
+- Die Chatzeile hängt am Anmelde-Flag von `PLAYER_ENTERING_WORLD`. Erscheint sie nie, obwohl ein anderer Charakter laut Tooltip voll ist, bitte melden.
+- Einen eingetragenen Rang löscht nur `/fui rested rank <Name> ?`, nicht das Zahlenfeld.
 - „voll in“ der EP-Leiste des aktuellen Charakters rechnet mit dem Rang (bei Rang 5 Obergrenze 180 %).
 
 

@@ -11,6 +11,10 @@ local CAP = 1.5
 local RANK_STEP = 0.04
 local MAX_RANK = 5
 local MIN_LEARN_SECONDS = 8 * 3600
+-- Neighbouring ranks must predict values at least 0.5 % of a level apart, and the real
+-- value must lie within a quarter of that gap, so rounding never picks a wrong rank.
+local MIN_GAP = 0.005
+local MAX_ERROR = 0.25
 local VERSION = 1
 
 local function finite(value)
@@ -99,7 +103,7 @@ function M.LearnRank(saved, live, now)
             if not gap or distance < gap then gap = distance end
         end
     end
-    if not gap or gap <= 0 or math.abs(predicted[best] - live.rested) > gap / 2 then return end
+    if not gap or gap < saved.maximum * MIN_GAP or math.abs(predicted[best] - live.rested) > gap * MAX_ERROR then return end
     return best
 end
 

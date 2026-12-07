@@ -41,13 +41,17 @@ local function record()
     data.characters[currentKey] = entry
 end
 
+-- Matches "Name-Realm" exactly, or a bare name when only one character carries it.
 local function find(name)
     local data = db()
     if type(name) ~= "string" or type(data) ~= "table" then return end
     local wanted = name:lower()
+    local foundKey, foundEntry, count = nil, nil, 0
     for entryKey, entry in pairs(data.characters) do
-        if entryKey:lower() == wanted or entry.name:lower() == wanted then return entryKey, entry end
+        if entryKey:lower() == wanted then return entryKey, entry end
+        if entry.name:lower() == wanted then foundKey, foundEntry, count = entryKey, entry, count + 1 end
     end
+    if count == 1 then return foundKey, foundEntry end
 end
 
 function Rested.Others(stamp)
@@ -70,19 +74,26 @@ function Rested.CurrentFactor()
     return M.Factor(entry and (M.Rank(entry)) or nil)
 end
 
-function Rested.CurrentName()
-    local entry = type(db()) == "table" and currentKey and db().characters[currentKey]
-    return entry and entry.name
-end
-
 function Rested.CurrentRank()
     local entry = type(db()) == "table" and currentKey and db().characters[currentKey]
     if entry then return M.Rank(entry) end
 end
 
+local function validRank(rank)
+    return rank == nil or type(rank) == "number" and rank >= 0 and rank <= 5 and rank == math.floor(rank)
+end
+
 function Rested.SetRank(name, rank)
-    if rank ~= nil and (type(rank) ~= "number" or rank < 0 or rank > 5 or rank ~= math.floor(rank)) then return false end
+    if not validRank(rank) then return false end
     local _, entry = find(name)
+    if not entry then return false end
+    entry.manualRank = rank
+    return true
+end
+
+function Rested.SetCurrentRank(rank)
+    local data = db()
+    local entry = validRank(rank) and type(data) == "table" and currentKey and data.characters[currentKey]
     if not entry then return false end
     entry.manualRank = rank
     return true

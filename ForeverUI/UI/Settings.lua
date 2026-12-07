@@ -783,7 +783,7 @@ local function build()
                 local rank, source = ns.Rested.CurrentRank()
                 return source == "manual" and tostring(rank) or ""
             end,
-            function(value) ns.Rested.SetRank(ns.Rested.CurrentName(), value) end)
+            function(value) ns.Rested.SetCurrentRank(value) end)
     end
 
     section(col, L.LAYOUT)

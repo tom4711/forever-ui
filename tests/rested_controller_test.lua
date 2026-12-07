@@ -115,6 +115,16 @@ test("rank and forget commands match names and protect the current character", f
     end)
 end)
 
+test("short names shared by two realms are not guessed", function()
+    withRested(function() return {version = 1, characters = {["Tom-A"] = entry("Tom"), ["Tom-B"] = entry("Tom")}} end, function(ns, live)
+        ns.Rested.Init()
+        live:event("PLAYER_ENTERING_WORLD", true, false)
+        assert(not ns.Rested.Forget("Tom") and ns.Rested.Forget("Tom-B") and ForeverUIRestedDB.characters["Tom-A"])
+        assert(ns.Rested.SetCurrentRank(2) and ForeverUIRestedDB.characters["Ylva-Realm"].manualRank == 2)
+        assert(not ns.Rested.SetCurrentRank(6))
+    end)
+end)
+
 test("unreadable XP data is not saved as zero", function()
     withRested(function() return {version = 1, characters = {["Ylva-Realm"] = entry("Ylva", {rested = 77})}} end, function(ns, live)
         ns.Rested.Init()

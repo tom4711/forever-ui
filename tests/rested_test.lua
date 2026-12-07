@@ -50,6 +50,8 @@ test("rank is not learned when the data cannot tell ranks apart", function()
     assert(M.LearnRank({name="A", maximum=1000, rested=1500, resting=true, at=0},
         {rested=1500, maximum=1000}, 24*3600)==0, "unchanged at the base cap means rank 0")
     assert(M.LearnRank(nil, {rested=1, maximum=1000}, 24*3600)==nil)
+    assert(M.LearnRank(saved, {rested=56, maximum=1000}, 8*3600)==nil, "ranks only 2 XP apart: too close to tell")
+    assert(M.LearnRank(saved, {rested=166, maximum=1000}, 24*3600)==nil, "off by a third of the gap: not confident")
 end)
 
 test("clock going backwards does not produce negative times", function()

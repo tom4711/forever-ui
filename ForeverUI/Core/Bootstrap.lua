@@ -62,7 +62,7 @@ events:SetScript("OnEvent",function(_,event,name)
             if message:match("^%s*preview%s*$") then ns.Preview.SetEnabled(not ns.Preview.IsEnabled())
             elseif message:match("^%s*layout%s*$") then ns.Layout.SetEditing(not ns.Layout.IsEditing())
             elseif message:match("^%s*stats%s*$") then ns.StatsView.Toggle()
-            elseif message:match("^%s*rested") and ns.Rested then ns.Rested.Command((message:gsub("^%s*rested", "", 1)))
+            elseif (message:match("^%s*rested%s") or message:match("^%s*rested$")) and ns.Rested then ns.Rested.Command((message:gsub("^%s*rested", "", 1)))
             else ns.Options.Toggle() end
         end
         ns.Modules.Run("init", initSteps)

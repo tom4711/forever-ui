@@ -51,7 +51,7 @@ Quellen: warcrafttavern.com/forever/guides/experience, coachcarry.com (Rested XP
 ## Vermächtnis-Rang ermitteln
 
 1. **Eingetragen**: Pro Charakter lässt sich der Rang (0–5) in den Einstellungen eintragen. Ein eingetragener Rang gilt immer. Eine Schnittstelle zum Auslesen gibt es nicht: Im Spiel geprüft am 7. Dezember 2026, kein `C_…Legacy…`-Namespace, auch nicht nach Öffnen des Vermächtnis-Fensters.
-2. **Lernen beim Einloggen**: Gespeicherter Stand beim Ausloggen und echter Stand beim Einloggen ergeben das tatsächliche Tempo. Nur wenn mindestens 8 Stunden vergangen sind und keiner der Werte an der Obergrenze lag. Liegt der echte Wert an einer Obergrenze, ergibt sich der Rang aus `Wert / EP-pro-Stufe / 1,5`. Das Ergebnis wird auf den nächsten Rang 0–5 gerundet; liegt es mehr als einen halben Rang daneben, wird nichts gelernt. Weicht ein gelernter Rang von einem eingetragenen ab, erscheint ein Hinweis im Chat.
+2. **Lernen beim Einloggen**: Gespeicherter Stand beim Ausloggen und echter Stand beim Einloggen ergeben das tatsächliche Tempo. Nur wenn mindestens 8 Stunden vergangen sind und keiner der Werte an der Obergrenze lag. Liegt der echte Wert an einer Obergrenze, ergibt sich der Rang aus `Wert / EP-pro-Stufe / 1,5`. Gewählt wird der Rang 0–5 mit der besten Vorhersage. Gelernt wird nur, wenn benachbarte Ränge mindestens 0,5 % einer Stufe auseinanderliegen und der echte Wert höchstens ein Viertel dieses Abstands daneben liegt. Weicht ein gelernter Rang von einem eingetragenen ab, erscheint ein Hinweis im Chat.
 3. Sonst **unbekannt**: Schätzung mit Rang 0, Anzeige „Rang ?“. Die Schätzung ist dann eine Untergrenze.
 
 Die EP-Leiste des aktuellen Charakters nutzt denselben Rang für „voll in X“.

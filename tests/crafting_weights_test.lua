@@ -10,6 +10,25 @@ test("weights follow the guide order and ignore unused stats", function()
     assert(W.For("MAGE", nil) == W.For("MAGE", "FROST"), "no spec falls back to the class default")
 end)
 
+test("attack power counts half the main attack stat when the guide leaves it out", function()
+    local ns = {}; loadAddon("Modules/Crafting/Weights.lua", ns)
+    local W = ns.CraftWeights
+    local hunter = W.For("HUNTER", "BEAST_MASTERY")
+    assert(math.abs(hunter.ITEM_MOD_ATTACK_POWER_SHORT - 0.3) < 1e-6, "1 agility = 2 ranged attack power")
+    assert(math.abs(hunter.ITEM_MOD_RANGED_ATTACK_POWER_SHORT - 0.3) < 1e-6)
+    local enh = W.For("SHAMAN", "ENHANCEMENT")
+    assert(math.abs(enh.ITEM_MOD_ATTACK_POWER_SHORT - 0.4) < 1e-6, "1 strength = 2 attack power")
+    local rogue = W.For("ROGUE", "COMBAT")
+    assert(math.abs(rogue.ITEM_MOD_ATTACK_POWER_SHORT - 0.3) < 1e-6)
+    assert(W.For("WARRIOR", "FURY").ITEM_MOD_ATTACK_POWER_SHORT == 0.6, "a guide that ranks attack power keeps its rank")
+    assert((W.For("MAGE", "FROST").ITEM_MOD_ATTACK_POWER_SHORT or 0) == 0)
+    assert((W.For("HUNTER", "BEAST_MASTERY").ITEM_MOD_RANGED_ATTACK_POWER_SHORT or 0) > 0)
+    -- Thomas's case: 62 armor + 12 attack power beat 53 armor + 5 agility for a hunter.
+    local old = {kind = "armor", stats = {RESISTANCE0_NAME = 62, ITEM_MOD_ATTACK_POWER_SHORT = 12, ITEM_MOD_SPELL_POWER_SHORT = 5}}
+    local new = {kind = "armor", stats = {RESISTANCE0_NAME = 53, ITEM_MOD_AGILITY_SHORT = 5}}
+    assert(W.Score(old, "HUNTER", "BEAST_MASTERY") > W.Score(new, "HUNTER", "BEAST_MASTERY"))
+end)
+
 test("item score adds weighted stats, armor and weapon dps", function()
     local ns = {}; loadAddon("Modules/Crafting/Weights.lua", ns)
     local W = ns.CraftWeights

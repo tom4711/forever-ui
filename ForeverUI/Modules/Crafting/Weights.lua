@@ -15,6 +15,7 @@ local SP, HEAL = "ITEM_MOD_SPELL_POWER_SHORT", "ITEM_MOD_SPELL_HEALING_DONE_SHOR
 local MP5, AP = "ITEM_MOD_MANA_REGENERATION_SHORT", "ITEM_MOD_ATTACK_POWER_SHORT"
 local EXP, HASTE = "ITEM_MOD_EXPERTISE_RATING_SHORT", "ITEM_MOD_HASTE_RATING_SHORT"
 local BLOCK, DEF = "ITEM_MOD_BLOCK_RATING_SHORT", "ITEM_MOD_DEFENSE_SKILL_RATING_SHORT"
+local RAP = "ITEM_MOD_RANGED_ATTACK_POWER_SHORT"
 local ARMOR = "RESISTANCE0_NAME"
 local DPS = "WEAPON_DPS"
 
@@ -23,6 +24,9 @@ Weights.ARMOR_KEY = ARMOR
 local NO_MANA = {WARRIOR = true, ROGUE = true}
 local MANA_STATS = {INT, SPI, MP5}
 local WAND_CLASSES = {PRIEST = true, MAGE = true, WARLOCK = true}
+-- Classic rule: 2 attack power per point of this stat (hunters: ranged attack power
+-- from agility). Where a guide leaves attack power out, it weighs half that stat.
+local AP_FROM = {HUNTER = AGI, ROGUE = AGI, SHAMAN = STR, WARRIOR = STR, PALADIN = STR, DRUID = STR}
 
 Weights.Specs = {
     -- Leveling default: the spec of the built-in talent recommendation.
@@ -134,6 +138,9 @@ local function build(class, spec)
     if NO_MANA[class] then
         for _, key in ipairs(MANA_STATS) do weights[key] = nil end
     end
+    local source = AP_FROM[class] and weights[AP_FROM[class]]
+    if not weights[AP] and source then weights[AP] = source / 2 end
+    if class == "HUNTER" and weights[AP] then weights[RAP] = weights[RAP] or weights[AP] end
     if list[1][1] == DPS then dps = 10 * weights[DPS] end
     weights[DPS] = nil
     weights[ARMOR] = Weights.ARMOR_WEIGHT

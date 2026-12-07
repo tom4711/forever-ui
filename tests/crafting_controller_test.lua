@@ -469,3 +469,80 @@ test("crafting keys by name and realm and skips without a database", function()
         ns.Crafting.ScanCharacter()
     end)
 end)
+
+local function modernTradeskill(opts)
+    opts = opts or {}
+    local recipes = {
+        [101] = {learned = true, schematic = {outputItemID = 2300, quantityMin = 1, quantityMax = 1,
+            reagentSlotSchematics = {
+                {reagentType = 1, quantityRequired = 6, reagents = {{itemID = 2318}}},
+                {reagentType = 1, quantityRequired = 1, reagents = {{itemID = 2320}}},
+                {reagentType = 0, quantityRequired = 1, reagents = {{itemID = 9999}}},
+            }}},
+        [102] = {learned = false, schematic = {outputItemID = 2302, quantityMin = 1, quantityMax = 1,
+            reagentSlotSchematics = {}}},
+        [103] = {learned = true, schematic = {quantityMin = 1, quantityMax = 1, reagentSlotSchematics = {}}},
+        [104] = {learned = true, schematic = {outputItemID = 2301, quantityMin = 2, quantityMax = 4,
+            reagentSlotSchematics = {{reagentType = 1, quantityRequired = 3, reagents = {{itemID = 2318}}}}}},
+    }
+    local ids = opts.ids or {101, 102, 103, 104}
+    return {
+        Enum = {CraftingReagentType = {Basic = 1}},
+        C_TradeSkillUI = {
+            GetBaseProfessionInfo = function() return {professionName = "Lederverarbeitung", skillLevel = 0} end,
+            GetChildProfessionInfo = function() return {professionName = "Lederverarbeitung", skillLevel = 105} end,
+            GetAllRecipeIDs = function() return ids end,
+            GetRecipeInfo = function(id) return {recipeID = id, learned = recipes[id].learned} end,
+            GetRecipeSchematic = function(id)
+                if opts.failAt == id then error("boom") end
+                return recipes[id].schematic
+            end,
+            IsTradeSkillLinked = function() return opts.linked or false end,
+            IsTradeSkillGuild = function() return false end,
+            IsNPCCrafting = function() return false end,
+        },
+    }
+end
+
+test("crafting scans an open profession through C_TradeSkillUI", function()
+    withCrafting(modernTradeskill(), function(ns, character)
+        ns.Crafting.ScanRecipes("trade")
+        local entry = character.recipes["Lederverarbeitung"]
+        assert(entry and entry.skill == 105 and entry.scannedAt == 1700000000)
+        assert(#entry.list == 2, "unlearned and item-less recipes are skipped")
+        local boots, belt = entry.list[1], entry.list[2]
+        assert(boots.item == 2300 and boots.made == 1)
+        assert(#boots.reagents == 2 and boots.reagents[1].item == 2318 and boots.reagents[1].count == 6,
+            "only basic reagents count")
+        assert(belt.item == 2301 and belt.made == 2)
+    end)
+end)
+
+test("crafting keeps the stored list when the modern scan fails or is empty", function()
+    for _, opts in ipairs({{failAt = 104}, {ids = {}}, {linked = true}}) do
+        withCrafting(modernTradeskill(opts), function(ns, character)
+            local previous = {skill = 100, scannedAt = 1, list = {{item = 1, made = 1, reagents = {}}}}
+            character.recipes["Lederverarbeitung"] = previous
+            ns.Crafting.ScanRecipes("trade")
+            assert(character.recipes["Lederverarbeitung"] == previous)
+        end)
+    end
+end)
+
+test("the modern recipe list update schedules a scan", function()
+    local globals, frame, queued = modernTradeskill(), nil, {}
+    globals.C_Timer = {After = function(_, fn) queued[#queued + 1] = fn end}
+    globals.CreateFrame = function()
+        frame = {registered = {}}
+        function frame:RegisterEvent(e) self.registered[e] = true end
+        function frame:SetScript(_, fn) self.onEvent = fn end
+        return frame
+    end
+    withCrafting(globals, function(ns, character)
+        ns.Crafting.Init()
+        assert(frame.registered.TRADE_SKILL_LIST_UPDATE and frame.registered.TRADE_SKILL_DATA_SOURCE_CHANGED)
+        frame.onEvent(frame, "TRADE_SKILL_LIST_UPDATE")
+        for _, fn in ipairs(queued) do fn() end
+        assert(character.recipes["Lederverarbeitung"])
+    end)
+end)

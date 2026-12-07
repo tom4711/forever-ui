@@ -335,11 +335,87 @@ local function scanWindow(character, window)
     return true
 end
 
+local function tradeSkillUI(name)
+    local fn = C_TradeSkillUI and C_TradeSkillUI[name]
+    if type(fn) == "function" then return fn end
+    return nil
+end
+
+local function modernTradeSkills()
+    return tradeSkillUI("GetAllRecipeIDs") ~= nil and tradeSkillUI("GetRecipeSchematic") ~= nil
+        and tradeSkillUI("GetRecipeInfo") ~= nil and tradeSkillUI("GetBaseProfessionInfo") ~= nil
+end
+
+local function basicReagentType()
+    local types = Enum and Enum.CraftingReagentType
+    return types and R.Number(types.Basic) or 1
+end
+
+-- Reads one recipe through C_TradeSkillUI. Returns false when the recipe is skipped
+-- (not learned, no item such as enchantments) and nil when it cannot be read.
+local function readModernRecipe(recipeID)
+    local info = first(tradeSkillUI("GetRecipeInfo"), recipeID)
+    if type(info) ~= "table" then return nil end
+    if info.learned ~= true then return false end
+    local schematic = first(tradeSkillUI("GetRecipeSchematic"), recipeID, false)
+    if type(schematic) ~= "table" then return nil end
+    local item = R.Number(schematic.outputItemID)
+    if not item then return false end
+    local made = math.min(R.Number(schematic.quantityMin) or 1, R.Number(schematic.quantityMax) or 1)
+    local reagents, basic = {}, basicReagentType()
+    for _, slot in ipairs(type(schematic.reagentSlotSchematics) == "table" and schematic.reagentSlotSchematics or {}) do
+        -- Only basic reagents are needed; optional and finishing reagents are not.
+        if type(slot) == "table" and R.Number(slot.reagentType) == basic then
+            local choice = type(slot.reagents) == "table" and slot.reagents[1]
+            local id = type(choice) == "table" and R.Number(choice.itemID)
+            local count = R.Number(slot.quantityRequired)
+            if not id or not count then return nil end
+            reagents[#reagents + 1] = {item = id, count = count}
+        end
+    end
+    return {item = item, made = made, reagents = reagents}
+end
+
+-- Another player's linked or guild profession, or an NPC crafting order, is not ours.
+local function foreignTradeSkill()
+    for _, name in ipairs({"IsTradeSkillLinked", "IsTradeSkillGuild", "IsNPCCrafting"}) do
+        if first(tradeSkillUI(name)) then return true end
+    end
+    return false
+end
+
+local function scanModern(character)
+    if foreignTradeSkill() then return false end
+    local base = first(tradeSkillUI("GetBaseProfessionInfo"))
+    local child = first(tradeSkillUI("GetChildProfessionInfo"))
+    local name = type(base) == "table" and text(base.professionName)
+    if not name or name == "" then return false end
+    local ids = first(tradeSkillUI("GetAllRecipeIDs"))
+    -- An empty list means the window is not loaded yet; never overwrite with it.
+    if type(ids) ~= "table" or #ids == 0 then return false end
+    local list = {}
+    for _, recipeID in ipairs(ids) do
+        local recipe = readModernRecipe(recipeID)
+        if recipe == nil then return false end
+        if recipe then list[#list + 1] = recipe end
+    end
+    local previous = character.professions[name]
+    local skill = type(child) == "table" and R.Number(child.skillLevel)
+    if not skill or skill == 0 then skill = R.Number(base.skillLevel) end
+    if not skill or skill == 0 then skill = previous and previous.skill end
+    character.recipes[name] = {skill = skill, scannedAt = now(), list = list}
+    return true
+end
+
 -- kind is "trade" or "craft" (the window whose event fired); nil scans both.
 -- A closed window must never overwrite its stored list with an empty one.
 function Crafting.ScanRecipes(kind)
     local character = current()
     if not character then return end
+    if modernTradeSkills() then
+        if kind ~= "craft" and scanModern(character) then notify() end
+        return
+    end
     local changed = false
     for _, key in ipairs({"trade", "craft"}) do
         if (kind == nil or kind == key) and scanWindow(character, WINDOWS[key]) then changed = true end
@@ -392,7 +468,8 @@ local HANDLERS = {
 local function onEvent(_, event)
     if event == "BAG_UPDATE" then
         scanBagsLater()
-    elseif event == "TRADE_SKILL_UPDATE" then
+    elseif event == "TRADE_SKILL_UPDATE" or event == "TRADE_SKILL_LIST_UPDATE"
+        or event == "TRADE_SKILL_DATA_SOURCE_CHANGED" then
         scanRecipesLater("trade")
     elseif event == "CRAFT_UPDATE" then
         scanRecipesLater("craft")
@@ -420,6 +497,8 @@ function Crafting.Init()
     events[#events + 1] = "CRAFT_UPDATE"
     events[#events + 1] = "TRADE_SKILL_SHOW"
     events[#events + 1] = "CRAFT_SHOW"
+    events[#events + 1] = "TRADE_SKILL_LIST_UPDATE"
+    events[#events + 1] = "TRADE_SKILL_DATA_SOURCE_CHANGED"
     for event in pairs(HANDLERS) do events[#events + 1] = event end
     for _, event in ipairs(events) do pcall(frame.RegisterEvent, frame, event) end
     frame:SetScript("OnEvent", function(...) ns.Modules.Call("crafting:event", onEvent, ...) end)

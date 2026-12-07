@@ -121,8 +121,8 @@ Der Rahmen um das empfohlene Talent nutzte die Aktionsleisten-Rahmentextur ohne 
 
 Ist das nächste empfohlene Talent noch gesperrt (Stufe im Baum nicht erreicht oder Pfeil-Voraussetzung fehlt), bekommt es keine goldene Umrandung. Im Fenster „Empfohlene Skillung“ steht es weiter gold, mit dem Zusatz „noch gesperrt: erst freie Punkte im Baum verteilen“. Gelesen werden `isAvailable` und `meetsEdgeRequirements` aus `C_Traits.GetNodeInfo`. Fehlen die Felder oder sind sie geheim, gilt das Talent als unbekannt und wird wie bisher umrandet.
 
-Im Client zu prüfen, ob die Felder geliefert werden (Ausgabe: frei / gesperrt / unbekannt):
+Im Client zu prüfen, ob die Felder geliefert werden (Ausgabe: drei Zahlen, frei / gesperrt / unbekannt; die Zeile passt in die 255 Zeichen des Chats):
 
-`/run local c=C_ClassTalents.GetActiveConfigID() local t=C_Traits.GetConfigInfo(c).treeIDs[1] local a,b,u=0,0,0 for _,id in ipairs(C_Traits.GetTreeNodes(t)) do local v=C_Traits.GetNodeInfo(c,id).isAvailable if v==true then a=a+1 elseif v==false then b=b+1 else u=u+1 end end print("frei",a,"gesperrt",b,"unbekannt",u)`
+`/run C,c=C_Traits,C_ClassTalents.GetActiveConfigID() a={0,0,0} for _,i in ipairs(C.GetTreeNodes(C.GetConfigInfo(c).treeIDs[1])) do v=C.GetNodeInfo(c,i).isAvailable k=v and 1 or v==false and 2 or 3 a[k]=a[k]+1 end print(unpack(a))`
 
 Danach mit einem Priester mit 2/2 Zauberstab-Spezialisierung das Talentfenster öffnen: Sühne ist nicht umrandet, das Fenster zeigt den Hinweis.

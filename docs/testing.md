@@ -185,3 +185,11 @@ Im Client zu prüfen, ob die Felder geliefert werden (Ausgabe: drei Zahlen, frei
 `/run C,c=C_Traits,C_ClassTalents.GetActiveConfigID() a={0,0,0} for _,i in ipairs(C.GetTreeNodes(C.GetConfigInfo(c).treeIDs[1])) do v=C.GetNodeInfo(c,i).isAvailable k=v and 1 or v==false and 2 or 3 a[k]=a[k]+1 end print(unpack(a))`
 
 Danach mit einem Priester mit 2/2 Zauberstab-Spezialisierung das Talentfenster öffnen: Sühne ist nicht umrandet, das Fenster zeigt den Hinweis.
+
+## Unterbrechungen bei Paladin und Hexer
+
+Paladine bekommen „Hammer der Gerechtigkeit“ als Schnellzauber auf das aktuelle Ziel, Hexer „Zaubersperre“ des Teufelsjägers. Beide bekommen denselben Unterbrechungs-Hinweis wie Gegenzauber oder Tritt. Zaubersperre wird im Begleiter-Zauberbuch gesucht (`C_SpellBook.IsSpellKnown(id, Enum.SpellBookSpellBank.Pet)`, sonst `IsSpellKnown(id, true)`).
+
+Im Client zu prüfen:
+- Paladin ab Stufe 8: Der Knopf erscheint unter „Schnellzauber“, ein Klick betäubt das Ziel.
+- Hexer mit Teufelsjäger, der Zaubersperre kann: Der Knopf erscheint und der Teufelsjäger unterbricht das Ziel. Mit einem anderen Dämon verschwindet der Knopf nach dem Wechsel. Falls nicht: `/run print(C_SpellBook.IsSpellKnown(19244, Enum.SpellBookSpellBank.Pet), IsSpellKnown(19244, true))` posten.

@@ -9,6 +9,7 @@ M.SummonSpells=summons
 M.QuickSpells = {
     {key = "healthFunnel", unit = "pet", ranks = {755,3698,3699,3700,11693,11694,11695,11698,27259}},
     {key = "healthstone", ranks = {6201,6202,5699,11729,11730,27230}},
+    {key = "spellLock", pet = true, interrupt = true, ranks = {19244,19647}},
 }
 
 function M.QuickActions(known)
@@ -17,7 +18,7 @@ function M.QuickActions(known)
         for index = #action.ranks, 1, -1 do
             local id = action.ranks[index]
             if known[id] then
-                result[#result + 1] = {key = action.key, spellID = id, unit = action.unit}
+                result[#result + 1] = {key = action.key, spellID = id, unit = action.unit, interrupt = action.interrupt}
                 break
             end
         end

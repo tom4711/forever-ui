@@ -33,6 +33,10 @@ function ns.WarlockView.Create(name, preview)
     end
 
     local function quickButton(parent, entry)
+        if entry.key == "spellLock" then
+            return UI.CreateClassAction(parent, {spellID = entry.spellID, bindingID = "WarlockSpellLock",
+                interrupt = true}, preview, nil, L.WARLOCK_SPELL_LOCK, L.WARLOCK_SPELL_LOCK_HINT)
+        end
         local funnel = entry.key == "healthFunnel"
         local action = {spellID = entry.spellID, unit = entry.unit,
             bindingID = funnel and "WarlockFunnel" or "WarlockHealthstone"}

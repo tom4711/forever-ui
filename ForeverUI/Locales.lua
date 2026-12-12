@@ -110,6 +110,7 @@ en.AUTO_SAVED="Changes are saved automatically";de.AUTO_SAVED="Änderungen werde
 en.OPTIONS_SUBTITLE="Settings  /fui";de.OPTIONS_SUBTITLE="Einstellungen  /fui"
 en.RECOMMENDED_TALENTS="Recommended talents";de.RECOMMENDED_TALENTS="Empfohlene Skillung"
 en.TALENT_LOCKED="locked: spend points in this tree first";de.TALENT_LOCKED="noch gesperrt: erst freie Punkte im Baum verteilen"
+en.TALENT_OPEN_NOW="open now: spend points here to unlock the next one";de.TALENT_OPEN_NOW="jetzt frei: hier Punkte verteilen, um das nächste freizuschalten"
 en.RESTED_OTHERS_FULL="Fully rested: %s";de.RESTED_OTHERS_FULL="Voll erholt: %s"
 en.RESTED_FULL_ENTRY="%s (for %s)";de.RESTED_FULL_ENTRY="%s (seit %s)"
 en.RESTED_RANK_MISMATCH="%s: Well Rested looks like rank %d, you entered %d.";de.RESTED_RANK_MISMATCH="%s: Gut ausgeruht wirkt wie Rang %d, eingetragen ist %d."

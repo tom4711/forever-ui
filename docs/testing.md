@@ -193,3 +193,9 @@ Paladine bekommen „Hammer der Gerechtigkeit“ als Schnellzauber auf das aktue
 Im Client zu prüfen:
 - Paladin ab Stufe 8: Der Knopf erscheint unter „Schnellzauber“, ein Klick betäubt das Ziel.
 - Hexer mit Teufelsjäger, der Zaubersperre kann: Der Knopf erscheint und der Teufelsjäger unterbricht das Ziel. Mit einem anderen Dämon verschwindet der Knopf nach dem Wechsel. Falls nicht: `/run print(C_SpellBook.IsSpellKnown(19244, Enum.SpellBookSpellBank.Pet), IsSpellKnown(19244, true))` posten.
+
+## Talent-Ratgeber: freies Ersatz-Talent
+
+Ist das nächste empfohlene Talent gesperrt, bekommt jetzt das erste unfertige Talent aus der Liste den goldenen Rahmen, das der Client als frei meldet (`isAvailable` bzw. `meetsEdgeRequirements` sind `true`). Im Fenster „Empfohlene Skillung“ steht es gold mit „jetzt frei: hier Punkte verteilen, um das nächste freizuschalten“. Das gesperrte Talent bleibt gold mit „noch gesperrt“. Ist kein empfohlenes Talent sicher frei, bleibt der Rahmen aus wie bisher.
+
+Gemeldet bei Seraphine (Paladin, Stufe 13, Segnung 5/5): Kein Rahmen, weil das nächste Talent gesperrt war und nur „Göttliche Stärke“ frei war. Im Client zu prüfen: Talentfenster öffnen, „Göttliche Stärke“ hat den goldenen Rahmen.

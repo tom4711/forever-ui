@@ -140,3 +140,18 @@ function M.Locked(class, rankOf, availableOf)
     end
     return false
 end
+
+-- When the next recommended talent is still gated, the first unfinished recommended
+-- talent that the client reports open, so the player can spend points towards the gate.
+function M.OpenAlternative(class, rankOf, availableOf)
+    if not M.Locked(class, rankOf, availableOf) then return end
+    local nextName = M.Next(class, rankOf)
+    for _, entry in ipairs(M.Order[class]) do
+        if entry.name ~= nextName then
+            local rank = M.Rank(entry, rankOf)
+            if type(rank) == "number" and rank < entry.need and M.Available(entry, availableOf) == true then
+                return entry.name
+            end
+        end
+    end
+end

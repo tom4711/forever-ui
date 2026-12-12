@@ -30,6 +30,9 @@ function ns.PaladinView.Create(name, preview)
             if not preview then button:RegisterForClicks("LeftButtonDown", "LeftButtonUp", "RightButtonDown", "RightButtonUp") end
             return button
         end
+        if entry.key == "hammerOfJustice" then
+            return UI.CreateClassAction(parent, entry, preview, nil, L.PALADIN_HAMMER, L.PALADIN_CLICK_HINT)
+        end
         local label = (entry.kind == "aura" and "AURA_" or "BLESSING_") .. entry.key
         local hint = entry.unit == "player" and L.PRIEST_MACRO_SELF_HINT or L.PALADIN_CLICK_HINT
         local button = UI.CreateClassAction(parent, entry, preview, nil, L[label] or entry.key, hint)
@@ -63,8 +66,8 @@ function ns.PaladinView.Create(name, preview)
         config = config or ns.db.paladin
         local auraEntries, blessingEntries, quickEntries, friendlyEntries = {}, {}, {}, {}
         for _, action in ipairs(actions or {}) do
-            local entries = action.kind == "aura" and auraEntries or blessingEntries
-            entries[#entries + 1] = action
+            local entries = action.kind == "aura" and auraEntries or action.kind == "blessing" and blessingEntries
+            if entries then entries[#entries + 1] = action end
             local binding = friendlyBindings[action.key]
             if binding and data.visible and config.friendlyGroup.enabled then
                 local entry = ns.FriendlyBuffs.Entry(binding, action.spellID, preview)
@@ -72,8 +75,13 @@ function ns.PaladinView.Create(name, preview)
             end
         end
         for _, action in ipairs(ns.PaladinModel.QuickActions(actions or {})) do
-            local bindingID = action.key == "protection" and "PaladinProtection" or "PaladinFreedom"
-            quickEntries[#quickEntries + 1] = {key = action.key, spellID = action.spellID, unit = "player", bindingID = bindingID}
+            if action.key == "hammerOfJustice" then
+                quickEntries[#quickEntries + 1] = {key = action.key, spellID = action.spellID,
+                    bindingID = "PaladinHammer", interrupt = true}
+            else
+                local bindingID = action.key == "protection" and "PaladinProtection" or "PaladinFreedom"
+                quickEntries[#quickEntries + 1] = {key = action.key, spellID = action.spellID, unit = "player", bindingID = bindingID}
+            end
         end
         local judgement = data.judgement
         if judgement then

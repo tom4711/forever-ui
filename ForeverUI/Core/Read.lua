@@ -31,3 +31,12 @@ function ns.Read.SpellKnown(id)
         or R.Boolean(R.Call(IsPlayerSpell, id)) == true
         or R.Boolean(R.Call(IsSpellKnown, id)) == true
 end
+
+-- Pet abilities such as Spell Lock live in the pet spell book.
+function ns.Read.PetSpellKnown(id)
+    local R = ns.Read
+    local book = C_SpellBook and C_SpellBook.IsSpellKnown
+    local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Pet
+    if type(book) == "function" and bank ~= nil and R.Boolean(R.Call(book, id, bank)) == true then return true end
+    return R.Boolean(R.Call(IsSpellKnown, id, true)) == true
+end

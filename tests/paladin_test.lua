@@ -43,3 +43,19 @@ test("judgement starts attack only against a living hostile target and the seal 
     assert(seal == "/cast [@player] Siegel der Rechtschaffenheit")
     assert(model().JudgementMacros("bad; unsafe", "Siegel") == nil)
 end)
+
+test("hammer of justice is a quick interrupt on the target, not an aura or blessing", function()
+    local actions = model().Actions({[465] = true, [853] = true, [5588] = true})
+    local hammer
+    for _, action in ipairs(actions) do
+        if action.key == "hammerOfJustice" then hammer = action end
+    end
+    assert(hammer and hammer.kind == "interrupt" and hammer.spellID == 5588)
+    local quick = model().QuickActions(actions)
+    local found
+    for _, action in ipairs(quick) do
+        if action.key == "hammerOfJustice" then found = action end
+    end
+    assert(found and found.spellID == 5588)
+    assert(#model().QuickActions(model().Actions({[465] = true})) == 0)
+end)

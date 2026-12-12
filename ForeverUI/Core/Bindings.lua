@@ -19,11 +19,13 @@ local catalog = {
         {"PaladinMight", "BIND_MIGHT"},
         {"PaladinWisdom", "BIND_WISDOM"},
         {"PaladinKings", "BIND_KINGS"},
+        {"PaladinHammer", "PALADIN_HAMMER"},
     },
     WARLOCK = {
         {"WarlockFunnel", "WARLOCK_HEALTH_FUNNEL"},
         {"WarlockHealthstone", "WARLOCK_HEALTHSTONE"},
         {"WarlockBreath", "BIND_UNENDING_BREATH"},
+        {"WarlockSpellLock", "WARLOCK_SPELL_LOCK"},
     },
     PRIEST = {
         {"PriestFortitudeNearby", "BIND_FORTITUDE_NEARBY"},

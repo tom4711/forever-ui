@@ -11,7 +11,7 @@ Neue Dateien: **Client komplett neu starten**, `/reload` reicht nicht. Mit einem
 - Schalter „Klick-Heilen auf Rahmen“ aus: Rechtsklick öffnet wieder das Menü.
 - Eine Taste für „Heilen 2“ belegen. Maus über eine Karte: heilt das Mitglied. Maus über einen Spieler in der Welt: heilt ihn. Ohne Mouseover mit freundlichem Ziel: heilt das Ziel; ohne Ziel: heilt dich.
 - Einen neuen Zauber lernen (Lehrer): Der Platz verliert „nicht gelernt“ ohne `/reload`.
-- Im Kampf die Liste ändern: Meldung „im Kampf nicht möglich“, nach dem Kampf ändert sich nichts von selbst.
+- Im Kampf die Liste ändern: Meldung „Tastenkürzel lassen sich nach dem Kampf ändern.“, die Liste bleibt unverändert.
 - Wird beim Rechtsklick der höchste gelernte Rang gewirkt? Der Klick nutzt den Zaubernamen ohne Rang.
 
 ## Erholungsbonus aller Charaktere

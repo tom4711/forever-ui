@@ -78,7 +78,7 @@ end
 
 function Healing.Register(button)
     if not button then return end
-    for _, known in ipairs(frames) do if known == button then return end end
+    for _, existing in ipairs(frames) do if existing == button then return end end
     frames[#frames + 1] = button
     if initialised then ns.CombatQueue.Request("healing", apply) end
 end

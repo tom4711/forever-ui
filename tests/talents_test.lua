@@ -501,3 +501,51 @@ test("a locked next talent hands the outline to the first open recommended talen
         assert(divine.shown, "the open alternative is outlined")
     end)
 end)
+
+test("talent outline sits outside the button and pulses so it stands out", function()
+    local ns = {}
+    loadAddon("Modules/Talents/Model.lua", ns)
+    loadAddon("Modules/Talents/View.lua", ns)
+    local guide = ns.TalentGuide
+    local name = "Konzentriertes Feuer"
+    local group = {animations = {}}
+    function group:SetLooping(mode) self.looping = mode end
+    function group:Play() self.playing = true end
+    function group:CreateAnimation(kind)
+        local animation = {kind = kind}
+        function animation:SetFromAlpha(value) self.from = value end
+        function animation:SetToAlpha(value) self.to = value end
+        function animation:SetDuration(value) self.duration = value end
+        self.animations[#self.animations + 1] = animation
+        return animation
+    end
+    local border = {points = {}}
+    function border:SetTexture() end
+    function border:SetAllPoints() end
+    function border:ClearAllPoints() self.points = {} end
+    function border:SetPoint(...) self.points[#self.points + 1] = {...} end
+    function border:SetBlendMode(mode) self.blend = mode end
+    function border:SetTexCoord() end
+    function border:Show() self.shown = true end
+    function border:Hide() self.shown = false end
+    function border:CreateAnimationGroup() return group end
+    local talent = {spellName = name, CreateTexture = function() return border end,
+        GetWidth = function() return 40 end}
+    guide.RankLookup = function()
+        return function(spell) if spell == name then return 0 end end
+    end
+    withGlobals({
+        UnitClass = function() return "Jäger", "HUNTER" end,
+        PlayerSpellsFrame = {GetChildren = function() return talent end},
+        ClassTalentFrame = false,
+    }, function()
+        guide.Refresh()
+        assert(border.shown)
+        local topLeft = border.points[1]
+        assert(topLeft and topLeft[1] == "TOPLEFT" and topLeft[3] < 0 and topLeft[4] > 0,
+            "the ring is drawn outside the button edge")
+        assert(group.looping == "BOUNCE" and group.playing, "the outline pulses")
+        local alpha = group.animations[1]
+        assert(alpha and alpha.kind == "Alpha" and alpha.from > alpha.to)
+    end)
+end)

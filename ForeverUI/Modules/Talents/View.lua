@@ -222,11 +222,34 @@ local function talentButtons()
                         -- the texture, so crop it to sit on the button edge.
                         border:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
                         if border.SetBlendMode then border:SetBlendMode("ADD") end
-                        if border.SetTexCoord then border:SetTexCoord(0.21, 0.79, 0.21, 0.79) end
+                        if border.SetTexCoord then border:SetTexCoord(0.14, 0.86, 0.14, 0.86) end
                         border:SetAllPoints(frame)
                         border:Hide()
                     end)
-                    if setup then frame.talentMark = border else hide(border) end
+                    if setup then
+                        -- Make it stand out: draw the ring outside the button and let it pulse.
+                        -- Both steps are optional; a client without them keeps the plain ring.
+                        pcall(function()
+                            local width = type(frame.GetWidth) == "function" and frame:GetWidth()
+                            if type(width) ~= "number" or width <= 0 then width = 36 end
+                            local pad = math.floor(width * 0.3 + 0.5)
+                            border:ClearAllPoints()
+                            border:SetPoint("TOPLEFT", frame, -pad, pad)
+                            border:SetPoint("BOTTOMRIGHT", frame, pad, -pad)
+                        end)
+                        pcall(function()
+                            local pulse = border:CreateAnimationGroup()
+                            pulse:SetLooping("BOUNCE")
+                            local fade = pulse:CreateAnimation("Alpha")
+                            fade:SetFromAlpha(1)
+                            fade:SetToAlpha(0.35)
+                            fade:SetDuration(0.6)
+                            pulse:Play()
+                        end)
+                        frame.talentMark = border
+                    else
+                        hide(border)
+                    end
                 end
             end
             local border = frame.talentMark

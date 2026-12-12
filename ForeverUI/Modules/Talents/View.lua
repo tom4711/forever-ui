@@ -39,27 +39,49 @@ local function label(entry)
     return entry.name
 end
 
-function M.Rows(class, rankOf, availableOf)
+function M.Rows(class, rankOf, availableOf, spec)
     local rows = {}
-    local order = M.Order[class] or {}
-    local nextName = M.Next(class, rankOf)
-    local locked = M.Locked(class, rankOf, availableOf)
-    local alternative = M.OpenAlternative(class, rankOf, availableOf)
-    for _, entry in ipairs(order) do
+    local order = M.OrderFor(class, spec) or {}
+    local _, nextIndex = M.NextEntry(class, rankOf, spec)
+    local locked = M.Locked(class, rankOf, availableOf, spec)
+    local alternative = M.OpenAlternative(class, rankOf, availableOf, spec)
+    local alternativeShown, count = false, {}
+    for _, entry in ipairs(order) do count[entry.name] = (count[entry.name] or 0) + 1 end
+    for index, entry in ipairs(order) do
         local rank = rankOf and M.Rank(entry, rankOf)
+        local isAlternative = not alternativeShown and entry.name == alternative
+            and type(rank) == "number" and rank < entry.need
+        if isAlternative then alternativeShown = true end
         local color = text
         if rank == false or rank == nil then color = text
-        elseif entry.name == nextName or entry.name == alternative then color = gold
+        elseif index == nextIndex or isAlternative then color = gold
         elseif type(rank) == "number" and rank >= entry.need then color = muted end
         local name = label(entry)
-        if locked and entry.name == nextName and ns.L and ns.L.TALENT_LOCKED then
+        -- A talent listed twice (e.g. 2 points now, 3 later) shows the points this row asks for.
+        if count[entry.name] > 1 then name = name .. " " .. entry.need end
+        if locked and index == nextIndex and ns.L and ns.L.TALENT_LOCKED then
             name = name .. " (" .. ns.L.TALENT_LOCKED .. ")"
-        elseif entry.name == alternative and ns.L and ns.L.TALENT_OPEN_NOW then
+        elseif isAlternative and ns.L and ns.L.TALENT_OPEN_NOW then
             name = name .. " (" .. ns.L.TALENT_OPEN_NOW .. ")"
         end
         rows[#rows + 1] = {name = name, color = color}
     end
     return rows
+end
+
+-- The player's spec key (e.g. "SHADOW") for classes with spec lists: the client's
+-- specialization if it can be read, otherwise the spec with the most learned recommended points.
+function M.CurrentSpec(class, rankOf)
+    if not M.SpecOrder[class] then return end
+    local tabs = ns.CraftWeights and ns.CraftWeights.Specs and ns.CraftWeights.Specs[class]
+    if tabs and type(GetSpecialization) == "function" then
+        local ok, index = pcall(GetSpecialization)
+        if ok and type(index) == "number" and not (issecretvalue and issecretvalue(index)) then
+            local key = tabs.tabs[index]
+            if key then return key end
+        end
+    end
+    return M.GuessSpec(class, rankOf)
 end
 
 local function spellName(spellID)
@@ -298,8 +320,9 @@ function M.Refresh()
     local _, class = UnitClass("player")
     local ranksOK, rankOf, availableOf = pcall(M.RankLookup)
     if ranksOK then
-        local nextName = M.Next(class, rankOf)
-        if M.Locked(class, rankOf, availableOf) then nextName = M.OpenAlternative(class, rankOf, availableOf) end
+        local spec = M.CurrentSpec(class, rankOf)
+        local nextName = M.Next(class, rankOf, spec)
+        if M.Locked(class, rankOf, availableOf, spec) then nextName = M.OpenAlternative(class, rankOf, availableOf, spec) end
         local ok, buttons = pcall(talentButtons)
         M.Mark(ok and buttons or nil, nextName)
     else
@@ -315,7 +338,12 @@ function M.Paint(class, rankOf, availableOf)
         for _, row in ipairs(rowsParent.rows) do row:Hide() end
     end
     rowsParent.rows = rowsParent.rows or {}
-    local rows = M.Rows(class, rankOf, availableOf)
+    local spec
+    if rankOf ~= unreadableRank then
+        local ok, value = pcall(M.CurrentSpec, class, rankOf)
+        if ok then spec = value end
+    end
+    local rows = M.Rows(class, rankOf, availableOf, spec)
     rowsParent:SetHeight(math.max(1, #rows * 16))
     for index, row in ipairs(rows) do
         local line = rowsParent.rows[index]

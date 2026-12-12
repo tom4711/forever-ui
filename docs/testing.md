@@ -203,3 +203,9 @@ Gemeldet bei Seraphine (Paladin, Stufe 13, Segnung 5/5): Kein Rahmen, weil das n
 ## Talent-Ratgeber: auffälligerer Rahmen
 
 Der goldene Ring um das empfohlene Talent war zu unauffällig. Er sitzt jetzt etwas außerhalb des Talentknopfs, ist dicker und pulsiert (Alpha 1 → 0,35, 0,6 s, hin und her). Ring-Position und Animation sind optional: Fehlt `SetPoint` oder `CreateAnimationGroup`, bleibt der bisherige Ring. Im Client zu prüfen: Talentfenster öffnen, der Ring liegt um den Knopf herum, deckt das Symbol nicht ab und pulsiert.
+
+## Talent-Ratgeber: Listen pro Spezialisierung
+
+Krieger (Waffen, Furor, Schutz), Schurke (Meucheln, Kampf, Täuschung) und Schattenpriester haben eigene Listen. Quelle: talentsforever.com, „<Klasse>/leveling“, häufigste Reihenfolge je Stufenbereich, gezählt am 5. November 2026, bis zum ersten Bereich ohne Einigkeit (meist Stufe 30 bis 40). Die deutschen Namen stammen aus dem WoW-Forever-Talentrechner von Wowhead (deDE). Ohne lesbare Spezialisierung gelten Furor (Krieger) und Kampf (Schurke), Disziplin und Heilig nutzen die bisherige Priesterliste. „Blutsauger“ ist aus der Hexerliste entfernt: Es ist der Zauber „Blutsauger“ (Drain Life), kein Talent.
+
+Die Spezialisierung kommt aus `GetSpecialization()` (Reihenfolge wie im Talentfenster). Fehlt sie, gilt die Liste mit den meisten gelernten Punkten. Im Client zu prüfen: `/run print(GetSpecialization())` beim Priester, dann im Fenster „Empfohlene Skillung“ prüfen, ob ein Schattenpriester mit „Blackout“ beginnt.

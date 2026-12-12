@@ -4,7 +4,7 @@ test("the next recommended talent is the first name still short of its rank", fu
     local guide = ns.TalentGuide
     assert(guide.Order.HUNTER[1].name == "Tödliche Aspekte" and guide.Order.HUNTER[1].need == 5)
     assert(guide.Order.PRIEST[1].name == "Zauberstab-Spezialisierung" and guide.Order.PRIEST[1].need == 2)
-    assert(guide.Order.ROGUE == nil and guide.Order.WARRIOR == nil)
+    assert(guide.Order.ROGUE and guide.Order.WARRIOR, "every class has a list")
     local ranks = {["Tödliche Aspekte"] = 1, ["Konzentriertes Feuer"] = 0}
     local function rankOf(name) return ranks[name] end
     assert(guide.Next("HUNTER", rankOf) == "Tödliche Aspekte", "rank 1 of 5 stays next")
@@ -15,7 +15,7 @@ test("the next recommended talent is the first name still short of its rank", fu
         return 5
     end) == nil, "a name without a node is skipped and a finished order has no next talent")
     assert(guide.Next("HUNTER", function() return false end) == nil, "an unreadable rank has no next talent")
-    assert(guide.Next("ROGUE", rankOf) == nil)
+    assert(guide.Next("MONK", rankOf) == nil, "a class without a list has no next talent")
     assert(guide.Order.HUNTER[1].en == "Deadly Aspects")
     assert(guide.Next("HUNTER", function(name) return name == "Deadly Aspects" and 1 or nil end) == "Tödliche Aspekte",
         "an English client rank still selects the same next talent")
@@ -72,7 +72,7 @@ test("the recommended talent is outlined and the list uses the three text colors
     assert(rows[3].color[1] == 0.79, "a later talent stays in the normal text color")
     rows = guide.Rows("MAGE", function() return false end)
     assert(rows[1].color[1] == 0.79 and rows[2].color[1] == 0.79, "an unreadable rank leaves every row in the normal color")
-    assert(guide.Order.MAGE and guide.Next("ROGUE", function() return 0 end) == nil)
+    assert(guide.Order.MAGE and guide.Next("MONK", function() return 0 end) == nil)
     local english = button("Improved Frostbolt")
     local englishOther = button("Frostbite")
     englishOther.shown = true
@@ -548,4 +548,77 @@ test("talent outline sits outside the button and pulses so it stands out", funct
         local alpha = group.animations[1]
         assert(alpha and alpha.kind == "Alpha" and alpha.from > alpha.to)
     end)
+end)
+
+test("every recommended talent has a German and an English name", function()
+    local ns = {}
+    loadAddon("Modules/Talents/Model.lua", ns)
+    local guide = ns.TalentGuide
+    local function check(order, label)
+        for _, entry in ipairs(order) do
+            assert(type(entry.name) == "string" and type(entry.en) == "string", label .. ": " .. tostring(entry.name))
+            assert(entry.name ~= "Blutsauger", "Blutsauger is Drain Life, a spell without a talent node")
+        end
+    end
+    for class, order in pairs(guide.Order) do check(order, class) end
+    for class, specs in pairs(guide.SpecOrder) do
+        for spec, order in pairs(specs) do check(order, class .. " " .. spec) end
+    end
+end)
+
+test("warrior, rogue and shadow priest follow the list of their spec", function()
+    local ns = {}
+    loadAddon("Modules/Talents/Model.lua", ns)
+    local guide = ns.TalentGuide
+    local prot = guide.SpecOrder.WARRIOR.PROTECTION[1]
+    assert(prot.name == "Schild-Spezialisierung" and prot.en == "Shield Specialization" and prot.need == 5)
+    assert(guide.SpecOrder.ROGUE.SUBTLETY[1].name == "Günstige Gelegenheit")
+    assert(guide.SpecOrder.PRIEST.SHADOW[1].en == "Blackout" and guide.SpecOrder.PRIEST.SHADOW[1].need == 5)
+    assert(guide.OrderFor("WARRIOR", nil) == guide.SpecOrder.WARRIOR.FURY, "warrior without spec uses Fury")
+    assert(guide.OrderFor("ROGUE", nil) == guide.SpecOrder.ROGUE.COMBAT, "rogue without spec uses Combat")
+    assert(guide.OrderFor("PRIEST", "DISCIPLINE") == guide.Order.PRIEST, "a spec without its own list uses the class list")
+
+    local ranks = {}
+    local function rankOf(name) return ranks[name] or 0 end
+    assert(guide.Next("PRIEST", rankOf, "SHADOW") == "Blackout")
+    assert(guide.Next("PRIEST", rankOf) == "Zauberstab-Spezialisierung")
+
+    assert(guide.GuessSpec("PRIEST", rankOf) == nil, "no points: class list")
+    ranks.Blackout = 3
+    assert(guide.GuessSpec("PRIEST", rankOf) == "SHADOW")
+    ranks = {["Schild-Spezialisierung"] = 5}
+    assert(guide.GuessSpec("WARRIOR", rankOf) == "PROTECTION")
+    ranks = {Grausamkeit = 5}
+    assert(guide.GuessSpec("WARRIOR", rankOf) == nil, "the default spec wins with its own points")
+    assert(guide.GuessSpec("MAGE", rankOf) == nil)
+end)
+
+test("a talent listed twice is gold only in the row that is next", function()
+    local ns = {L = {}}
+    loadAddon("Modules/Talents/Model.lua", ns)
+    loadAddon("Modules/Talents/View.lua", ns)
+    local guide = ns.TalentGuide
+    local ranks = {["Verbessertes Verwunden"] = 3, Abwehr = 2, ["Verbesserter Taktiker"] = 0}
+    local function rankOf(name) return ranks[name] or 0 end
+    withGlobals({GetLocale = function() return "deDE" end}, function()
+        local rows = guide.Rows("WARRIOR", rankOf, nil, "ARMS")
+        assert(rows[2].name == "Abwehr 2" and rows[2].color[1] == 0.53, "the reached first part is muted")
+        assert(rows[3].color[1] == 1, "the next talent is gold")
+        assert(rows[5].name == "Abwehr 3" and rows[5].color[1] == 0.79, "the later part is not gold yet")
+    end)
+end)
+
+test("the spec comes from the client first and from learned points otherwise", function()
+    local ns = {CraftWeights = {Specs = {PRIEST = {tabs = {"DISCIPLINE", "HOLY", "SHADOW"}}}}}
+    loadAddon("Modules/Talents/Model.lua", ns)
+    loadAddon("Modules/Talents/View.lua", ns)
+    local guide = ns.TalentGuide
+    local function rankOf(name) return name == "Blackout" and 5 or 0 end
+    withGlobals({GetSpecialization = function() return 1 end}, function()
+        assert(guide.CurrentSpec("PRIEST", rankOf) == "DISCIPLINE")
+    end)
+    withGlobals({GetSpecialization = false}, function()
+        assert(guide.CurrentSpec("PRIEST", rankOf) == "SHADOW")
+    end)
+    assert(guide.CurrentSpec("MAGE", rankOf) == nil, "classes with one list have no spec")
 end)

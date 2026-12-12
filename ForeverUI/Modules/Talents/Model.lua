@@ -31,7 +31,7 @@ M.Order = {
     },
     WARLOCK = {
         row("Verbesserte Verderbnis", "Improved Corruption", 5), row("Unterdrückung", "Suppression"),
-        row("Verbessertes Entziehen", "Improved Drains"), row("Blutsauger"),
+        row("Verbessertes Entziehen", "Improved Drains"),
         row("Lebensentzug", "Siphon Life"), row("Seelenentzug", "Soul Siphon"),
         row("Schattenbeherrschung", "Shadow Mastery"), row("Zermürben", "Wrack"),
         row("Teufelskonzentration", "Fel Concentration"), row("Einbruch der Nacht", "Nightfall"),
@@ -69,6 +69,118 @@ M.Order = {
     },
 }
 
+-- Spec lists for classes whose leveling order depends on the spec. Source: talentsforever.com
+-- "<class>/leveling", most common order per level bracket, counted 5 Nov 2026, up to the first
+-- bracket without an agreed order. German names: Wowhead WoW Forever talent calculator (deDE).
+M.SpecOrder = {
+    WARRIOR = {
+        PROTECTION = {
+            row("Schild-Spezialisierung", "Shield Specialization", 5), row("Verbesserte Rache", "Improved Revenge", 3),
+            row("Verbesserter Donnerknall", "Improved Thunder Clap", 3),
+            row("Verbesserter Blutrausch", "Improved Bloodrage", 2),
+            row("Meister der Verteidigung", "Master of Defense", 2), row("Trotz", "Defiance", 3),
+            row("Letztes Gefecht", "Last Stand"), row("Frontkämpfer", "Vanguard"),
+            row("Erschütternder Schlag", "Concussion Blow"), row("Fokussierte Wut", "Focused Rage", 3),
+            row("Verbesserter Schildwall", "Improved Shield Wall"), row("Bastion", "Bastion", 5),
+        },
+        FURY = {
+            row("Grausamkeit", "Cruelty", 5), row("Entfesselter Zorn", "Unbridled Wrath", 5),
+            row("Zornige Präzision", "Furious Precision", 3), row("Blutwahnsinn", "Blood Craze", 2),
+            row("Beidhändigkeits-Spezialisierung", "Dual Wield Specialization", 5),
+        },
+        ARMS = {
+            row("Verbessertes Verwunden", "Improved Rend", 3), row("Abwehr", "Deflection", 2),
+            row("Verbesserter Taktiker", "Improved Tactical Mastery", 3),
+            row("Verbessertes Überwältigen", "Improved Overpower", 2), row("Abwehr", "Deflection", 3),
+            row("Tiefe Wunden", "Deep Wounds", 3), row("Aggressionskontrolle", "Anger Management"),
+            row("Durchbohren", "Impale", 2), row("Zweihandwaffen-Spezialisierung", "Two-Handed Weapon Specialization", 3),
+            row("Weitreichende Stöße", "Sweeping Strikes"), row("Waffenmeister", "Weaponmaster", 5),
+            row("Rausch des Blutes", "Bloodthrill", 2), row("Verbessertes Zerschmettern", "Improved Slam", 2),
+        },
+    },
+    ROGUE = {
+        SUBTLETY = {
+            row("Günstige Gelegenheit", "Opportunity", 5), row("Verbesserter Hinterhalt", "Improved Ambush", 3),
+            row("Gemeinheiten", "Dirty Deeds", 2), row("Gezahnte Klingen", "Serrated Blades", 3),
+            row("Initiative", "Initiative", 3), row("Konzentration", "Premeditation"),
+            row("Geisterhafter Stoß", "Ghostly Strike"), row("Flüchtigkeit", "Elusiveness", 2),
+            row("Camouflage", "Camouflage", 3), row("Blutsturz", "Hemorrhage"), row("Vorbereitung", "Preparation"),
+            row("Stiefelmesser", "Boot Knife", 5),
+        },
+        COMBAT = {
+            row("Effiziente Schläge", "Efficient Strikes", 2), row("Gnadenstoß", "Coup de Grace", 3),
+            row("Abwehr", "Deflection", 3), row("Präzision", "Precision", 3), row("Riposte", "Riposte"),
+            row("Gelassenheit", "Composure", 2), row("Durchhaltevermögen", "Endurance", 2),
+            row("Perfekte Ausführung", "Flawless Execution"), row("Aggression", "Aggression", 3),
+            row("Klingenwirbel", "Blade Flurry"), row("Beidhändigkeitsspezialisierung", "Dual Wield Specialization", 2),
+            row("Niedermetzeln", "Hack and Slash", 2), row("Blitzender Stahl", "Flash of Steel", 5),
+        },
+        ASSASSINATION = {
+            row("Tücke", "Malice", 5), row("Skrupellosigkeit", "Ruthlessness", 3),
+            row("Verbessertes Zerhäckseln", "Improved Slice and Dice", 3), row("Lebenskraft", "Vigor", 2),
+            row("Tödlichkeit", "Lethality", 2), row("Üble Gifte", "Vile Poisons", 5),
+            row("Kaltblütigkeit", "Cold Blood"), row("Unerbittliche Stöße", "Relentless Strikes", 5),
+            row("Toxin", "Venom"), row("Schicksal besiegeln", "Seal Fate", 3),
+        },
+    },
+    PRIEST = {
+        SHADOW = {
+            row("Blackout", "Blackout", 5), row("Verbessertes Schattenwort: Schmerz", "Improved Shadow Word: Pain", 2),
+            row("Schattenreichweite", "Shadow Reach", 2), row("Schattenfokus", "Shadow Focus", 2),
+            row("Verbesserter psychischer Schrei", "Improved Psychic Scream", 2),
+            row("Gedankenschinden", "Mind Flay"), row("Verbessertes Gedankenschinden", "Improved Mind Flay", 2),
+            row("Vampirumarmung", "Vampiric Embrace"), row("Schattenwirken", "Shadow Weaving", 3),
+            row("Schattenfokus", "Shadow Focus", 4), row("Verschlingende Ansteckung", "Devouring Contagion", 2),
+            row("Stille", "Silence"), row("Dunkelheit", "Darkness", 5), row("Zwielichtfokus", "Twilight Focus", 3),
+            row("Schattengestalt", "Shadowform"), row("Zwillingsdisziplinen", "Twin Disciplines", 5),
+            row("Schweigsame Entschlossenheit", "Silent Resolve", 3), row("Märtyrertum", "Martyrdom", 2),
+            row("Innerer Fokus", "Inner Focus"), row("Verbessertes Machtwort: Schild", "Improved Power Word: Shield", 3),
+            row("Mentale Beweglichkeit", "Mental Agility"), row("Verbessertes inneres Feuer", "Improved Inner Fire", 2),
+        },
+    },
+}
+-- Without a readable spec these classes use the spec the addon assumes elsewhere (CraftWeights).
+M.Order.WARRIOR = M.SpecOrder.WARRIOR.FURY
+M.Order.ROGUE = M.SpecOrder.ROGUE.COMBAT
+
+-- The list for this class and spec; a spec without its own list uses the class list.
+function M.OrderFor(class, spec)
+    local specs = M.SpecOrder[class]
+    return specs and spec and specs[spec] or M.Order[class]
+end
+
+local function points(order, rankOf)
+    local total, seen = 0, {}
+    for _, entry in ipairs(order) do
+        if not seen[entry.name] then
+            seen[entry.name] = true
+            local rank = M.Rank(entry, rankOf)
+            if type(rank) == "number" then total = total + rank end
+        end
+    end
+    return total
+end
+
+-- Spec whose list has the most learned points; nil means the class list (also on a tie).
+function M.GuessSpec(class, rankOf)
+    local specs = M.SpecOrder[class]
+    if not specs or type(rankOf) ~= "function" then return end
+    local default = M.Order[class] or {}
+    local best, bestPoints, tie = nil, points(default, rankOf), false
+    local keys = {}
+    for key in pairs(specs) do keys[#keys + 1] = key end
+    table.sort(keys)
+    for _, key in ipairs(keys) do
+        if specs[key] ~= default then
+            local value = points(specs[key], rankOf)
+            if value > bestPoints then best, bestPoints, tie = key, value, false
+            elseif value == bestPoints and value > 0 then tie = true end
+        end
+    end
+    if tie then return end
+    return best
+end
+
 function M.Names(entry)
     local names, seen = {}, {}
     local function add(name)
@@ -85,7 +197,12 @@ end
 function M.Matches(wanted, spellName)
     if type(wanted) ~= "string" or type(spellName) ~= "string" then return false end
     if wanted == spellName then return true end
-    for _, order in pairs(M.Order) do
+    local lists = {}
+    for _, order in pairs(M.Order) do lists[#lists + 1] = order end
+    for _, specs in pairs(M.SpecOrder) do
+        for _, order in pairs(specs) do lists[#lists + 1] = order end
+    end
+    for _, order in ipairs(lists) do
         for _, entry in ipairs(order) do
             local hasWanted, hasSpell = false, false
             for _, name in ipairs(M.Names(entry)) do
@@ -110,14 +227,20 @@ function M.Rank(entry, rankOf)
     if found then return rank end
 end
 
-function M.Next(class, rankOf)
-    local order = M.Order[class]
+-- The next entry itself and its position, so a name listed twice (5/5 split) is told apart.
+function M.NextEntry(class, rankOf, spec)
+    local order = M.OrderFor(class, spec)
     if not order or type(rankOf) ~= "function" then return end
-    for _, entry in ipairs(order) do
+    for index, entry in ipairs(order) do
         local rank = M.Rank(entry, rankOf)
         if rank == false then return end
-        if type(rank) == "number" and rank < entry.need then return entry.name end
+        if type(rank) == "number" and rank < entry.need then return entry, index end
     end
+end
+
+function M.Next(class, rankOf, spec)
+    local entry = M.NextEntry(class, rankOf, spec)
+    return entry and entry.name
 end
 
 -- availableOf(name) returns true, false (locked by a tier gate or arrow) or nil (unknown).
@@ -132,21 +255,18 @@ function M.Available(entry, availableOf)
     return result
 end
 
-function M.Locked(class, rankOf, availableOf)
-    local nextName = M.Next(class, rankOf)
-    if not nextName then return false end
-    for _, entry in ipairs(M.Order[class]) do
-        if entry.name == nextName then return M.Available(entry, availableOf) == false end
-    end
-    return false
+function M.Locked(class, rankOf, availableOf, spec)
+    local entry = M.NextEntry(class, rankOf, spec)
+    if not entry then return false end
+    return M.Available(entry, availableOf) == false
 end
 
 -- When the next recommended talent is still gated, the first unfinished recommended
 -- talent that the client reports open, so the player can spend points towards the gate.
-function M.OpenAlternative(class, rankOf, availableOf)
-    if not M.Locked(class, rankOf, availableOf) then return end
-    local nextName = M.Next(class, rankOf)
-    for _, entry in ipairs(M.Order[class]) do
+function M.OpenAlternative(class, rankOf, availableOf, spec)
+    if not M.Locked(class, rankOf, availableOf, spec) then return end
+    local nextName = M.Next(class, rankOf, spec)
+    for _, entry in ipairs(M.OrderFor(class, spec)) do
         if entry.name ~= nextName then
             local rank = M.Rank(entry, rankOf)
             if type(rank) == "number" and rank < entry.need and M.Available(entry, availableOf) == true then

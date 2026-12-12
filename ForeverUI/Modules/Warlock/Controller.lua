@@ -19,7 +19,9 @@ local function readState()
     local learned={}
     for _,spell in ipairs(M.SummonSpells)do learned[spell.spellID]=R.SpellKnown(spell.spellID)end
     for _, action in ipairs(M.QuickSpells) do
-        for _, id in ipairs(action.ranks) do learned[id] = R.SpellKnown(id) end
+        for _, id in ipairs(action.ranks) do
+            learned[id] = action.pet and R.PetSpellKnown(id) or R.SpellKnown(id)
+        end
     end
     local data = {visible = config.enabled == true and not ns.Preview.IsEnabled(), demon = demon, shards = shards,
         quickActions = M.QuickActions(learned), knowsBreath = R.SpellKnown(5697)}

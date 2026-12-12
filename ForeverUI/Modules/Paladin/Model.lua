@@ -18,6 +18,7 @@ local groups={
     {key="protection",kind="blessing",spells={1022,5599,10278}},
     {key="freedom",kind="blessing",spells={1044}},
     {key="sacrifice",kind="blessing",spells={6940,20729,27147,27148}},
+    {key="hammerOfJustice",kind="interrupt",spells={853,5588,5589,10308}},
 }
 M.SpellGroups=groups
 function M.Actions(known)
@@ -33,7 +34,7 @@ end
 function M.QuickActions(actions)
     local result = {}
     for _, action in ipairs(actions) do
-        if action.key == "protection" or action.key == "freedom" then
+        if action.key == "protection" or action.key == "freedom" or action.key == "hammerOfJustice" then
             result[#result + 1] = action
         end
     end

@@ -22,3 +22,9 @@ test("warlock summon actions contain only learned demons in stable order",functi
     assert(actions[2].key=="voidwalker" and actions[2].spellID==697)
     assert(actions[3].key=="felguard" and actions[3].spellID==30146)
 end)
+
+test("spell lock is a quick interrupt once the felhunter knows it", function()
+    local quick = model().QuickActions({[19244] = true, [19647] = true})
+    assert(#quick == 1 and quick[1].key == "spellLock" and quick[1].spellID == 19647 and quick[1].interrupt == true)
+    assert(#model().QuickActions({}) == 0)
+end)

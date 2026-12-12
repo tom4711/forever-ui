@@ -451,3 +451,53 @@ test("trait lookup reports node availability from gates and edges", function()
         assert(available() == nil, "secret availability is unknown")
     end)
 end)
+
+test("a locked next talent hands the outline to the first open recommended talent", function()
+    local ns = {L = {RECOMMENDED_TALENTS = "Recommended talents", TALENT_LOCKED = "locked",
+        TALENT_OPEN_NOW = "open now"}}
+    loadAddon("Modules/Talents/Model.lua", ns)
+    loadAddon("Modules/Talents/View.lua", ns)
+    local guide = ns.TalentGuide
+    -- Seraphine: Benediction 5/5, the next recommended talent is gated, only Divine Strength is open.
+    local ranks = {["Segnung"] = 5, ["Verbessertes Richturteil"] = 0, ["Göttliche Stärke"] = 0,
+        ["Champion des Lichts"] = 0}
+    local open = {["Segnung"] = true, ["Verbessertes Richturteil"] = false, ["Göttliche Stärke"] = true,
+        ["Champion des Lichts"] = false}
+    local function rankOf(name) return ranks[name] end
+    local function availableOf(name) return open[name] end
+
+    assert(guide.Next("PALADIN", rankOf) == "Verbessertes Richturteil")
+    assert(guide.Locked("PALADIN", rankOf, availableOf) == true)
+    assert(guide.OpenAlternative("PALADIN", rankOf, availableOf) == "Göttliche Stärke")
+    assert(guide.OpenAlternative("PALADIN", rankOf, nil) == nil, "unknown availability offers nothing")
+    open["Göttliche Stärke"] = nil
+    assert(guide.OpenAlternative("PALADIN", rankOf, availableOf) == nil, "only a talent the client reports open")
+    open["Göttliche Stärke"] = true
+    ranks["Göttliche Stärke"] = 1
+    assert(guide.OpenAlternative("PALADIN", rankOf, availableOf) == nil, "a finished talent is not offered")
+    ranks["Göttliche Stärke"] = 0
+
+    local rows = guide.Rows("PALADIN", rankOf, availableOf)
+    local strength
+    for _, row in ipairs(rows) do
+        if row.name:find("Göttliche Stärke", 1, true) then strength = row end
+    end
+    assert(strength.name:find("open now", 1, true) and strength.color[1] == 1, "the open alternative is gold with a hint")
+
+    local judgement = {Show = function(self) self.shown = true end, Hide = function(self) self.shown = false end}
+    local divine = {Show = function(self) self.shown = true end, Hide = function(self) self.shown = false end}
+    local buttons = {
+        {spellName = "Verbessertes Richturteil", talentMark = judgement},
+        {spellName = "Göttliche Stärke", talentMark = divine},
+    }
+    guide.RankLookup = function() return rankOf, availableOf end
+    withGlobals({
+        UnitClass = function() return "Paladin", "PALADIN" end,
+        PlayerSpellsFrame = {GetChildren = function() return unpack(buttons) end},
+        ClassTalentFrame = false,
+    }, function()
+        guide.Refresh()
+        assert(not judgement.shown, "the locked talent gets no outline")
+        assert(divine.shown, "the open alternative is outlined")
+    end)
+end)

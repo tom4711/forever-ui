@@ -42,3 +42,5 @@ Die Offline-Tests prüfen:
 ## Bewusst draußen
 
 Zauber, die nur beim Lehrer gelernt werden, bleiben draußen. Das Addon vergibt keine Talentpunkte und lädt die Seite nicht. Es gibt eine Empfehlung pro Klasse. Andere Klassen als die des Spielers werden nicht gezeigt.
+
+Nachtrag 12. Dezember 2026: Ist der nächste Punkt gesperrt, wird das erste unfertige empfohlene Talent umrandet, das der Client sicher als frei meldet. Die Liste hängt „jetzt frei: hier Punkte verteilen, um das nächste freizuschalten“ an. Unbekannte Freigabe zählt nicht als frei.

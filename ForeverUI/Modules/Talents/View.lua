@@ -44,15 +44,18 @@ function M.Rows(class, rankOf, availableOf)
     local order = M.Order[class] or {}
     local nextName = M.Next(class, rankOf)
     local locked = M.Locked(class, rankOf, availableOf)
+    local alternative = M.OpenAlternative(class, rankOf, availableOf)
     for _, entry in ipairs(order) do
         local rank = rankOf and M.Rank(entry, rankOf)
         local color = text
         if rank == false or rank == nil then color = text
-        elseif entry.name == nextName then color = gold
+        elseif entry.name == nextName or entry.name == alternative then color = gold
         elseif type(rank) == "number" and rank >= entry.need then color = muted end
         local name = label(entry)
         if locked and entry.name == nextName and ns.L and ns.L.TALENT_LOCKED then
             name = name .. " (" .. ns.L.TALENT_LOCKED .. ")"
+        elseif entry.name == alternative and ns.L and ns.L.TALENT_OPEN_NOW then
+            name = name .. " (" .. ns.L.TALENT_OPEN_NOW .. ")"
         end
         rows[#rows + 1] = {name = name, color = color}
     end
@@ -273,7 +276,7 @@ function M.Refresh()
     local ranksOK, rankOf, availableOf = pcall(M.RankLookup)
     if ranksOK then
         local nextName = M.Next(class, rankOf)
-        if M.Locked(class, rankOf, availableOf) then nextName = nil end
+        if M.Locked(class, rankOf, availableOf) then nextName = M.OpenAlternative(class, rankOf, availableOf) end
         local ok, buttons = pcall(talentButtons)
         M.Mark(ok and buttons or nil, nextName)
     else

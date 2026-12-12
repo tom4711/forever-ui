@@ -185,3 +185,9 @@ Im Client zu prüfen, ob die Felder geliefert werden (Ausgabe: drei Zahlen, frei
 `/run C,c=C_Traits,C_ClassTalents.GetActiveConfigID() a={0,0,0} for _,i in ipairs(C.GetTreeNodes(C.GetConfigInfo(c).treeIDs[1])) do v=C.GetNodeInfo(c,i).isAvailable k=v and 1 or v==false and 2 or 3 a[k]=a[k]+1 end print(unpack(a))`
 
 Danach mit einem Priester mit 2/2 Zauberstab-Spezialisierung das Talentfenster öffnen: Sühne ist nicht umrandet, das Fenster zeigt den Hinweis.
+
+## Talent-Ratgeber: freies Ersatz-Talent
+
+Ist das nächste empfohlene Talent gesperrt, bekommt jetzt das erste unfertige Talent aus der Liste den goldenen Rahmen, das der Client als frei meldet (`isAvailable` bzw. `meetsEdgeRequirements` sind `true`). Im Fenster „Empfohlene Skillung“ steht es gold mit „jetzt frei: hier Punkte verteilen, um das nächste freizuschalten“. Das gesperrte Talent bleibt gold mit „noch gesperrt“. Ist kein empfohlenes Talent sicher frei, bleibt der Rahmen aus wie bisher.
+
+Gemeldet bei Seraphine (Paladin, Stufe 13, Segnung 5/5): Kein Rahmen, weil das nächste Talent gesperrt war und nur „Göttliche Stärke“ frei war. Im Client zu prüfen: Talentfenster öffnen, „Göttliche Stärke“ hat den goldenen Rahmen.

@@ -18,6 +18,7 @@ Core/CombatQueue.lua
 Core/Bindings.lua
 Core/FriendlyBuffs.lua
 Modules/Healing/Model.lua
+Modules/Healing/Controller.lua
 UI/Theme.lua
 UI/Widgets.lua
 UI/SessionStats.lua

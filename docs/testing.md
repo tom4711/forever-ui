@@ -199,3 +199,7 @@ Im Client zu prüfen:
 Ist das nächste empfohlene Talent gesperrt, bekommt jetzt das erste unfertige Talent aus der Liste den goldenen Rahmen, das der Client als frei meldet (`isAvailable` bzw. `meetsEdgeRequirements` sind `true`). Im Fenster „Empfohlene Skillung“ steht es gold mit „jetzt frei: hier Punkte verteilen, um das nächste freizuschalten“. Das gesperrte Talent bleibt gold mit „noch gesperrt“. Ist kein empfohlenes Talent sicher frei, bleibt der Rahmen aus wie bisher.
 
 Gemeldet bei Seraphine (Paladin, Stufe 13, Segnung 5/5): Kein Rahmen, weil das nächste Talent gesperrt war und nur „Göttliche Stärke“ frei war. Im Client zu prüfen: Talentfenster öffnen, „Göttliche Stärke“ hat den goldenen Rahmen.
+
+## Talent-Ratgeber: auffälligerer Rahmen
+
+Der goldene Ring um das empfohlene Talent war zu unauffällig. Er sitzt jetzt etwas außerhalb des Talentknopfs, ist dicker und pulsiert (Alpha 1 → 0,35, 0,6 s, hin und her). Ring-Position und Animation sind optional: Fehlt `SetPoint` oder `CreateAnimationGroup`, bleibt der bisherige Ring. Im Client zu prüfen: Talentfenster öffnen, der Ring liegt um den Knopf herum, deckt das Symbol nicht ab und pulsiert.

@@ -281,10 +281,12 @@ local function createCard(root, index, preview)
     if not preview then
         SecureUnitButton_OnLoad(pet, card.petUnit)
         pet:EnableMouse(true)
+        if ns.Healing then ns.Healing.Register(pet) end
     end
     if not preview then
         SecureUnitButton_OnLoad(button, unit, openMenu)
         button.unit = unit
+        if ns.Healing then ns.Healing.Register(button) end
         button:EnableMouse(true)
         button:SetScript("OnEnter", function() showUnitTooltip(card) end)
         button:SetScript("OnLeave", hideUnitTooltip)

@@ -48,7 +48,7 @@ end
 local function applyFrame(button)
     local attributes
     if config.enabled then
-        local unit = button:GetAttribute("unit")
+        local unit = button:GetAttribute("unit") or button.unit
         local menuType = button:GetAttribute("*type2") or "togglemenu"
         attributes = M.Attributes(config.slots, names, unit, menuType)
     else

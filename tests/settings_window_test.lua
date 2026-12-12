@@ -29,7 +29,7 @@ local function stubWidget(parent)
     end})
 end
 
-local function buildWindow(class)
+local function buildWindow(class, setup)
     local ns = {}
     loadAddon("Core/Settings.lua", ns)
     ns.db = ns.Settings.Load(nil)
@@ -46,6 +46,7 @@ local function buildWindow(class)
         end
     end})
     ns.Refresh = function() end
+    if setup then setup(ns) end
     ns.ActionBars, ns.Inventory = {Refresh = ns.Refresh}, {Refresh = ns.Refresh}
     local root
     withGlobals({
@@ -105,4 +106,18 @@ end)
 
 test("classes without options still build the settings window", function()
     buildWindow("DEMONHUNTER")
+end)
+
+test("healer classes get the healing section in the class column", function()
+    local calls = {}
+    local function setup(ns)
+        loadAddon("Modules/Healing/Model.lua", ns)
+        ns.Healing = {Slots = function() return ns.HealingModel.Defaults("PRIEST") end, IsEnabled = function() return true end}
+        ns.UI.BuildHealingOptions = function(parent, y) calls[#calls + 1] = {parent = parent, y = y}; return 300 end
+    end
+    buildWindow("PRIEST", setup)
+    assert(#calls == 1 and type(calls[1].y) == "number" and calls[1].y < 0)
+    calls = {}
+    buildWindow("WARRIOR", setup)
+    assert(#calls == 0)
 end)

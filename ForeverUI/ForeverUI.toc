@@ -67,6 +67,7 @@ Modules/Rested/Model.lua
 Modules/Rested/Controller.lua
 UI/Preview.lua
 UI/Bindings.lua
+UI/Healing.lua
 Modules/Talents/Model.lua
 Modules/Talents/View.lua
 UI/Settings.lua

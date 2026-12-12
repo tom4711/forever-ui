@@ -421,6 +421,17 @@ local function buildClassOptions(parent)
             y = y - 94
         end
     end
+    local H = ns.Healing
+    if ns.HealingModel and ns.HealingModel.Healers[class] and H and H.Slots and H.Slots() then
+        y = y or -34
+        heading(parent, L.HEALING, y - 4)
+        check(parent, L.HEALING_ENABLE, y - 30, function() return H.IsEnabled() end, function(value)
+            local ok, message = H.SetEnabled(value)
+            if not ok and message then ns.Print(message) end
+        end)
+        y = y - 62
+        y = y - UI.BuildHealingOptions(parent, y, refreshers)
+    end
     if talents then
         local button = UI.Button(parent, L.RECOMMENDED_TALENTS, 220)
         button:SetPoint("TOPLEFT", 6, y or -34)

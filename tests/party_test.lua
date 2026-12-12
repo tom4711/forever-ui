@@ -935,3 +935,17 @@ test("a party aura without an icon stays empty", function()
         end
     end)
 end)
+
+test("Party cards register with healing", function()
+    withPartyView(function(ns)
+        local registered = {}
+        ns.Healing = {Register = function(button) registered[#registered + 1] = button end}
+        ns.PartyView.Create(true)
+        assert(#registered == 0, "preview frames are not secure")
+        ns.PartyView.Create(false)
+        assert(#registered == 8, "four cards and four pets, got " .. #registered)
+        local units = {}
+        for _, button in ipairs(registered) do units[button.secureUnit] = true end
+        assert(units.party1 and units.party4 and units.partypet1 and units.partypet4)
+    end)
+end)

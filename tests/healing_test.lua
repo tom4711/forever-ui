@@ -278,3 +278,14 @@ test("Healing locales exist in both languages", function()
         end
     end
 end)
+
+test("Healing click labels read modifier and mouse button", function()
+    local ns = {UI = {}, Theme = {}}
+    withGlobals({GetLocale = function() return "deDE" end}, function() loadAddon("Locales.lua", ns) end)
+    loadAddon("Modules/Healing/Model.lua", ns)
+    loadAddon("UI/Healing.lua", ns)
+    assert(ns.UI.HealComboLabel("2") == "Rechts")
+    assert(ns.UI.HealComboLabel("ctrl-1") == "Strg+Links")
+    assert(ns.UI.HealComboLabel("alt-5") == "Alt+Taste 5")
+    assert(ns.UI.HealComboLabel(nil) == "Kein Klick")
+end)

@@ -213,7 +213,10 @@ function TargetView.Create(name, preview)
     root:SetSize(width, panelHeight + extension)
     root:SetClampedToScreen(true)
     root:SetHitRectInsets(0, 0, 0, extension)
-    if not preview then SecureUnitButton_OnLoad(root, "target", TargetFrame_OpenMenu) end
+    if not preview then
+        SecureUnitButton_OnLoad(root, "target", TargetFrame_OpenMenu)
+        if ns.Healing then ns.Healing.Register(root) end
+    end
     UI.MakeMovable(root, "target")
 
     local panel = UI.CreatePanel(root)

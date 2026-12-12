@@ -70,6 +70,7 @@ local function createView(name, preview)
         frame:SetClampedToScreen(true)
         UI.Decorate(frame)
         SecureUnitButton_OnLoad(frame, "pet", openPetMenu)
+        if ns.Healing then ns.Healing.Register(frame) end
     end
     frame:SetSize(228, 64)
     UI.MakeMovable(frame, "companion")

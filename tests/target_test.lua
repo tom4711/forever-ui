@@ -283,6 +283,11 @@ local function withTargetAuraView(native, body)
             Rect = function(parent) return create("Texture", nil, parent) end,
             MakeMovable = noop, DecorateActionButton = noop, DecorateGroup = noop,
             ActionOutline = noop, SetActionState = noop,
+            UnitMenuButton = function(parent, unit, menu)
+                local button = create("Button", nil, parent)
+                button.unitMenu = {unit = unit, menu = menu}
+                return button
+            end,
         },
     }
     withGlobals({
@@ -764,5 +769,22 @@ test("a target portrait keeps the question mark and a missing aura or cast stays
         assert(count(134400) == 1, "a target aura without an icon stays empty")
         view.Cast({name = "Fireball"})
         assert(count(134400) == 1, "a target cast without an icon stays empty")
+    end)
+end)
+
+test("the target portrait keeps the unit menu while click healing owns the frame", function()
+    withGlobals({TargetFrame_OpenMenu = function() end}, function()
+        withTargetAuraView(true, function(_, widgets)
+            local overlays = {}
+            for _, widget in ipairs(widgets) do
+                if widget.unitMenu then overlays[#overlays + 1] = widget end
+            end
+            assert(#overlays == 1 and overlays[1].unitMenu.unit == "target")
+            assert(overlays[1].unitMenu.menu == TargetFrame_OpenMenu)
+            assert(overlays[1].parent.width == 46, "the overlay sits on the portrait")
+        end)
+    end)
+    withTargetAuraView(false, function(_, widgets)
+        for _, widget in ipairs(widgets) do assert(not widget.unitMenu, "preview has no secure overlay") end
     end)
 end)

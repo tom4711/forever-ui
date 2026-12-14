@@ -83,6 +83,12 @@ local catalog = {
         {"WarriorIntimidatingShout", "BIND_INTIMIDATING_SHOUT"},
     },
 }
+-- Healer key slots; the heal list (Modules/Healing) decides what each one casts.
+for _, class in ipairs({"PRIEST", "PALADIN", "SHAMAN", "DRUID"}) do
+    for index = 1, 8 do
+        table.insert(catalog[class], {"Heal" .. index, "BIND_HEAL_SLOT", index})
+    end
+end
 local actionIDs = {}
 for _, actions in pairs(catalog) do
     for _, action in ipairs(actions) do actionIDs[action[1]] = true end
@@ -119,6 +125,12 @@ end
 function B.Actions()
     local _, class = UnitClass("player")
     return catalog[class] or {}
+end
+
+function B.Label(entry)
+    if entry[3] and ns.Healing and ns.Healing.SlotLabel then return ns.Healing.SlotLabel(entry[3]) end
+    if entry[3] then return ns.L.BIND_HEAL_SLOT:format(entry[3], ns.L.HEAL_ACTION_NONE) end
+    return ns.L[entry[2]]
 end
 
 function B.ReadKey(key)

@@ -170,7 +170,7 @@ local function withPartyView(body)
         local recordedParent = false
         if kind == "Button" then
             for _, frame in ipairs(frames) do
-                if frame.parent == parent then recordedParent = true end
+                if frame.parent == parent or (parent and frame == parent.parent) then recordedParent = true end
             end
             if not recordedParent then frames[#frames + 1] = widget end
         end
@@ -933,5 +933,42 @@ test("a party aura without an icon stays empty", function()
         for _, widget in ipairs(widgets) do
             assert(widget.texture ~= 134400, "a party aura without an icon stays empty")
         end
+    end)
+end)
+
+test("Party cards register with healing", function()
+    withPartyView(function(ns)
+        local registered = {}
+        ns.Healing = {Register = function(button) registered[#registered + 1] = button end}
+        ns.PartyView.Create(true)
+        assert(#registered == 0, "preview frames are not secure")
+        ns.PartyView.Create(false)
+        assert(#registered == 8, "four cards and four pets, got " .. #registered)
+        local units = {}
+        for _, button in ipairs(registered) do units[button.secureUnit] = true end
+        assert(units.party1 and units.party4 and units.partypet1 and units.partypet4)
+    end)
+end)
+
+test("Party portraits keep the unit menu while click healing owns the card", function()
+    withPartyView(function(ns, _, _, widgets)
+        local registered = {}
+        ns.Healing = {Register = function(button) registered[button] = true end}
+        ns.UI.UnitMenuButton = nil
+        loadAddon("UI/Widgets.lua", ns)
+        ns.PartyView.Create(false)
+        local overlays = {}
+        for _, widget in ipairs(widgets) do
+            if widget.kind == "Button" and widget.unitMenu then overlays[#overlays + 1] = widget end
+        end
+        assert(#overlays == 4, "one portrait menu per card, got " .. #overlays)
+        local first = overlays[1]
+        assert(first.template == "SecureUnitButtonTemplate" and first.secureUnit == "party1")
+        assert(type(first.menu) == "function", "right click opens the party menu")
+        assert(first.parent.parent.secureUnit == "party1", "the overlay sits on the card portrait")
+        for _, overlay in ipairs(overlays) do assert(not registered[overlay], "healing must not take the portrait") end
+        local before = #widgets
+        ns.PartyView.Create(true)
+        for index = before + 1, #widgets do assert(not widgets[index].unitMenu, "preview has no secure overlay") end
     end)
 end)

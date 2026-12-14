@@ -14,6 +14,7 @@ end
 local refreshSteps = {
     step("Layout", "Refresh"), step("MinimapMenu", "Refresh"), step("Preview", "Refresh"),
     step("Hunter", "Refresh"), step("Paladin", "Refresh"), step("Warlock", "Refresh"), step("Priest", "Refresh"),
+    step("Healing", "Refresh"),
     step("ClassSupport", "Refresh"), step("Reagents", "Refresh"), step("Player", "Refresh"), step("Durability", "Refresh"), step("Target", "Refresh"),
     step("Party", "Refresh"), step("ActionBars", "Refresh"), step("Inventory", "Refresh"),
     step("UnitFrameAppearance", "Refresh"), step("Companion", "Refresh"), step("CastBar", "Refresh"),
@@ -24,7 +25,7 @@ local refreshSteps = {
 }
 
 local initSteps = {
-    step("GoldStats", "Init"), step("LevelStats", "Init"), step("Bindings", "Init"),
+    step("GoldStats", "Init"), step("LevelStats", "Init"), step("Bindings", "Init"), step("Healing", "Init"),
     step("Hunter", "Init"), step("Paladin", "Init"), step("Warlock", "Init"), step("Priest", "Init"),
     step("ClassSupport", "Init"), step("Reagents", "Init"), step("Player", "Init"), step("Durability", "Init"), step("Target", "Init"),
     step("Party", "Init"), step("Talents", "Init"), step("ActionBars", "Init"), step("Inventory", "Init"), step("Merchant", "Init"),

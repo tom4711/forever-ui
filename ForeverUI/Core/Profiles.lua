@@ -50,7 +50,7 @@ fields.shaman.showTotemStatus = true
 -- Settings that deliberately stay with one character. Class module and group
 -- "enabled" switches are per character as well (see Profiles.IsExcluded).
 local excluded = {
-    schemaVersion = true, bindings = true, goldStats = true, levelStats = true, xpSession = true,
+    schemaVersion = true, bindings = true, healing = true, goldStats = true, levelStats = true, xpSession = true,
     xp = {flight = true},
     hunter = {food = true, ammoWarning = true, compactLayout = true},
     paladin = {weaponSets = true, judgementSeal = true},

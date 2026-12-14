@@ -17,6 +17,8 @@ Core/Format.lua
 Core/CombatQueue.lua
 Core/Bindings.lua
 Core/FriendlyBuffs.lua
+Modules/Healing/Model.lua
+Modules/Healing/Controller.lua
 UI/Theme.lua
 UI/Widgets.lua
 UI/SessionStats.lua
@@ -65,6 +67,7 @@ Modules/Rested/Model.lua
 Modules/Rested/Controller.lua
 UI/Preview.lua
 UI/Bindings.lua
+UI/Healing.lua
 Modules/Talents/Model.lua
 Modules/Talents/View.lua
 UI/Settings.lua

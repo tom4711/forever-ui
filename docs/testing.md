@@ -1,5 +1,20 @@
 # Prüfung
 
+## Heilen per Klick und Taste
+
+Neue Dateien: **Client komplett neu starten**, `/reload` reicht nicht. Mit einem Heiler (z. B. Lunessa) in einer Gruppe prüfen:
+
+- `/run print(type(C_ClickBindings))`: Kommt `table`, hat der Client Blizzards eigenes Klick-Zaubern. Dann prüfen, ob es sich mit Forever UI in die Quere kommt, und melden.
+- Rechtsklick auf eine Gruppenkarte heilt das Mitglied, auch im Kampf, ohne das Ziel zu wechseln. Linksklick wählt weiter das Ziel.
+- Alt+Rechtsklick öffnet das Menü der Karte. Den Menü-Platz auf „Leer“ stellen: Alt+Rechts öffnet trotzdem das Menü.
+- Rechtsklick auf das Porträt einer Gruppenkarte und des Zielrahmens öffnet das Menü (Flüstern, Einladen), auch im Kampf. Linksklick aufs Porträt wählt das Ziel. Der Tooltip erscheint auch über dem Porträt der Gruppenkarte.
+- Rechtsklick auf ein feindliches Ziel im Zielrahmen (außerhalb des Porträts) wirkt nichts.
+- Schalter „Klick-Heilen auf Rahmen“ aus: Rechtsklick öffnet wieder das Menü.
+- Eine Taste für „Heilen 2“ belegen. Maus über eine Karte: heilt das Mitglied. Maus über einen Spieler in der Welt: heilt ihn. Ohne Mouseover mit freundlichem Ziel: heilt das Ziel; ohne Ziel: heilt dich.
+- Einen neuen Zauber lernen (Lehrer): Der Platz verliert „nicht gelernt“ ohne `/reload`.
+- Im Kampf die Liste ändern: Meldung „Tastenkürzel lassen sich nach dem Kampf ändern.“, die Liste bleibt unverändert.
+- Wird beim Rechtsklick der höchste gelernte Rang gewirkt? Der Klick nutzt den Zaubernamen ohne Rang.
+
 ## Erholungsbonus aller Charaktere
 
 Neue Dateien und eine neue SavedVariables-Datei: **Client komplett neu starten**, `/reload` reicht nicht.

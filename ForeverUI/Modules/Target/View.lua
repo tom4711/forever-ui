@@ -213,7 +213,10 @@ function TargetView.Create(name, preview)
     root:SetSize(width, panelHeight + extension)
     root:SetClampedToScreen(true)
     root:SetHitRectInsets(0, 0, 0, extension)
-    if not preview then SecureUnitButton_OnLoad(root, "target", TargetFrame_OpenMenu) end
+    if not preview then
+        SecureUnitButton_OnLoad(root, "target", TargetFrame_OpenMenu)
+        if ns.Healing then ns.Healing.Register(root) end
+    end
     UI.MakeMovable(root, "target")
 
     local panel = UI.CreatePanel(root)
@@ -226,6 +229,7 @@ function TargetView.Create(name, preview)
     local portrait = portraitFrame:CreateTexture(nil, "ARTWORK")
     portrait:SetPoint("TOPLEFT", 4, -4)
     portrait:SetPoint("BOTTOMRIGHT", -4, 4)
+    if not preview then UI.UnitMenuButton(portraitFrame, "target", TargetFrame_OpenMenu) end
 
     local title = UI.Text(panel, 16, T.goldLight)
     title:SetPoint("TOPLEFT", 67, -10)

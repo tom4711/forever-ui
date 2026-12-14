@@ -108,6 +108,20 @@ function UI.CreateIconButton(parent,id,compact)
     button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square","ADD")
     return button
 end
+-- A secure unit button over a portrait: left click targets, right click opens the unit
+-- menu. Click healing never registers it, so the menu stays one click away.
+function UI.UnitMenuButton(parent, unit, menu, onEnter, onLeave)
+    local button = CreateFrame("Button", nil, parent, "SecureUnitButtonTemplate")
+    button:SetAllPoints(parent)
+    button:SetFrameLevel((parent:GetFrameLevel() or 0) + 5)
+    SecureUnitButton_OnLoad(button, unit, menu)
+    button:EnableMouse(true)
+    if onEnter then button:SetScript("OnEnter", onEnter) end
+    if onLeave then button:SetScript("OnLeave", onLeave) end
+    button.unitMenu = true
+    return button
+end
+
 function UI.Button(parent,text,width)
     local button=CreateFrame("Button",nil,parent)
     button:SetSize(width or 160,29)

@@ -291,6 +291,8 @@ local function createCard(root, index, preview)
         button:SetScript("OnEnter", function() showUnitTooltip(card) end)
         button:SetScript("OnLeave", hideUnitTooltip)
         button:SetScript("OnHide", hideUnitTooltip)
+        card.portraitMenu = UI.UnitMenuButton(portraitFrame, unit, openMenu,
+            function() showUnitTooltip(card) end, function() hideUnitTooltip(button) end)
     end
     return card
 end

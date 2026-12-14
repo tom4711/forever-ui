@@ -229,6 +229,7 @@ function TargetView.Create(name, preview)
     local portrait = portraitFrame:CreateTexture(nil, "ARTWORK")
     portrait:SetPoint("TOPLEFT", 4, -4)
     portrait:SetPoint("BOTTOMRIGHT", -4, 4)
+    if not preview then UI.UnitMenuButton(portraitFrame, "target", TargetFrame_OpenMenu) end
 
     local title = UI.Text(panel, 16, T.goldLight)
     title:SetPoint("TOPLEFT", 67, -10)

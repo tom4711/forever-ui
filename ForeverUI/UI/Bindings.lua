@@ -54,7 +54,7 @@ function UI.BuildBindingOptions(parent, options, refreshers)
     parent:HookScript("OnHide", function() capture:Hide() end)
 
     for index, entry in ipairs(actions) do
-        local id, label = entry[1], L[entry[2]]
+        local id, label = entry[1], B.Label(entry)
         local y = -32 - (index - 1) * 31
         local text = UI.Text(parent, 12, T.text)
         text:SetPoint("TOPLEFT", 24, y - 4)
@@ -96,6 +96,8 @@ function UI.BuildBindingOptions(parent, options, refreshers)
         end)
 
         refreshers[#refreshers + 1] = function()
+            label = B.Label(entry)
+            text:SetText(label)
             local key = ns.db.bindings[id]
             local display = key and GetBindingText and GetBindingText(key, "KEY_", true)
             assign.label:SetText(display and display ~= "" and display or key or L.BIND_ASSIGN)

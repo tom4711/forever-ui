@@ -167,6 +167,7 @@ function ns.Settings.Load(saved)
     if not finite(reagentThreshold) or reagentThreshold < 0 or reagentThreshold > 50 then reagentThreshold = 5 end
     result.reagents = {enabled = boolean(reagents.enabled, true), threshold = math.floor(reagentThreshold)}
     result.bindings = ns.Bindings and ns.Bindings.Load(saved.bindings) or {}
+    result.healing = ns.HealingModel and ns.HealingModel.Load(saved.healing) or {enabled = true}
     local minimapButton=tableOrEmpty(saved.minimapButton)
     local angle=minimapButton.angle
     if not finite(angle) or angle < 0 or angle >= 360 then angle=225 end

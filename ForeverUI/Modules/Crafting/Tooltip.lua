@@ -69,8 +69,11 @@ local function owned(characters, keys, itemID, currentKey, now)
         if key ~= currentKey and type(character) == "table" and type(character.items) == "table" then
             local total = 0
             for _, container in ipairs({"bags", "bank", "mail"}) do
-                local count = type(character.items[container]) == "table" and character.items[container][itemID]
-                if type(count) == "number" then total = total + count end
+        local scanned = type(character.scanned) == "table" and character.scanned[container]
+        if container == "bags" or type(scanned) == "number" then
+            local count = type(character.items[container]) == "table" and character.items[container][itemID]
+            if type(count) == "number" then total = total + count end
+        end
             end
             if total > 0 then
                 entries[#entries + 1] = {key = key, name = displayName(key, character), count = total,

@@ -401,6 +401,10 @@ test("the cast bar leaves fishing to Forever Fishing while its bar is shown", fu
         loadAddon("Modules/CastBar.lua", ns)
         local owns = ns.CastBar.ForeverFishingOwns
         assert(owns(7620, "Fishing") and owns(nil, "Fishing"), "fishing belongs to Forever Fishing")
+        local secretName = {}
+        withGlobals({issecretvalue = function(value) return value == secretName end}, function()
+            assert(not owns(nil, secretName), "a secret channel name is not compared")
+        end)
         assert(not owns(5143, "Arcane Missiles"), "other channels stay on the Forever UI bar")
         shown = false
         assert(not owns(7620, "Fishing"), "without the Forever Fishing bar the channel is shown here")

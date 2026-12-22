@@ -20,14 +20,14 @@ end
 
 function M.LoadRecent(value)
     if type(value)~="table" or not finite(value.startedAt) or value.startedAt~=math.floor(value.startedAt)
-        or type(value.samples)~="table" or #value.samples>RECENT_SECONDS then return nil end
+        or type(value.samples)~="table" or #value.samples>RECENT_SECONDS*20 then return nil end
 
     local recent=newRecent(value.startedAt)
     local previousAt,total=nil,0
     for index=1,#value.samples do
         local sample=value.samples[index]
         if type(sample)~="table" or not finite(sample.at) or sample.at~=math.floor(sample.at)
-            or sample.at<recent.startedAt or (previousAt and sample.at<=previousAt)
+            or sample.at<recent.startedAt or (previousAt and sample.at<previousAt)
             or not finite(sample.xp) or sample.xp<=0 then return nil end
         previousAt=sample.at
         total=total+sample.xp
@@ -50,12 +50,7 @@ local function recordRecent(recent,at,delta)
         samples=retained
     end
     if delta<=0 then return end
-    local last=samples[#samples]
-    if last and last.at==at then
-        last.xp=last.xp+delta
-    else
-        samples[#samples+1]={at=at,xp=delta}
-    end
+    samples[#samples+1]={at=at,xp=delta}
 end
 
 function M.New(snapshot,startedAt)
@@ -313,15 +308,16 @@ function M.ImportFlightData(flightData,source)
     return copied
 end
 function M.RecordFlight(flightData,route,seconds,routeLength)
-    if type(flightData)~="table"or not validRouteKey(route)or not validFlightSeconds(seconds)
-        or not flightFinite(routeLength)or routeLength<=0 or routeLength>10 then return false end
+    if type(flightData)~="table"or not validRouteKey(route)or not validFlightSeconds(seconds) then return false end
     flightData.routes=type(flightData.routes)=="table"and flightData.routes or {}
     local old=flightData.routes[route]
     if not validFlightSeconds(old)and routeCount(flightData.routes)>=500 then return false end
     flightData.routes[route]=validFlightSeconds(old)and old*0.7+seconds*0.3 or seconds
-    local oldScale=flightData.secondsPerUnit
-    if not flightFinite(oldScale)or oldScale<100 or oldScale>4000 then oldScale=650 end
-    local sample=seconds/routeLength
-    flightData.secondsPerUnit=math.max(100,math.min(4000,oldScale*0.7+sample*0.3))
+    if flightFinite(routeLength) and routeLength>0 and routeLength<=10 then
+        local oldScale=flightData.secondsPerUnit
+        if not flightFinite(oldScale)or oldScale<100 or oldScale>4000 then oldScale=650 end
+        local sample=seconds/routeLength
+        flightData.secondsPerUnit=math.max(100,math.min(4000,oldScale*0.7+sample*0.3))
+    end
     return true
 end

@@ -96,6 +96,7 @@ end)
 test("selected food survives reload without accepting invalid item identifiers",function()
     assert(load({hunter={food=1234}}).hunter.food==1234)
     assert(load({hunter={food=-1}}).hunter.food==nil)
+    assert(load({hunter={food=0.5}}).hunter.food==nil)
 end)
 
 

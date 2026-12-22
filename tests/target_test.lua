@@ -28,6 +28,7 @@ test("target frame clears its destination and follows changes to the target's ta
             return first == "targettarget" and second == "player" and destination == "Player"
         end,
         UnitIsPlayer = function(unit) return unit == "target" and playerTarget end,
+        UnitIsDead = function() return false end,
         UnitClass = function(unit)
             assert(unit == "target")
             return "Priesterin", "PRIEST"
@@ -361,6 +362,7 @@ test("target threat reads the current enemy, scaled pull percentage, and tank st
     local role, inGroup = "DAMAGER", true
     withGlobals({
         UnitCanAttack = function() return enemy end,
+        UnitIsPlayer = function() return false end,
         UnitIsDead = function() return not alive end,
         UnitAffectingCombat = function(unit) assert(unit == "player"); return combat end,
         UnitGroupRolesAssigned = function() return role end,
@@ -467,6 +469,8 @@ test("restricted target threat is forwarded for display without a false warning 
         issecretvalue = function(value) return value == secret end,
         UnitCanAttack = function() return true end,
         UnitAffectingCombat = function() return true end,
+        UnitIsPlayer = function() return false end,
+        UnitIsDead = function() return false end,
         UnitDetailedThreatSituation = function() return secret, secret, secret, secret, secret end,
         UnitName = function() return "Test" end,
     }, function()
@@ -484,6 +488,8 @@ test("threat roster ranks readable party threat and includes companions", functi
     withGlobals({
         UnitCanAttack = function() return true end,
         UnitAffectingCombat = function() return true end,
+        UnitIsPlayer = function() return false end,
+        UnitIsDead = function() return false end,
         UnitExists = function(unit) return values[unit] ~= nil end,
         UnitName = function(unit) return unit end,
         IsInGroup = function() return true end,

@@ -13,7 +13,8 @@ local function boolean(value, default)
 end
 local function position(value, y, default)
     value = tableOrEmpty(value)
-    if not anchors[value.point] or not anchors[value.relativePoint] or not finite(value.x) or not finite(value.y) then
+    if not anchors[value.point] or not anchors[value.relativePoint] or not finite(value.x) or not finite(value.y)
+        or value.x < -2000 or value.x > 2000 or value.y < -2000 or value.y > 2000 then
         default=default or {point="CENTER",relativePoint="CENTER",x=0,y=y}
         return {point=default.point,relativePoint=default.relativePoint,x=default.x,y=default.y}
     end
@@ -195,7 +196,7 @@ function ns.Settings.Load(saved)
     result.priest.macroGroup=actionGroup(priest.macroGroup,14,-102)
     local warning = hunter.ammoWarning
     if not finite(warning) or warning < 0 or warning > 100000 then warning = 200 end
-    if finite(hunter.food) and hunter.food>0 then result.hunter.food=math.floor(hunter.food)end
+    if finite(hunter.food) and hunter.food >= 1 and hunter.food == math.floor(hunter.food) then result.hunter.food = hunter.food end
     result.hunter.ammoWarning = math.floor(warning)
     local width=xp.width
     result.xp.width=finite(width) and width>=620 and width<=1600 and math.floor(width)or 620
@@ -227,7 +228,9 @@ function ns.Settings.Load(saved)
     end
     for _, key in ipairs({"hunter", "paladin", "warlock", "priest", "mage", "shaman", "druid", "rogue", "warrior"}) do
         local dock = tableOrEmpty(tableOrEmpty(saved[key]).dockPosition)
-        result[key].dockPosition = {x = finite(dock.x) and dock.x or 18, y = finite(dock.y) and dock.y or 0}
+        local dockX = finite(dock.x) and dock.x >= -2000 and dock.x <= 2000 and dock.x or 18
+        local dockY = finite(dock.y) and dock.y >= -2000 and dock.y <= 2000 and dock.y or 0
+        result[key].dockPosition = {x = dockX, y = dockY}
     end
     return result
 end

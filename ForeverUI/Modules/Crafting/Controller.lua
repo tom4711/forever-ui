@@ -138,16 +138,23 @@ local function readProfessions()
     return found
 end
 
-local function readEquipped()
+local function readEquipped(previous)
     local equipped = {}
+    previous = type(previous) == "table" and previous or {}
     for slot = 1, 19 do
         -- The link keeps random-suffix stats; the id alone would lose them.
-        local link = text(R.Call(GetInventoryItemLink, "player", slot))
-        if link and itemID(link) then
-            equipped[slot] = link
+        local linkOK, linkValue = R.Try(GetInventoryItemLink, "player", slot)
+        local idOK, idValue = R.Try(GetInventoryItemID, "player", slot)
+        if not linkOK or secret(linkValue) or not idOK or secret(idValue) then
+            if previous[slot] ~= nil then equipped[slot] = previous[slot] end
         else
-            local id = R.Number(R.Call(GetInventoryItemID, "player", slot))
-            if id then equipped[slot] = id end
+            local link = text(linkValue)
+            if link and itemID(link) then
+                equipped[slot] = link
+            else
+                local id = R.Number(idValue)
+                if id then equipped[slot] = id end
+            end
         end
     end
     return equipped
@@ -192,7 +199,7 @@ function Crafting.ScanCharacter()
     character.spec = class and detectSpec(class) or nil
     local professions = readProfessions()
     if professions then character.professions = professions end
-    character.equipped = readEquipped()
+    character.equipped = readEquipped(character.equipped)
     character.bags = readBags()
     character.scanned.character = now()
     notify()
@@ -210,7 +217,8 @@ local function countContainers(containers)
             local ok, info = R.Try(api.GetContainerItemInfo, bag, slot)
             if not ok then return nil end
             if type(info) == "table" then
-                local id, stack = R.Number(info.itemID), R.Number(info.stackCount) or 1
+                local id, stack = R.Number(info.itemID), R.Number(info.stackCount)
+                if id and not stack then return nil end
                 if id then counts[id] = (counts[id] or 0) + stack end
             end
         end
@@ -301,7 +309,9 @@ local function readList(window)
         if not info then return nil end
         local kind = text(info[window.kind])
         -- Rows below a collapsed header are not listed, so the list would be incomplete.
-        if kind == "header" and (not info[window.expanded] or info[window.expanded] == 0) then return nil end
+        local expanded = info[window.expanded]
+        if secret(expanded) then return nil end
+        if kind == "header" and (not expanded or expanded == 0) then return nil end
         if kind ~= "header" and kind ~= "subheader" then
             local recipeID = itemID(R.Call(api(window.item), index))
             -- Recipes without an item link (enchantments) are skipped.
@@ -360,6 +370,7 @@ end
 local function readModernRecipe(recipeID)
     local info = first(tradeSkillUI("GetRecipeInfo"), recipeID)
     if type(info) ~= "table" then return nil end
+    if secret(info.learned) then return nil end
     if info.learned ~= true then return false end
     local schematic = first(tradeSkillUI("GetRecipeSchematic"), recipeID, false)
     if type(schematic) ~= "table" then return nil end
@@ -414,7 +425,7 @@ local function scanModern(character)
         if recipe then list[#list + 1] = recipe end
         if enchant then enchants[#enchants + 1] = enchant end
     end
-    if #enchants > 0 then character.enchants = enchants end
+    character.enchants = enchants
     local previous = character.professions[name]
     local skill = type(child) == "table" and R.Number(child.skillLevel)
     if not skill or skill == 0 then skill = R.Number(base.skillLevel) end

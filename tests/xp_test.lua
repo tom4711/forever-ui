@@ -206,6 +206,9 @@ test("route learning rejects partial flights and smooths completed flight sample
     assert(math.abs(data.routes["Stormwind -> Ironforge"]-130)<0.000001 and math.abs(data.secondsPerUnit-344)<0.000001)
     for i=1,500 do data.routes[string.format("Zone%03d -> ZoneEnd",i)]=100 end
     assert(m.RecordFlight(data,"Newplace -> Faraway",100,1)==false)
+    local bare={routes={},secondsPerUnit=650}
+    assert(m.RecordFlight(bare,"Stormwind -> Ironforge",120,nil)==true)
+    assert(bare.routes["Stormwind -> Ironforge"]==120 and bare.secondsPerUnit==650)
 end)
 
 test("rested forecast counts time to the 150 percent cap only while resting",function()

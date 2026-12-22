@@ -278,7 +278,7 @@ local function talentButtons()
             if border then
                 local index = indexByName[name]
                 local visible = frameIsVisible(frame)
-                if not index or (visible and not visibleByName[name]) then
+                if visible and (not index or not visibleByName[name]) then
                     index = index or #buttons + 1
                     border.spellName = name
                     buttons[index] = border
@@ -317,6 +317,11 @@ local function ensureWindow()
 end
 
 function M.Refresh()
+    if type(InCombatLockdown) == "function" and InCombatLockdown() then
+        M.pending = true
+        return
+    end
+    M.pending = nil
     local _, class = UnitClass("player")
     local ranksOK, rankOf, availableOf = pcall(M.RankLookup)
     if ranksOK then
@@ -383,7 +388,7 @@ function M.Init()
             end
         end
     end
-    for _, event in ipairs({"TRAIT_CONFIG_UPDATED", "PLAYER_TALENT_UPDATE", "SPELLS_CHANGED", "ADDON_LOADED"}) do
+    for _, event in ipairs({"TRAIT_CONFIG_UPDATED", "PLAYER_TALENT_UPDATE", "SPELLS_CHANGED", "ADDON_LOADED", "PLAYER_REGEN_ENABLED"}) do
         events:RegisterEvent(event)
     end
     events:SetScript("OnEvent", function(_, event)

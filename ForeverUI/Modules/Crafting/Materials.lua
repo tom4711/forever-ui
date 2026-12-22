@@ -61,10 +61,11 @@ function Materials.ByItem(characters)
 end
 
 local function sourcesFor(item, order, characters, now)
-    local sources, total, own = {}, 0, 0
+    local sources, total, own, unknown = {}, 0, 0, false
     for index, key in ipairs(order) do
         local character = characters[key]
         for _, place in ipairs(PLACES) do
+            if place ~= "bags" and not (character.scanned and character.scanned[place]) then unknown = true end
             local count = character.items and character.items[place] and character.items[place][item] or 0
             if count > 0 then
                 local stale
@@ -78,7 +79,7 @@ local function sourcesFor(item, order, characters, now)
             end
         end
     end
-    return sources, total, own
+    return sources, total, own, unknown
 end
 
 local function totalOf(item, order, characters)
@@ -119,10 +120,13 @@ function Materials.Status(recipe, crafterKey, characters, recipesByItem, now)
     for _, reagent in ipairs(recipe.reagents or {}) do
         local part = {item = reagent.item, need = reagent.count, vendor = Materials.Vendor[reagent.item] == true}
         if not part.vendor then
-            local sources, total, own = sourcesFor(reagent.item, order, characters, now)
+            local sources, total, own, unknown = sourcesFor(reagent.item, order, characters, now)
             part.sources = sources
+            if unknown then part.unknown = true end
             if own < reagent.count then state = math.max(state, 2) end
-            if total < reagent.count then
+            if unknown and total < reagent.count then
+                state = math.max(state, 2)
+            elseif total < reagent.count then
                 local rest = reagent.count - total
                 part.via = intermediate(reagent.item, rest, order, characters, recipesByItem, now)
                 if part.via then

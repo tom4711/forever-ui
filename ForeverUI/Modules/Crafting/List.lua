@@ -63,6 +63,7 @@ local function mergeCrafters(entries)
         if lead then
             lead.others[#lead.others + 1] = {crafter = entry.crafter, profession = entry.profession,
                 state = entry.status and entry.status.state}
+            if entry.own then lead.own = true end
         else
             entry.others = {}
             byId[entry.item.id] = entry
@@ -160,14 +161,17 @@ function List.Build(characters, recipientKey, info, now)
     -- Best enchant any enchanter knows for this item; without captured enchants only who can enchant.
     local function enchantHint(entry, item, who)
         if #enchanters == 0 then return end
-        local best, bestValue, known = nil, 0, false
+        local best, bestValue, known = nil, 0, true
         for _, key in ipairs(enchanters) do
             local list = characters[key].enchants
-            if type(list) == "table" and #list > 0 then
-                known = true
+            if type(list) ~= "table" then
+                known = false
+            elseif #list > 0 then
                 local enchant = Rules.BestEnchant(item, list, who.class, who.spec)
-                local value = enchant and Rules.EnchantValue(enchant, item, who.class, who.spec) or 0
-                if enchant and value > bestValue then best, bestValue = {crafter = key, name = enchant.name}, value end
+                local value = enchant and Rules.EnchantValue(enchant, item, who.class, who.spec)
+                if enchant and type(value) == "number" and value > bestValue then
+                    best, bestValue = {crafter = key, name = enchant.name}, value
+                end
             end
         end
         if best then

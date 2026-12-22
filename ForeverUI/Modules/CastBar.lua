@@ -34,6 +34,7 @@ local function foreverFishingOwns(spellID, name)
     if type(bar) ~= "table" or R.Call(bar.IsShown, bar) ~= true then return false end
     if fishingSpells[R.Number(spellID)] then return true end
     local fishing = R.Call(C_Spell and C_Spell.GetSpellName, 7620) or R.Call(GetSpellInfo, 7620)
+    if (issecretvalue and (issecretvalue(name) or issecretvalue(fishing))) then return false end
     return type(fishing) == "string" and type(name) == "string" and name == fishing
 end
 M.ForeverFishingOwns = foreverFishingOwns

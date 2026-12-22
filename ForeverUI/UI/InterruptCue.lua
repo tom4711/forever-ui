@@ -32,14 +32,18 @@ end
 local function cooldownReady(id)
     local cooldown = R.Call(C_Spell and C_Spell.GetSpellCooldown, id)
     if type(cooldown) == "table" then
-        if R.Boolean(cooldown.isEnabled) == false then return false end
+        if R.Boolean(cooldown.isEnabled) ~= true then return false end
         local active = R.Boolean(cooldown.isActive)
         if active ~= nil then return not active end
         return R.Number(cooldown.duration) == 0
     end
     if not GetSpellCooldown then return false end
     local ok, _, duration, enabled = pcall(GetSpellCooldown, id)
-    return ok and R.Boolean(enabled) ~= false and R.Number(enabled) ~= 0 and R.Number(duration) == 0
+    if not ok then return false end
+    local flag = R.Boolean(enabled)
+    local number = R.Number(enabled)
+    if flag ~= true and number ~= 1 then return false end
+    return R.Number(duration) == 0
 end
 
 local function spellInRange(id)

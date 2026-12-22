@@ -37,12 +37,14 @@ end
 
 local allNames = {}
 local function catalogName(action)
-    if allNames[action] == nil then
-        for _, entry in ipairs(catalog or {}) do
-            if entry.key == action then allNames[action] = spellName(entry.spellID) or false end
+    if allNames[action] then return allNames[action] end
+    for _, entry in ipairs(catalog or {}) do
+        if entry.key == action then
+            local name = spellName(entry.spellID)
+            if name then allNames[action] = name end
+            return name
         end
     end
-    return allNames[action] or nil
 end
 
 local function applyFrame(button)
@@ -63,7 +65,7 @@ local function apply()
     for _, button in ipairs(frames) do applyFrame(button) end
     for index, button in ipairs(keyButtons) do
         local slot = config.slots[index]
-        local macro = slot and slot.action and M.KeyMacro(names[slot.action])
+        local macro = slot and slot.action and M.KeyMacro(names[slot.action], M.NeedsDead(slot.action))
         button:SetAttribute("macrotext", macro or nil)
         button:SetShown(macro ~= nil)
     end

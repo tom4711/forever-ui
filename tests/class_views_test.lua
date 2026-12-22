@@ -263,9 +263,10 @@ test("brilliance and gift are friendly macros and rebirth targets the current un
     end
 
     withClass("MAGE", {[23028] = true, [27126] = true}, function(_, frames, root)
-        local brilliance = assert(findSpell(frames, root, 27126), "highest known brilliance rank")
-        assert(brilliance.attributes.type1 == "macro")
-        assert(brilliance.attributes.macrotext1:find("Spell 27126", 1, true))
+        local intellect = assert(findSpell(frames, root, 27126), "intellect rank is not a brilliance rank")
+        assert(intellect.attributes.macrotext1:find("Spell 27126", 1, true))
+        local brilliance = assert(findSpell(frames, root, 23028), "brilliance stays on its own rank")
+        assert(brilliance.attributes.macrotext1:find("Spell 23028", 1, true))
         assert(brilliance.attributes.macrotext1:find("[@mouseover,help,nodead]", 1, true))
     end)
 

@@ -597,3 +597,25 @@ test("a modern scan stores learned enchants that have no item", function()
         assert(#character.recipes["Lederverarbeitung"].list == 1, "the item recipe list is unchanged")
     end)
 end)
+
+test("a scan of another profession keeps the stored enchants", function()
+    withCrafting(modernTradeskill(), function(ns, character)
+        local stored = {{slot = "CHEST", amount = 2}}
+        character.enchants = stored
+        ns.Crafting.ScanRecipes("trade")
+        assert(character.recipes["Lederverarbeitung"], "the open profession is stored")
+        assert(character.enchants == stored)
+    end)
+end)
+
+test("an enchanting scan without readable enchants marks the list as known but empty", function()
+    for _, profession in ipairs({"Verzauberkunst", "Enchanting"}) do
+        local globals = modernTradeskill()
+        globals.C_TradeSkillUI.GetBaseProfessionInfo = function() return {professionName = profession, skillLevel = 10} end
+        withCrafting(globals, function(ns, character)
+            character.enchants = {{slot = "CHEST", amount = 2}}
+            ns.Crafting.ScanRecipes("trade")
+            assert(type(character.enchants) == "table" and #character.enchants == 0, profession)
+        end)
+    end
+end)

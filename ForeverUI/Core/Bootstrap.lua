@@ -28,7 +28,7 @@ local initSteps = {
     step("GoldStats", "Init"), step("LevelStats", "Init"), step("Bindings", "Init"), step("Healing", "Init"), step("SharedKeys", "Init"),
     step("Hunter", "Init"), step("Paladin", "Init"), step("Warlock", "Init"), step("Priest", "Init"),
     step("ClassSupport", "Init"), step("Reagents", "Init"), step("Player", "Init"), step("Durability", "Init"), step("Target", "Init"),
-    step("Party", "Init"), step("Talents", "Init"), step("ActionBars", "Init"), step("Inventory", "Init"), step("Merchant", "Init"),
+    step("Party", "Init"), step("Raid", "Init"), step("Talents", "Init"), step("ActionBars", "Init"), step("Inventory", "Init"), step("Merchant", "Init"),
     step("ItemTooltips", "Init"), step("UnitFrameAppearance", "Init"), step("Companion", "Init"),
     step("CastBar", "Init"), step("Rested", "Init"), step("XP", "Init"), step("MinimapButton", "Init"),
     step("Crafting", "Init"), step("CraftTooltip", "Init"), step("CheatSheet", "Init"), step("Overview", "Init"), step("Mail", "Init"),

@@ -176,7 +176,12 @@ function ns.Player.Refresh()
         powerType=activePowerType(),power=directValue(UnitPower,"player"),maxPower=directValue(UnitPowerMax,"player"),
         buffs=buffs,debuffs=debuffs}
     view.Render(data)
-    if not view.frame.dragging then ns.UI.Place(view.frame,"player") end
+    if not view.frame.dragging then
+        ns.UI.Place(view.frame,"player")
+        if ns.PlayerClick then
+            ns.PlayerClick.Sync(view.frame, view.statusHeight, data.visible and ns.db.player.clickTarget ~= false)
+        end
+    end
 end
 
 function ns.Player.SetDurability(summary)

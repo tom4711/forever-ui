@@ -15,6 +15,7 @@ Core/Settings.lua
 Core/Profiles.lua
 Core/Format.lua
 Core/CombatQueue.lua
+Core/StockFrames.lua
 Core/Bindings.lua
 Core/FriendlyBuffs.lua
 Modules/Healing/Model.lua
@@ -54,11 +55,15 @@ Modules/Target/View.lua
 Modules/Target/Controller.lua
 Modules/Party/View.lua
 Modules/Party/Controller.lua
+Modules/Raid/Model.lua
+Modules/Raid/View.lua
+Modules/Raid/Controller.lua
 Modules/UnitFrameAppearance.lua
 Modules/ActionBars/Appearance.lua
 Modules/Inventory/Appearance.lua
 Modules/Merchant.lua
 Modules/ItemTooltips.lua
+Modules/Player/Click.lua
 Modules/Player/Controller.lua
 Modules/CastBar.lua
 Modules/XP/Model.lua

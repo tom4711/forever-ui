@@ -30,6 +30,7 @@ function ns.Preview.Refresh()
     ns.ClassSupport.Preview(enabled, class)
     ns.Target.Preview(enabled)
     ns.Party.SetPreview(enabled)
+    if ns.Raid then ns.Raid.SetPreview(enabled) end
     ns.Companion.Preview(enabled, class)
     hunter.frame:SetShown(enabled and class=="HUNTER" and ns.db.hunter.enabled)
     local paladinSample={visible=enabled and class=="PALADIN" and ns.db.paladin.enabled,shield=true,activeAura="devotion",shieldState="shield",judgement={spellID=ns.PaladinModel.JudgementSpellID}}

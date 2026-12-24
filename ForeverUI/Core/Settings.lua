@@ -99,6 +99,7 @@ function ns.Settings.Load(saved)
     local result = {schemaVersion=ns.Settings.SCHEMA_VERSION,locked=boolean(saved.locked,true),player=module(player,-70,{point="TOPLEFT",relativePoint="TOPLEFT",x=28,y=-28}),hunter=module(hunter,-70),xp=module(xp,-255),
         paladin=module(paladin,-400),warlock=module(warlock,-540),priest=module(priest,-400)}
     result.player.hideBlizzardAuras = boolean(player.hideBlizzardAuras, false)
+    result.player.clickTarget = boolean(player.clickTarget, true)
     result.player.priorityAuras = ns.Settings.LoadPriorityAuras(player.priorityAuras)
     local layout = tableOrEmpty(saved.layout)
     result.layout = {grid = boolean(layout.grid, true), snap = boolean(layout.snap, true),
@@ -142,6 +143,13 @@ function ns.Settings.Load(saved)
     result.party.showCasts = boolean(party.showCasts, true)
     result.party.showThreat = boolean(party.showThreat, true)
     result.party.showPets = boolean(party.showPets, true)
+    -- Raid tiles follow the party cards until they have settings of their own.
+    local raid = tableOrEmpty(saved.raid)
+    result.raid = module(raid, -360, {point="TOPLEFT",relativePoint="TOPLEFT",x=290,y=-362})
+    result.raid.enabled = boolean(raid.enabled, result.party.enabled)
+    result.raid.replaceBlizzard = boolean(raid.replaceBlizzard, result.party.replaceBlizzard)
+    result.raid.showMissingBuff = boolean(raid.showMissingBuff, true)
+    result.raid.showThreat = boolean(raid.showThreat, true)
     result.companion = module(saved.companion, -284, {point="TOPLEFT",relativePoint="TOPLEFT",x=28,y=-284})
     result.castBar = module(saved.castBar, 72)
     result.classAccent = boolean(saved.classAccent, false)

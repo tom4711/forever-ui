@@ -40,3 +40,41 @@ function ns.Read.PetSpellKnown(id)
     if type(book) == "function" and bank ~= nil and R.Boolean(R.Call(book, id, bank)) == true then return true end
     return R.Boolean(R.Call(IsSpellKnown, id, true)) == true
 end
+
+local function text(value)
+    if secret(value) or type(value) ~= "string" or value == "" then return nil end
+    return value
+end
+
+function ns.Read.SpellName(id)
+    local R = ns.Read
+    return text(R.Call(C_Spell and C_Spell.GetSpellName, id))
+end
+
+-- {[name] = spellID} of the learned active spells, or nil while the book cannot be read.
+function ns.Read.SpellBook()
+    local R = ns.Read
+    local book = C_SpellBook
+    local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player
+    local spellType = Enum and Enum.SpellBookItemType and Enum.SpellBookItemType.Spell
+    if not book or bank == nil or spellType == nil then return nil end
+    local lines = R.Number(R.Call(book.GetNumSpellBookSkillLines))
+    if not lines or lines < 1 then return nil end
+    local known = {}
+    for index = 1, lines do
+        local line = R.Call(book.GetSpellBookSkillLineInfo, index)
+        local offset = type(line) == "table" and R.Number(line.itemIndexOffset)
+        local count = type(line) == "table" and R.Number(line.numSpellBookItems)
+        if not offset or not count then return nil end
+        for slot = offset + 1, offset + count do
+            local item = R.Call(book.GetSpellBookItemInfo, slot, bank)
+            if type(item) == "table" and R.Number(item.itemType) == spellType and R.Boolean(item.isPassive) ~= true
+                and R.Boolean(item.isOffSpec) ~= true then
+                local id = R.Number(item.spellID)
+                local name = id and R.SpellName(id) or text(item.name)
+                if name and id then known[name] = id end
+            end
+        end
+    end
+    return next(known) and known or nil
+end

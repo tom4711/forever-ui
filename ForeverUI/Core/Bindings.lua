@@ -166,6 +166,20 @@ local function conflict(key)
     return effective and effective ~= "" and (not applied[key] or effective ~= clickCommand(applied[key]))
 end
 
+B.ValidKey = validKey
+function B.IsFree(key) return not conflict(key) end
+function B.IsReady() return owner ~= nil end
+function B.IsApplied(key) return applied[key] ~= nil end
+function B.Button(id) return buttons[id] end
+
+-- True if one of this character's own actions uses the key.
+function B.IsOwn(key)
+    for _, action in ipairs(B.Actions()) do
+        if ns.db.bindings[action[1]] == key then return true end
+    end
+    return false
+end
+
 local function sameBindings(a, b)
     for key, name in pairs(a) do if b[key] ~= name then return false end end
     for key, name in pairs(b) do if a[key] ~= name then return false end end
@@ -180,6 +194,10 @@ local function refresh()
         if button and button:IsVisible() and not conflict(key) then
             nextBindings[key] = button:GetName()
         end
+    end
+    -- Account-wide keys fill in where the character has no key of its own.
+    for key, button in pairs(ns.SharedKeys and ns.SharedKeys.Targets() or {}) do
+        if not B.IsOwn(key) and button:IsVisible() and not conflict(key) then nextBindings[key] = button:GetName() end
     end
     if sameBindings(applied, nextBindings) then return end
 

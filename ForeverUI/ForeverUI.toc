@@ -3,7 +3,7 @@
 ## Notes: Class controls and XP tools in an ornate gold and petrol style.
 ## Author: tom4711
 ## Version: 0.2
-## SavedVariables: ForeverUIProfilesDB, ForeverUIAltsDB, ForeverUIRestedDB
+## SavedVariables: ForeverUIProfilesDB, ForeverUIAltsDB, ForeverUIRestedDB, ForeverUISharedKeysDB
 ## SavedVariablesPerCharacter: ForeverUICharDB
 
 Locales.lua
@@ -19,6 +19,7 @@ Core/Bindings.lua
 Core/FriendlyBuffs.lua
 Modules/Healing/Model.lua
 Modules/Healing/Controller.lua
+Core/SharedKeys.lua
 UI/Theme.lua
 UI/Widgets.lua
 UI/SessionStats.lua

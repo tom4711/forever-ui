@@ -144,3 +144,30 @@ function Materials.Status(recipe, crafterKey, characters, recipesByItem, now)
     end
     return {state = state, parts = parts}
 end
+
+-- Splits what a recipe needs over the characters that hold it: the crafter's own stock
+-- first, then the others in order, never more than needed. `to` is who needs the item,
+-- which for an intermediate product is the character that makes it.
+function Materials.Shares(status, crafter)
+    local shares = {}
+    local function split(parts, to)
+        for _, part in ipairs(parts or {}) do
+            local rest = part.need or 0
+            local function take(own)
+                for _, source in ipairs(part.sources or {}) do
+                    if rest > 0 and (source.char == to) == own then
+                        local count = math.min(rest, source.count)
+                        rest = rest - count
+                        shares[#shares + 1] = {char = source.char, place = source.place, item = part.item,
+                            count = count, to = to, stale = source.stale}
+                    end
+                end
+            end
+            take(true)
+            take(false)
+            if part.via then split(part.via.parts, part.via.crafter) end
+        end
+    end
+    split(status and status.parts, crafter)
+    return shares
+end

@@ -315,6 +315,31 @@ test("crafting counts mail attachments in both client layouts", function()
     end)
 end)
 
+test("crafting remembers when the first letter with contents expires", function()
+    local function scan(list, days)
+        local character_
+        withCrafting({
+            GetInboxNumItems = function() return #list end, ATTACHMENTS_MAX_RECEIVE = 1,
+            GetInboxItemLink = function() return nil end, GetInboxItem = function() end,
+            GetInboxHeaderInfo = days == false and function() error("secret") end or function(i)
+                local mail = list[i]
+                return "icon", "stationery", "Otto", "Subject", mail.money or 0, mail.cod or 0, mail.days, mail.items
+            end,
+        }, function(ns, character)
+            character.mailExpires = 1
+            ns.Crafting.ScanMail()
+            character_ = character
+        end)
+        assert(character_.scanned.mail == 1700000000, "the counts are stored either way")
+        return character_.mailExpires
+    end
+    assert(scan({{days = 1}, {days = 9.5, items = 2}, {days = 3, money = 50}, {days = 2, items = 1, cod = 100}})
+        == 1700000000 + 3 * 86400, "empty and COD letters do not count")
+    assert(scan({}) == nil, "an empty mailbox clears the old date")
+    assert(scan({{items = 2}}) == nil, "no remaining time, no date")
+    assert(scan({{days = 3, items = 1}}, false) == nil)
+end)
+
 test("crafting leaves mail data alone when it cannot be read", function()
     local function check(globals)
         withCrafting(globals, function(ns, character)

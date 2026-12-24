@@ -3,7 +3,7 @@ local R, M = ns.Read, ns.RestedModel
 local Rested = {}
 ns.Rested = Rested
 
-local events, ready, currentKey, announced
+local events, ready, currentKey
 
 local function db() return ForeverUIRestedDB end
 local function now() return R.Number(R.Call(GetServerTime)) or R.Number(R.Call(time)) end
@@ -141,24 +141,12 @@ local function learn(entry, live)
     end
 end
 
-local function announce()
-    if announced then return end
-    announced = true
-    local parts = {}
-    for _, row in ipairs(Rested.Others()) do
-        if row.estimate and row.estimate.full then
-            parts[#parts + 1] = ns.L.RESTED_FULL_ENTRY:format(row.name, ns.Format.Span(row.estimate.fullSince))
-        end
-    end
-    if #parts > 0 then ns.Print(ns.L.RESTED_OTHERS_FULL:format(table.concat(parts, ", "))) end
-end
-
 function Rested.Init()
     if events then return end
     events = CreateFrame("Frame")
     for _, event in ipairs({"PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT", "PLAYER_UPDATE_RESTING",
         "UPDATE_EXHAUSTION", "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP"}) do events:RegisterEvent(event) end
-    events:SetScript("OnEvent", function(_, event, initial)
+    events:SetScript("OnEvent", function(_, event)
         if event == "PLAYER_ENTERING_WORLD" then
             if not ready then
                 currentKey = key()
@@ -167,7 +155,6 @@ function Rested.Init()
                 ready = true
             end
             record()
-            if initial then announce() end
         else
             record()
         end

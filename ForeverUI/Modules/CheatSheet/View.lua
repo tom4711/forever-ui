@@ -8,6 +8,8 @@ local MARGIN, COLUMN_WIDTH, COLUMN_GAP = 22, 470, 24
 local HEADER_HEIGHT, ROW_HEIGHT, SECTION_HEIGHT, SECTION_GAP = 78, 25, 24, 10
 local FOOTER_HEIGHT = 52
 local RIGHT = {BEFORE = true, EMERGENCY = true, SOON = true}
+-- Attack and Auto Shot run by themselves, so a missing key is no problem.
+local AUTOMATIC = {[6603] = true, [75] = true}
 local ICON, STEP = 34, 40
 
 local card, title, last, notice, barButton
@@ -39,6 +41,7 @@ local function keyLabel(row)
     local L = ns.L
     if row.level then return L.CS_LEVEL:format(row.level), T.muted end
     if row.key == nil then return "?", T.muted end
+    if not row.key and AUTOMATIC[row.spellID] then return "", T.muted end
     if row.key == false then return L.CS_NOT_ON_BAR, T.muted end
     if row.key == "" then return L.CS_NO_KEY, T.muted end
     return row.key, T.goldLight

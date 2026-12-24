@@ -90,6 +90,13 @@ test("the card says when a list or the spell book is missing", function()
     end)
 end)
 
+test("automatic attacks do not nag about a missing key", function()
+    withView(function(ns, log)
+        ns.CheatSheetView.Show(snapshot({{name = "Angreifen", spellID = 6603, note = "UNTIL_DEAD", key = false}}))
+        assert(texts(log)["Angreifen"] and not texts(log)["nicht auf Leiste"])
+    end)
+end)
+
 test("both columns stay inside the card and do not overlap", function()
     withView(function(ns)
         local rows, height = ns.CheatSheetView.Layout(snapshot().sheet)

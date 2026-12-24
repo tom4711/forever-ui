@@ -58,9 +58,10 @@ end)
 
 test("a character known only to the rested store still gets a row", function()
     local _, M = load()
-    local list = rows(M, {characters = {A = {name = "A"}}, rested = {["Z-Realm"] = {name = "Z", level = 9, estimate = rested()}}})
+    local list = rows(M, {characters = {["A-Realm"] = {name = "A-Realm"}}, rested = {["Z-Realm"] = {name = "Z", level = 9, estimate = rested()}}})
     assert(#list == 2)
     local z = byKey(list, "Z-Realm")
+    assert(byKey(list, "A-Realm").name == "A", "the realm is not shown")
     assert(z.name == "Z" and z.level == 9 and z.rested.percent == 80)
 end)
 

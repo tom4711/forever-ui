@@ -155,6 +155,20 @@ Neue Dateien: Client neu starten. Offline geprüft sind Sortierung, Texte, Reite
 - Klick auf die Chatzeile öffnet die Übersicht ohne Lua-Fehler. Der Link hat den Typ `addon:` und wird über `hooksecurefunc("SetItemRef", …)` erkannt. Passiert nichts: `/run print(type(SetItemRef), type(hooksecurefunc))`.
 - Ablaufende Post: Briefkasten mit einem Anhang öffnen, dann `/run print(GetInboxHeaderInfo(1))`. Der 7. Wert muss die Resttage sein, der 8. die Zahl der Anhänge. In `ForeverUIAltsDB` steht danach `mailExpires`. Post ohne Inhalt und Nachnahme zählen nicht.
 
+## Post-Helfer
+
+Neue Dateien: Client neu starten. Offline geprüft sind die Verteilregeln und das Ausfüllen gegen einen nachgebauten Briefkasten. Ob der Client beim Anhängen genauso reagiert, zeigt nur das Spiel.
+
+- Jeden Charakter einmal einloggen: Erst dann kennt Forever UI den vollen Namen. `/run print(UnitName("player"))` muss Vor- und Nachnamen als zwei Werte ausgeben. Stimmt das nicht, bitte melden, dann passt die Adresse nicht.
+- Im Post-Fenster öffnet sich rechts daneben „Post-Helfer“ und verschwindet mit ihm. Steht nichts an, erscheint er nicht. Er überlappt nicht mit den Taschen oder Mastercraft.
+- **Erster Versuch mit etwas Wertlosem:** „Brief vorbereiten“ wechselt auf „Brief schreiben“, füllt „Vorname Nachname“, Betreff und Anhänge aus. Gesendet wird nichts, bis du drückst. Kommt der Brief beim richtigen Charakter an?
+- Braucht eine Herstellung nur einen Teil eines Stapels, hängt der Brief genau diese Menge an (`SplitContainerItem`). Meldet der Chat „enthält nicht das Geplante“, bitte melden.
+- Mehr als 12 Stapel für einen Empfänger: Der Brief wird voll, der Rest steht danach weiter in der Liste (`/run print(ATTACHMENTS_MAX_SEND)`).
+- Vor dem Klick etwas aus den Taschen verkaufen oder verschieben, Gold in den Brief eintragen oder selbst etwas anhängen: Der Knopf weigert sich mit einer Meldung.
+- Nach dem Senden steht das Material beim Empfänger als „Post“ (Item-Tooltip „Im Besitz“) und wird nicht noch einmal vorgeschlagen.
+- Ist Mastercraft geladen, steht ein Hinweis unten im Fenster. Ob dessen Post-Helfer wirklich an ist, erkennt Forever UI nicht. `/dump MastercraftDB.settings` zeigt, wie der Schalter heißt.
+- Berufswerkzeuge und Klassenreagenzien (IDs aus Classic) tauchen nie in der Liste auf.
+
 ## Herstellung (Alts)
 
 Die Erfassung (`Modules/Crafting/Controller.lua`) liest Berufe, Rezepte, Ausrüstung, Taschen, Bank und Post jedes eingeloggten Charakters in `ForeverUIAltsDB`. Sie läuft auch bei ausgeschaltetem Komfort-Modul. Die Berufs-API des Forever-Clients ist nicht dokumentiert; der Controller nutzt `GetProfessions`/`C_TradeSkillUI`, wenn es sie gibt (im Forever-Client bestätigt), sonst die klassischen Namen, und prüft jede Funktion mit `type(fn) == "function"`. Offline-Tests beweisen kein Verhalten im Client. Neue Datei: Client einmal neu starten, `/reload` reicht nicht.

@@ -197,6 +197,9 @@ function Crafting.ScanCharacter()
     if level then character.level = level end
     local faction = text(R.Call(UnitFactionGroup, "player"))
     if faction then character.faction = faction end
+    -- Forever returns the surname second; false says that the client names none.
+    local names = results(UnitName, "player")
+    if names and not secret(names[2]) then character.surname = text(names[2]) or false end
     character.spec = class and detectSpec(class) or nil
     local professions = readProfessions()
     if professions then character.professions = professions end

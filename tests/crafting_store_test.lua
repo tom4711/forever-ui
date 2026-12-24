@@ -20,3 +20,13 @@ test("a stored character can be deleted but not the current one", function()
     assert(S.Delete(db, "A", "A") == false and db.characters.A ~= nil)
     assert(#S.List(db) == 1)
 end)
+
+test("mail rules survive loading and broken ones are dropped", function()
+    local ns = {}; loadAddon("Modules/Crafting/Store.lua", ns)
+    local S = ns.CraftStore
+    local db = S.Load({version = 1, characters = {}, mail = {never = {[5] = true}, always = {[6] = "Otto-R"}, bank = "Otto-R"}})
+    assert(db.mail.never[5] and db.mail.always[6] == "Otto-R" and db.mail.bank == "Otto-R")
+    db = S.Load({version = 1, characters = {}, mail = {never = 3, bank = 7}})
+    assert(next(db.mail.never) == nil and next(db.mail.always) == nil and db.mail.bank == nil)
+    assert(S.Load(nil).mail.never)
+end)

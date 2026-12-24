@@ -27,13 +27,17 @@ end
 
 function Store.Load(saved)
     if type(saved) ~= "table" or saved.version ~= nil and saved.version ~= VERSION then
-        return {version = VERSION, characters = {}}
+        return {version = VERSION, characters = {}, mail = {never = {}, always = {}}}
     end
     saved.version = VERSION
     saved.characters = table_(saved.characters)
     for key, character in pairs(saved.characters) do
         saved.characters[key] = normalize(table_(character), key)
     end
+    -- Rules of the mail helper: item ids never sent, item ids with a fixed recipient, bank character.
+    local mail = table_(saved.mail)
+    saved.mail = {never = table_(mail.never), always = table_(mail.always),
+        bank = type(mail.bank) == "string" and mail.bank or nil}
     return saved
 end
 

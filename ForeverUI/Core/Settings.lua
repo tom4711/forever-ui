@@ -157,6 +157,7 @@ function ns.Settings.Load(saved)
         tooltipItemLevel = boolean(comfort.tooltipItemLevel, false),
         crafting = boolean(comfort.crafting, true),
         overviewLine = boolean(comfort.overviewLine, true),
+        mailHelper = boolean(comfort.mailHelper, true),
         tooltipCraftedBy = boolean(comfort.tooltipCraftedBy, true),
         tooltipOwned = boolean(comfort.tooltipOwned, true),
     }

@@ -644,3 +644,14 @@ test("an enchanting scan without readable enchants marks the list as known but e
         end)
     end
 end)
+
+test("the surname is stored for addressing mail", function()
+    withCrafting({UnitName = function() return "Ylva", "Sturmwolf" end}, function(ns, character)
+        ns.Crafting.ScanCharacter()
+        assert(character.surname == "Sturmwolf")
+    end)
+    withCrafting({}, function(ns, character)
+        ns.Crafting.ScanCharacter()
+        assert(character.surname == false, "known to have none")
+    end)
+end)

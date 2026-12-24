@@ -109,6 +109,8 @@ local function build(id)
         level = R.Number(result[4]), minLevel = R.Number(result[5]),
         bind = bindType == 1 and "pickup" or bindType == 2 and "equip" or nil,
         stats = readStats(text(result[2]), id),
+        classID = class, subclassID = subclass, quality = R.Number(result[3]),
+        quest = class == 12 or bindType == 4,
     }
     info.dps = info.stats[DPS_KEY]
 

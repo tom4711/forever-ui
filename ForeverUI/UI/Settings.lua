@@ -818,6 +818,22 @@ local function build()
         function(value) ns.db.comfort.crafting = value end)
     addCheck(col, L.OV_LINE_ENABLE, function() return ns.db.comfort.overviewLine end,
         function(value) ns.db.comfort.overviewLine = value end)
+    addCheck(col, L.MAIL_ENABLE, function() return ns.db.comfort.mailHelper end,
+        function(value)
+            ns.db.comfort.mailHelper = value
+            if ns.MailView then ns.MailView.Refresh() end
+        end)
+    add(col, 44, function(p, y)
+        local button = UI.Button(p, "", 220)
+        button:SetPoint("TOPLEFT", 24, y)
+        local function show()
+            local bank = ns.Mail and ns.Mail.Bank()
+            button.label:SetText(L.MAIL_BANK_CHOICE:format(bank and bank:match("^([^%-]+)") or "–"))
+        end
+        button:SetScript("OnClick", function() if ns.Mail then ns.Mail.NextBank() end; show() end)
+        refreshers[#refreshers + 1] = show
+        show()
+    end)
     addCheck(col, L.SHOW_CRAFT_TOOLTIP_BY, function() return ns.db.comfort.tooltipCraftedBy end,
         function(value) ns.db.comfort.tooltipCraftedBy = value end)
     addCheck(col, L.SHOW_CRAFT_TOOLTIP_OWNED, function() return ns.db.comfort.tooltipOwned end,

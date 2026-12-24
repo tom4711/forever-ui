@@ -88,6 +88,9 @@ Modules/Overview/Controller.lua
 Modules/Overview/View.lua
 Modules/Crafting/View.lua
 Modules/Crafting/Manage.lua
+Modules/Mail/Model.lua
+Modules/Mail/Controller.lua
+Modules/Mail/View.lua
 Modules/CheatSheet/Data.lua
 Modules/CheatSheet/Model.lua
 Modules/CheatSheet/Controller.lua

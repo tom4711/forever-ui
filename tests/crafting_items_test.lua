@@ -194,3 +194,13 @@ test("weapon speed is read from the tooltip", function()
         assert(I.Info(30).speed == 2.9, tostring(I.Info(30).speed))
     end)
 end)
+
+test("item facts name class, quality and quest items", function()
+    local cloth = row("Stoff", 5, 0, "", 7, 5, 0)
+    withGlobals({C_Item = fakeItem({[1] = cloth, [2] = row("Brief", 1, 0, "", 12, 0, 0), [3] = row("Erbe", 1, 0, "", 15, 0, 4)},
+        {}, {})}, function()
+        local I = load()
+        assert(I.Info(1).classID == 7 and I.Info(1).subclassID == 5 and I.Info(1).quality == 1 and not I.Info(1).quest)
+        assert(I.Info(2).quest and I.Info(3).quest)
+    end)
+end)

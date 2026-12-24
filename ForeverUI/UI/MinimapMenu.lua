@@ -3,7 +3,8 @@ local UI, R = ns.UI, ns.Read
 local Menu = {}
 ns.MinimapMenu = Menu
 
-local anchor, panel, placeholder, ticker, craftButton
+local anchor, panel, placeholder, ticker
+local entries = {}
 local parked = {}
 local columns, cell = 6, 48
 local topRow = 32
@@ -106,17 +107,22 @@ local function layoutButtons()
     end
     table.sort(visible, function(a, b) return parked[a].name < parked[b].name end)
     local count = #visible
-    -- One text row at the top holds the crafting entry; the button grid sits below it.
-    local craft = craftButton and ns.db.comfort and ns.db.comfort.crafting
-    local top = craft and topRow or 0
+    -- Text rows at the top hold Forever UI's own windows; the button grid sits below them.
+    local top = 0
+    for _, entry in ipairs(entries) do
+        local wanted = entry.wanted()
+        entry.button:SetShown(wanted)
+        if wanted then
+            entry.button:ClearAllPoints()
+            entry.button:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -6 - top)
+            top = top + topRow
+        end
+    end
     local width = count == 0 and 190 or 12 + math.min(count, columns) * cell
-    if craft then width = math.max(width, 150) end
+    if top > 0 then width = math.max(width, 150) end
     if count == 0 then panel:SetSize(width, 52 + top)
     else panel:SetSize(width, 12 + top + math.ceil(count / columns) * cell) end
-    if craftButton then
-        craftButton:SetShown(craft == true)
-        if craft then craftButton:SetWidth(width - 12) end
-    end
+    for _, entry in ipairs(entries) do entry.button:SetWidth(width - 12) end
     placeholder:SetShown(count == 0)
     placeholder:ClearAllPoints()
     placeholder:SetPoint("CENTER", panel, "CENTER", 0, -top / 2)
@@ -140,6 +146,16 @@ function Menu.Close()
     if panel then panel:Hide() end
 end
 
+local function addEntry(module, label, wanted)
+    if not (module and label and UI.Button) then return end
+    local button = UI.Button(panel, label, 130)
+    button:SetScript("OnClick", function()
+        Menu.Close()
+        module.Toggle()
+    end)
+    entries[#entries + 1] = {button = button, wanted = wanted}
+end
+
 function Menu.Refresh()
     if not anchor or InCombatLockdown() then return end
     if not enabled() then
@@ -161,14 +177,8 @@ function Menu.Refresh()
         placeholder = UI.Text(panel, 11, ns.Theme.muted)
         placeholder:SetPoint("CENTER")
         placeholder:SetText(ns.L.MINIMAP_ADDONS_EMPTY)
-        if ns.UI.Button and ns.L.CRAFT_TITLE then
-            craftButton = ns.UI.Button(panel, ns.L.CRAFT_TITLE, 130)
-            craftButton:SetPoint("TOPLEFT", 6, -6)
-            craftButton:SetScript("OnClick", function()
-                Menu.Close()
-                if ns.CraftingView then ns.CraftingView.Toggle() end
-            end)
-        end
+        addEntry(ns.CraftingView, ns.L.CRAFT_TITLE, function() return (ns.db.comfort and ns.db.comfort.crafting) == true end)
+        addEntry(ns.CheatSheet, ns.L.CS_TITLE, function() return true end)
     end
     collect(Minimap)
     collect(MinimapBackdrop)

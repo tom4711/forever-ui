@@ -821,6 +821,14 @@ local function build()
     addCheck(col, L.SHOW_CRAFT_TOOLTIP_OWNED, function() return ns.db.comfort.tooltipOwned end,
         function(value) ns.db.comfort.tooltipOwned = value end)
     addButton(col, L.CRAFT_MANAGE, function() ns.CraftManage.Toggle() end)
+    addCheck(col, L.CS_ENABLE, function() return ns.db.cheatSheet.enabled end,
+        function(value) ns.db.cheatSheet.enabled = value end)
+    addNumber(col, L.CS_DAYS, 1, 60, L.CS_INVALID_DAYS,
+        function() return ns.db.cheatSheet.days end, function(value) ns.db.cheatSheet.days = value end)
+    addCheck(col, L.CS_BAR_ENABLE, function() return ns.db.cheatBar.enabled end,
+        function(value) ns.db.cheatBar.enabled = value end)
+    addScale(col, "cheatBar", L.CS_TITLE .. " · " .. L.SCALE)
+    addButton(col, L.CS_OPEN_CARD, function() ns.CheatSheet.Toggle() end)
     addCheck(col, L.REAGENTS_WARN, function() return ns.db.reagents.enabled end,
         function(value) ns.db.reagents.enabled = value end)
     addNumber(col, L.REAGENTS_THRESHOLD, 0, 50, L.INVALID_REAGENTS,
@@ -869,6 +877,7 @@ local function build()
         local fresh=ns.Settings.Load(nil)
         ns.db.castBar.position=fresh.castBar.position
         ns.db.target.position = fresh.target.position
+        ns.db.cheatBar.position = fresh.cheatBar.position
         ns.db.party.position = fresh.party.position
         ns.db.companion.position = fresh.companion.position
         ns.db.player.position=fresh.player.position;ns.db.hunter.position=fresh.hunter.position;ns.db.xp.position=fresh.xp.position

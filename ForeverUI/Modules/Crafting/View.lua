@@ -93,6 +93,7 @@ local function partText(part, info)
     local pieces = {}
     for _, source in ipairs(part.sources or {}) do pieces[#pieces + 1] = sourceText(source) end
     if part.via then pieces[#pieces + 1] = viaText(part.via, info) end
+    if part.unknown then pieces[#pieces + 1] = L.CRAFT_STOCK_UNKNOWN end
     return head .. ": " .. table.concat(pieces, ", ")
 end
 

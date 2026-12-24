@@ -122,14 +122,15 @@ function Materials.Status(recipe, crafterKey, characters, recipesByItem, now)
         if not part.vendor then
             local sources, total, own, unknown = sourcesFor(reagent.item, order, characters, now)
             part.sources = sources
-            if unknown then part.unknown = true end
             if own < reagent.count then state = math.max(state, 2) end
-            if unknown and total < reagent.count then
-                state = math.max(state, 2)
-            elseif total < reagent.count then
+            if total < reagent.count then
                 local rest = reagent.count - total
                 part.via = intermediate(reagent.item, rest, order, characters, recipesByItem, now)
                 if part.via then
+                    state = math.max(state, 2)
+                elseif unknown then
+                    -- The rest may lie in a bank or mailbox that was never scanned.
+                    part.unknown = true
                     state = math.max(state, 2)
                 else
                     part.missing = rest

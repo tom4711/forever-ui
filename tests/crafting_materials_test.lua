@@ -65,3 +65,25 @@ test("an intermediate that lacks its own materials leaves the part missing", fun
     local r = M.Status(plate, "Seraphine", chars, M.ByItem(chars), NOW)
     assert(r.state == 3 and r.parts[1].missing == 4 and r.parts[1].via == nil)
 end)
+
+test("an unscanned mailbox does not hide the intermediate route", function()
+    local M = load()
+    local bars = {item = 2840, made = 1, reagents = {{item = 2770, count = 1}}}
+    local plate = {item = 200, made = 1, reagents = {{item = 2840, count = 4}}}
+    local chars = {Seraphine = char(nil, nil, nil, {Mining = {list = {bars, plate}}}), Otto = char(nil, {[2770] = 8})}
+    chars.Otto.scanned.mail = nil
+    local r = M.Status(plate, "Seraphine", chars, M.ByItem(chars), NOW)
+    assert(r.state == 2 and r.parts[1].via and r.parts[1].via.crafter == "Seraphine")
+    assert(r.parts[1].unknown == nil and r.parts[1].missing == nil)
+end)
+
+test("a shortage is unknown, not missing, while a bank or mailbox was never scanned", function()
+    local M = load()
+    local chars = {Ylva = char({[2318] = 2}), Otto = char()}
+    chars.Otto.scanned.bank = nil
+    local r = M.Status(vest, "Ylva", chars, {}, NOW)
+    assert(r.state == 2 and r.parts[1].unknown == true and r.parts[1].missing == nil)
+    chars.Ylva.items.bags[2318] = 6
+    r = M.Status(vest, "Ylva", chars, {}, NOW)
+    assert(r.state == 1 and r.parts[1].unknown == nil, "enough stock is certain")
+end)

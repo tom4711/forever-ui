@@ -18,6 +18,11 @@ local function text(value)
     return type(value) == "string" and value or nil
 end
 
+-- The crafting store names characters by their key, "Name-Realm".
+local function shortName(name)
+    return name:match("^([^%-]+)") or name
+end
+
 -- Seconds until captured mail is lost, only when that is soon and still ahead.
 local function mailLeft(character, now)
     local expires = number(character.mailExpires)
@@ -89,7 +94,7 @@ function M.Rows(input)
         if byKey[key] then return end
         local character = type(characters[key]) == "table" and characters[key] or {}
         local rest = rested[key] or {}
-        local row = {key = key, name = text(character.name) or text(rest.name) or key,
+        local row = {key = key, name = shortName(text(character.name) or text(rest.name) or key),
             level = number(character.level) or number(rest.level), class = text(character.class),
             current = key == input.current, rested = rest.estimate, mail = mailLeft(character, now),
             upgrades = 0, upgradeNames = {}, gives = {}, stale = {}, gaps = {}}

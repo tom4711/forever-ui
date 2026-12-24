@@ -245,3 +245,16 @@ Im Spiel zu prüfen:
 - Schmale Leiste einschalten, mit Alt (Option am Mac) verschieben, Abklingzeiten und Tasten prüfen; sie bleibt im Kampf sichtbar.
 - Priesterin und Paladin: „Heilen in der Gruppe“ nennt Zauber, Klick und Taste der Heilplätze.
 - Texte sind nicht abgeschnitten; die Karte passt auf den Bildschirm.
+
+## Gleiche Taste, gleiche Aufgabe
+
+Neue Datei `Core/SharedKeys.lua` und neue Speichervariable `ForeverUISharedKeysDB`: Der Client braucht einen Neustart. Offline geprüft sind Zauberwahl je Klasse, Vorrang der eigenen Taste, Konflikte und das Verhalten im Kampf.
+
+Im Spiel zu prüfen:
+- „Unterbrechen“ auf einem Charakter belegen, umloggen: Die Taste steht dort schon und löst den passenden Zauber aus, auch bei ausgeblendeter Klassenanzeige.
+- Krieger: In der Berserkerhaltung kommt Zuschlagen, sonst Schildhieb (`[stance:3]`).
+- Hexer: Mit Teufelsjäger heißt die Aufgabe „Zaubersperre“, ohne ihn „nicht gelernt“; nach dem Beschwören ändert sich das ohne `/reload` (`UNIT_PET`).
+- „Schutz auf mich“ und „Stärkung wirken“ wirken auf dich, ohne dein Ziel zu wechseln. „Stärkung wirken“ bevorzugt die freundliche Einheit unter der Maus, dann ein freundliches Ziel.
+- Bestehende eigene Tasten wirken unverändert.
+- Eine gemeinsame Taste, die WoW schon nutzt, wird abgelehnt.
+- Druide: Haltung oder Gestalt 1 bis 3 ist Bär, Katze, Reisegestalt.

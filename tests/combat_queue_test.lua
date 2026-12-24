@@ -69,3 +69,17 @@ test("an immediate callback failure is reported without leaving a stale request"
     assert(reported == "frame" and q.Flush() == true)
     assert(q.Request("frame", function() end) == true)
 end)
+
+test("a change that requests further changes does not break the flush", function()
+    local ns = {}
+    withGlobals({InCombatLockdown = function() return false end}, function() loadAddon("Core/CombatQueue.lua", ns) end)
+    local locked, ran = true, 0
+    local queue = ns.CombatQueue.New(function() return locked end, function(_, message) error(message) end)
+    for index = 1, 4 do
+        queue.Request("outer" .. index, function()
+            for inner = 1, 9 do queue.Request("inner" .. index .. inner, function() ran = ran + 1 end) end
+        end)
+    end
+    locked = false
+    assert(queue.Flush() and ran == 36)
+end)

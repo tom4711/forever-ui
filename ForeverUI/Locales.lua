@@ -646,6 +646,21 @@ en.CS_CAT_COMBO = "Cat Form, spend points"; de.CS_CAT_COMBO = "Katze, mit Combop
 en.CS_BEAR = "Bear Form"; de.CS_BEAR = "Bärengestalt"
 en.CS_BEAR_STUN = "Bear Form, stuns"; de.CS_BEAR_STUN = "Bär, betäubt"
 en.CS_TRAVEL = "to travel faster"; de.CS_TRAVEL = "schneller reisen"
+-- Account-wide keys by task.
+en.SHARED_HEADING = "For all characters"; de.SHARED_HEADING = "Für alle Charaktere"
+en.SHARED_CLASS_HEADING = "Only this character"; de.SHARED_CLASS_HEADING = "Nur dieser Charakter"
+en.SHARED_INTERRUPT = "Interrupt"; de.SHARED_INTERRUPT = "Unterbrechen"
+en.SHARED_PET_HEAL = "Heal pet"; de.SHARED_PET_HEAL = "Begleiter heilen"
+en.SHARED_PROTECT = "Protect myself"; de.SHARED_PROTECT = "Schutz auf mich"
+en.SHARED_BUFF = "Cast buff"; de.SHARED_BUFF = "Stärkung wirken"
+en.SHARED_FORM = "Stance or form %d"; de.SHARED_FORM = "Haltung oder Gestalt %d"
+en.SHARED_HEAL = "Heal slot %d"; de.SHARED_HEAL = "Heilplatz %d"
+en.SHARED_NONE = "not available for this class"; de.SHARED_NONE = "hat diese Klasse nicht"
+en.SHARED_NOT_LEARNED = "%s (not learned)"; de.SHARED_NOT_LEARNED = "%s (nicht gelernt)"
+en.SHARED_OWN_KEY = "This character uses the key for an action of its own."; de.SHARED_OWN_KEY = "Dieser Charakter nutzt die Taste für eine eigene Aktion."
+en.SHARED_IDLE = "Saved. It does nothing on this character."; de.SHARED_IDLE = "Gespeichert. Bei diesem Charakter ohne Wirkung."
+en.SHARED_TAKEN = "Another task already uses this key."; de.SHARED_TAKEN = "Diese Taste gehört schon zu einer anderen Aufgabe."
+
 -- Short and long stat names, keyed by the GetItemStats keys.
 en.CRAFT_STATS = {
     ITEM_MOD_STRENGTH_SHORT = {"Str", "Strength"}, ITEM_MOD_AGILITY_SHORT = {"Agi", "Agility"},

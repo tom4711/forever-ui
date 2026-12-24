@@ -22,16 +22,19 @@ local function new(isLocked, report)
             pending[key] = apply
             return false
         end
-        pending[key] = nil
+        if pending[key] then pending[key] = nil end
         return run(key, apply)
     end
 
     function queue.Flush()
-        local complete = true
-        for key, apply in pairs(pending) do
+        local complete, keys = true, {}
+        -- Applying a change may request another one, so do not walk the live table.
+        for key in pairs(pending) do keys[#keys + 1] = key end
+        for _, key in ipairs(keys) do
             if isLocked() then return false end
+            local apply = pending[key]
             pending[key] = nil
-            if not run(key, apply) then complete = false end
+            if apply and not run(key, apply) then complete = false end
         end
         return complete
     end

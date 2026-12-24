@@ -29,37 +29,6 @@ local function text(value)
     return type(value) == "string" and value ~= "" and value or nil
 end
 
-local function spellName(id)
-    return text(R.Call(C_Spell and C_Spell.GetSpellName, id))
-end
-
--- {[name] = spellID} of the learned active spells, or nil while the book cannot be read.
-local function scanBook()
-    local book = C_SpellBook
-    local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player
-    local spellType = Enum and Enum.SpellBookItemType and Enum.SpellBookItemType.Spell
-    if not book or bank == nil or spellType == nil then return nil end
-    local lines = R.Number(R.Call(book.GetNumSpellBookSkillLines))
-    if not lines or lines < 1 then return nil end
-    local known = {}
-    for index = 1, lines do
-        local line = R.Call(book.GetSpellBookSkillLineInfo, index)
-        local offset = type(line) == "table" and R.Number(line.itemIndexOffset)
-        local count = type(line) == "table" and R.Number(line.numSpellBookItems)
-        if not offset or not count then return nil end
-        for slot = offset + 1, offset + count do
-            local item = R.Call(book.GetSpellBookItemInfo, slot, bank)
-            if type(item) == "table" and R.Number(item.itemType) == spellType and R.Boolean(item.isPassive) ~= true
-                and R.Boolean(item.isOffSpec) ~= true then
-                local id = R.Number(item.spellID)
-                local name = id and spellName(id) or text(item.name)
-                if name and id then known[name] = id end
-            end
-        end
-    end
-    return next(known) and known or nil
-end
-
 local function keyText(key)
     return text(R.Call(GetBindingText, key, "KEY_", true)) or key
 end
@@ -71,7 +40,7 @@ local function actionSpell(slot)
     if kind == "macro" and subType ~= "spell" then id = R.Call(GetMacroSpell, id)
     elseif kind ~= "spell" and kind ~= "macro" then return nil end
     id = R.Number(id)
-    return id and spellName(id) or nil
+    return id and R.SpellName(id) or nil
 end
 
 local function scanKeys()
@@ -91,7 +60,10 @@ local function scanKeys()
         local key = ns.db.bindings and ns.db.bindings[id]
         if key and name and (keys[name] or "") == "" and ns.Bindings and ns.Bindings.Status(id) == nil then keys[name] = keyText(key) end
     end
-    for id, spellID in pairs(OWN_KEYS) do own(id, spellName(spellID)) end
+    for id, spellID in pairs(OWN_KEYS) do own(id, R.SpellName(spellID)) end
+    for name, key in pairs(ns.SharedKeys and ns.SharedKeys.SpellKeys() or {}) do
+        if (keys[name] or "") == "" then keys[name] = keyText(key) end
+    end
     local slots = ns.Healing and ns.Healing.Slots and ns.Healing.Slots()
     for index, slot in ipairs(slots or {}) do
         if slot.action and slot.action ~= "target" and slot.action ~= "menu" then own("Heal" .. index, ns.Healing.ActionLabel(slot.action)) end
@@ -109,7 +81,8 @@ local function healRows(class, known)
     local rows = {}
     for index, slot in ipairs(H.Slots()) do
         if slot.action and slot.action ~= "target" and slot.action ~= "menu" and H.IsUsable(slot.action) then
-            local name, key = H.ActionLabel(slot.action), ns.db.bindings["Heal" .. index]
+            local shared = ns.SharedKeys and ns.SharedKeys.Status("heal" .. index) == nil and ns.SharedKeys.Key("heal" .. index)
+            local name, key = H.ActionLabel(slot.action), ns.db.bindings["Heal" .. index] or shared or nil
             local click = H.IsEnabled() and slot.combo
             if key or click then
                 rows[#rows + 1] = {name = name, spellID = known[name], key = key and keyText(key) or "",
@@ -127,7 +100,7 @@ end
 function CheatSheet.Snapshot()
     local className, class
     if type(UnitClass) == "function" then className, class = UnitClass("player") end
-    local known = scanBook()
+    local known = R.SpellBook()
     local level = R.Number(R.Call(UnitLevel, "player"))
     local spec = ns.Crafting and ns.Crafting.DetectSpec and ns.Crafting.DetectSpec(class)
     local specs = ns.CraftWeights.Specs[class]
@@ -141,7 +114,7 @@ function CheatSheet.Snapshot()
     if known then
         local new = Model.New(known, ns.db.cheatSheet.seen)
         snapshot.known = known
-        snapshot.sheet = Model.Build(list, {level = level, known = known, new = new, nameOf = spellName, keyOf = scanKeys(),
+        snapshot.sheet = Model.Build(list, {level = level, known = known, new = new, nameOf = R.SpellName, keyOf = scanKeys(),
             heal = healRows(class, known)})
     end
     return snapshot
@@ -178,7 +151,7 @@ local function schedule()
 end
 
 local function start(attempt)
-    local known = scanBook()
+    local known = R.SpellBook()
     if not known then
         if attempt < START_ATTEMPTS then C_Timer.After(START_DELAY, function() start(attempt + 1) end) end
         return

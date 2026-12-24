@@ -3,13 +3,7 @@ local UI, T = ns.UI, ns.Theme
 
 function UI.BuildBindingOptions(parent, options, refreshers)
     local B, L = ns.Bindings, ns.L
-    local actions = B.Actions()
-    if #actions == 0 then return 0 end
-
-    local heading = UI.Text(parent, 15, T.goldLight)
-    heading:SetPoint("TOPLEFT", 6, -4)
-    heading:SetText(L.BIND_HEADING)
-
+    local Shared = ns.SharedKeys
     local capture = UI.CreatePanel(options)
     capture:SetSize(360, 120)
     capture:SetPoint("CENTER")
@@ -28,9 +22,9 @@ function UI.BuildBindingOptions(parent, options, refreshers)
     notice:SetPoint("BOTTOMLEFT", 18, 17)
     notice:SetWidth(322)
 
-    local activeID, heldKey, combination
+    local active, heldKey, combination
     capture:SetScript("OnHide", function()
-        activeID, heldKey, combination = nil, nil, nil
+        active, heldKey, combination = nil, nil, nil
         capture:EnableKeyboard(false)
         capture:UnregisterEvent("PLAYER_REGEN_DISABLED")
     end)
@@ -41,8 +35,8 @@ function UI.BuildBindingOptions(parent, options, refreshers)
     end)
     capture:SetScript("OnKeyUp", function(_, key)
         if key == "ESCAPE" then capture:Hide(); return end
-        if key ~= heldKey or not activeID then return end
-        local success, errorText = B.Set(activeID, combination)
+        if key ~= heldKey or not active then return end
+        local success, errorText = active.set(combination)
         heldKey, combination = nil, nil
         if success then
             capture:Hide()
@@ -53,13 +47,29 @@ function UI.BuildBindingOptions(parent, options, refreshers)
     end)
     parent:HookScript("OnHide", function() capture:Hide() end)
 
-    for index, entry in ipairs(actions) do
-        local id, label = entry[1], B.Label(entry)
-        local y = -32 - (index - 1) * 31
+    local cursor = -4
+    local function heading(text)
+        if cursor < -4 then cursor = cursor - 12 end
+        local label = UI.Text(parent, 15, T.goldLight)
+        label:SetPoint("TOPLEFT", 6, cursor)
+        label:SetText(text)
+        cursor = cursor - 28
+    end
+
+    -- row = {label(), detail() or nil, key(), status(), set(key)}
+    local function addRow(row)
+        local y = cursor
+        cursor = cursor - 31
         local text = UI.Text(parent, 12, T.text)
-        text:SetPoint("TOPLEFT", 24, y - 4)
+        text:SetPoint("TOPLEFT", 24, row.detail and y or y - 4)
         text:SetWidth(188)
-        text:SetText(label)
+        local detail
+        if row.detail then
+            detail = UI.Text(parent, 10, T.muted)
+            detail:SetPoint("TOPLEFT", 24, y - 14)
+            detail:SetWidth(188)
+            detail:SetWordWrap(false)
+        end
 
         local assign = UI.Button(parent, "", 108)
         assign:SetSize(108, 25)
@@ -68,8 +78,8 @@ function UI.BuildBindingOptions(parent, options, refreshers)
         assign.label:SetJustifyH("CENTER")
         assign:SetScript("OnClick", function()
             if InCombatLockdown() then ns.Print(L.BIND_COMBAT); return end
-            activeID, heldKey, combination = id, nil, nil
-            title:SetText(label)
+            active, heldKey, combination = row, nil, nil
+            title:SetText(row.label())
             notice:SetText("")
             capture:SetPropagateKeyboardInput(false)
             capture:EnableKeyboard(true)
@@ -78,8 +88,9 @@ function UI.BuildBindingOptions(parent, options, refreshers)
         end)
         assign:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:SetText(label)
-            local status = B.Status(id)
+            GameTooltip:SetText(row.label())
+            if row.detail then GameTooltip:AddLine(row.detail(), 0.79, 0.85, 0.84, true) end
+            local status = row.status()
             if status then GameTooltip:AddLine(status, 1, 0.65, 0.49, true) end
             GameTooltip:Show()
         end)
@@ -90,20 +101,37 @@ function UI.BuildBindingOptions(parent, options, refreshers)
         clear:SetPoint("TOPRIGHT", -13, y)
         UI.Tooltip(clear, L.BIND_CLEAR)
         clear:SetScript("OnClick", function()
-            local success, errorText = B.Set(id, nil)
+            local success, errorText = row.set(nil)
             if not success then ns.Print(errorText) end
             ns.Options.Refresh()
         end)
 
-        refreshers[#refreshers + 1] = function()
-            label = B.Label(entry)
-            text:SetText(label)
-            local key = ns.db.bindings[id]
+        local function refresh()
+            text:SetText(row.label())
+            if detail then detail:SetText(row.detail()) end
+            local key = row.key()
             local display = key and GetBindingText and GetBindingText(key, "KEY_", true)
             assign.label:SetText(display and display ~= "" and display or key or L.BIND_ASSIGN)
             clear:SetShown(key ~= nil)
         end
+        refreshers[#refreshers + 1] = refresh
+        refresh()
     end
 
-    return 44 + #actions * 31
+    if Shared then
+        heading(L.SHARED_HEADING)
+        for _, id in ipairs(Shared.Tasks()) do
+            addRow({label = function() return Shared.Label(id) end, detail = function() return Shared.Effect(id) end,
+                key = function() return Shared.Key(id) end, status = function() return Shared.Status(id) end,
+                set = function(key) return Shared.Set(id, key) end})
+        end
+    end
+    local actions = B.Actions()
+    if #actions > 0 then heading(Shared and L.SHARED_CLASS_HEADING or L.BIND_HEADING) end
+    for _, entry in ipairs(actions) do
+        local id = entry[1]
+        addRow({label = function() return B.Label(entry) end, key = function() return ns.db.bindings[id] end,
+            status = function() return B.Status(id) end, set = function(key) return B.Set(id, key) end})
+    end
+    return -cursor + 12
 end

@@ -40,6 +40,7 @@ test("party layout previews without touching stock and restores stock on enterin
         loadAddon("Core/Read.lua", ns)
         loadAddon("Core/Settings.lua", ns)
         loadAddon("Core/CombatQueue.lua", ns)
+        loadAddon("Core/StockFrames.lua", ns)
         loadAddon("Modules/Party/Controller.lua", ns)
         ns.db = ns.Settings.Load(nil)
         assert(ns.db.party.enabled == false and ns.db.party.replaceBlizzard == false)

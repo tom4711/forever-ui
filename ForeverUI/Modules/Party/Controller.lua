@@ -3,33 +3,10 @@ local R = ns.Read
 local Party = {}
 ns.Party = Party
 
-local live, demo, events, hiddenParent
+local live, demo, events, updateStock
 local preview, watchingRange = false, false
-local hiddenStock = {}
 local stockFrames = {"PartyFrame", "CompactPartyFrame"}
 local partyUnits = {party1 = true, party2 = true, party3 = true, party4 = true}
-
-local function updateStock(hide)
-    if hide then
-        for _, name in ipairs(stockFrames) do
-            local frame = _G[name]
-            if frame and not hiddenStock[frame] then
-                if not hiddenParent then
-                    hiddenParent = CreateFrame("Frame", nil, UIParent)
-                    hiddenParent:Hide()
-                end
-                local parent = frame:GetParent()
-                pcall(frame.SetParent, frame, hiddenParent)
-                if frame:GetParent() == hiddenParent then hiddenStock[frame] = {parent = parent} end
-            end
-        end
-    else
-        for frame, state in pairs(hiddenStock) do
-            if frame:GetParent() == hiddenParent then pcall(frame.SetParent, frame, state.parent) end
-            if frame:GetParent() ~= hiddenParent then hiddenStock[frame] = nil end
-        end
-    end
-end
 
 local function layout()
     local config = ns.db.party
@@ -104,6 +81,7 @@ end
 
 function Party.Init()
     if events then return end
+    updateStock = ns.StockFrames.New(stockFrames)
     events = CreateFrame("Frame")
     for _, event in ipairs(unitEvents) do events:RegisterEvent(event) end
     local castEvents = {

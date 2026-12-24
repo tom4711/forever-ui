@@ -729,6 +729,8 @@ local function build()
         function(value) ns.Player.SetReplacementEnabled(value) end)
     addCheck(col, L.HIDE_BLIZZARD_AURAS, function() return ns.db.player.hideBlizzardAuras end,
         function(value) ns.db.player.hideBlizzardAuras = value end)
+    addCheck(col, L.PLAYER_CLICK, function() return ns.db.player.clickTarget end,
+        function(value) ns.db.player.clickTarget = value end)
     addScale(col, "player", L.PLAYER_FRAME_SCALE)
     add(col, 44, auraPinOption)
 
@@ -759,6 +761,16 @@ local function build()
     addCheck(col, L.PARTY_SHOW_PETS, function() return ns.db.party.showPets end,
         function(value) ns.db.party.showPets = value end)
     addScale(col, "party", L.PARTY_FRAMES .. " · " .. L.SCALE)
+    section(col, L.RAID_FRAMES)
+    addCheck(col, L.RAID_ENABLE, function() return ns.db.raid.enabled end,
+        function(value) ns.db.raid.enabled = value end)
+    addCheck(col, L.RAID_REPLACE, function() return ns.db.raid.replaceBlizzard end,
+        function(value) ns.db.raid.replaceBlizzard = value end)
+    addCheck(col, L.PARTY_SHOW_MISSING_BUFF, function() return ns.db.raid.showMissingBuff end,
+        function(value) ns.db.raid.showMissingBuff = value end)
+    addCheck(col, L.RAID_SHOW_THREAT, function() return ns.db.raid.showThreat end,
+        function(value) ns.db.raid.showThreat = value end)
+    addScale(col, "raid", L.RAID_FRAMES .. " · " .. L.SCALE)
 
     section(col, L.CAST_BAR)
     addCheck(col, L.ENABLE_CAST_BAR, function() return ns.db.castBar.enabled end,
@@ -897,6 +909,7 @@ local function build()
         ns.db.target.position = fresh.target.position
         ns.db.cheatBar.position = fresh.cheatBar.position
         ns.db.party.position = fresh.party.position
+        ns.db.raid.position = fresh.raid.position
         ns.db.companion.position = fresh.companion.position
         ns.db.player.position=fresh.player.position;ns.db.hunter.position=fresh.hunter.position;ns.db.xp.position=fresh.xp.position
         ns.db.paladin.position=fresh.paladin.position;ns.db.warlock.position=fresh.warlock.position

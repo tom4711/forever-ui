@@ -92,15 +92,15 @@ local function auraRegions(button)
     return icon, cooldown
 end
 
-local function nativeAuras(dock, unit)
+local function nativeAuras(dock, unit, limit, size)
     local ok, container = pcall(CreateFrame, "AuraContainer", nil, dock, "CustomAuraContainerTemplate")
     if not ok or not container then return end
     ok = pcall(function()
         container:SetPoint("TOPLEFT")
-        container:SetFlowLayoutMaximumLineSize(auraLimit * (auraSize + auraGap))
+        container:SetFlowLayoutMaximumLineSize(limit * (size + auraGap))
         container:AddAuraGroup("Dispellable", auraFilter, {
-            maxFrameCount = auraLimit,
-            layout = {elementWidth = auraSize, elementHeight = auraSize, elementSpacing = auraGap},
+            maxFrameCount = limit,
+            layout = {elementWidth = size, elementHeight = size, elementSpacing = auraGap},
             initializeFrame = function(button)
                 local icon, cooldown = auraRegions(button)
                 button:SetIcon(icon)
@@ -117,12 +117,12 @@ local function nativeAuras(dock, unit)
     container:Hide()
 end
 
-local function fallbackAuras(dock)
+local function fallbackAuras(dock, limit, size)
     local buttons = {}
-    for index = 1, auraLimit do
+    for index = 1, limit do
         local button = CreateFrame("Frame", nil, dock)
-        button:SetSize(auraSize, auraSize)
-        button:SetPoint("TOPLEFT", (index - 1) * (auraSize + auraGap), 0)
+        button:SetSize(size, size)
+        button:SetPoint("TOPLEFT", (index - 1) * (size + auraGap), 0)
         button.icon, button.cooldown = auraRegions(button)
         button:Hide()
         button:EnableMouse(true)
@@ -266,13 +266,13 @@ local function createCard(root, index, preview)
 
     local dock = CreateFrame("Frame", nil, button)
     dock:SetSize(auraLimit * (auraSize + auraGap), auraSize)
-    local native = not preview and nativeAuras(dock, unit)
+    local native = not preview and nativeAuras(dock, unit, auraLimit, auraSize)
     local card = {button = button, holder = holder, unit = unit, portraitFrame = portraitFrame, portrait = portrait,
         name = name, role = role, threat = threat, buffIcons = buffIcons,
         health = health, healthTrack = healthTrack, amount = amount, power = power, powerTrack = powerTrack,
         castRow = castRow, castBackdrop = castBackdrop, castIcon = castIcon, castName = castName, castBar = castBar,
         dock = dock, outline = UI.ActionOutline(button),
-        auras = not native and fallbackAuras(dock) or nil,
+        auras = not native and fallbackAuras(dock, auraLimit, auraSize) or nil,
     }
     local pet = CreateFrame("Button", nil, holder, not preview and "SecureUnitButtonTemplate" or nil)
     pet:SetHeight(18)
@@ -654,6 +654,13 @@ local castEvents = {UNIT_SPELLCAST_START = true, UNIT_SPELLCAST_DELAYED = true,
 local rangeEvents = {UNIT_IN_RANGE_UPDATE = true, UNIT_CONNECTION = true, UNIT_PHASE = true,
     PLAYER_REGEN_DISABLED = true, PLAYER_REGEN_ENABLED = true}
 local spellEvents = {SPELLS_CHANGED = true, LEARNED_SPELL_IN_SKILL_LINE = true}
+
+-- Shared with the raid tiles. A tile is a table with unit, button and auras like a card.
+local shared = ns.PartyView
+shared.SetDisplay, shared.ReadDisplay, shared.SetBar = setDisplay, readDisplay, setBar
+shared.NativeAuras, shared.FallbackAuras, shared.UpdateAuras = nativeAuras, fallbackAuras, updateAuras
+shared.LearnedFamilies, shared.MissingFamilies = learnedFamilies, missingFamilies
+shared.UpdateRange, shared.OpenMenu = updateRange, openMenu
 
 function ns.PartyView.Create(preview)
     local root = CreateFrame("Frame", nil, UIParent, not preview and "SecureHandlerStateTemplate" or nil)

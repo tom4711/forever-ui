@@ -33,6 +33,7 @@ local function withStatsUI(body)
     function widgetMethods:SetMouseMotionEnabled(enabled) self.mouseMotion = enabled end
     function widgetMethods:SetMouseClickEnabled(enabled) self.mouseClick = enabled end
     function widgetMethods:SetAllPoints(relative) self.allPoints = relative end
+    function widgetMethods:SetFrameLevel(level) self.frameLevel = level end
     for _, name in ipairs({
         "ClearAllPoints", "EnableMouse", "RegisterEvent", "SetClampedToScreen", "SetColorTexture", "SetDrawLayer",
         "SetEndPoint", "SetFont", "SetFrameStrata", "SetHeight", "SetHighlightTexture", "SetJustifyH",

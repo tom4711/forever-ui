@@ -20,11 +20,12 @@ end
 local fields = {
     locked = true, classAccent = true, raidFrameStyle = true, enemyFrameStyle = true,
     layout = {grid = true, snap = true, attachClass = true},
-    player = {enabled = true, scale = true, position = point, hideBlizzardAuras = true, priorityAuras = "spellIDs"},
+    player = {enabled = true, clickTarget = true, scale = true, position = point, hideBlizzardAuras = true, priorityAuras = "spellIDs"},
     target = {enabled = true, scale = true, position = point, showOwnAuraTimers = true, showThreat = true},
     companion = frame, castBar = frame,
     party = {enabled = true, scale = true, position = point, replaceBlizzard = true, compact = true,
         showPortrait = true, showMissingBuff = true, showCasts = true, showThreat = true, showPets = true},
+    raid = {enabled = true, scale = true, position = point, replaceBlizzard = true, showMissingBuff = true, showThreat = true},
     xp = {enabled = true, scale = true, position = point, width = true, showAtCap = true, showOthers = true,
         questDisplay = true, restedDisplay = true},
     actionBars = {enabled = true, opacity = true, hideEmpty = true},

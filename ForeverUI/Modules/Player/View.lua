@@ -96,6 +96,8 @@ function ns.PlayerView.Create(name,preview)
     if not readOnly and ns.StatsView then
         moneyHover = CreateFrame("Frame", nil, panel)
         moneyHover:SetAllPoints(money)
+        -- Above the click area of the frame; clicks still pass through.
+        moneyHover:SetFrameLevel((ns.Read.Number(ns.Read.Call(panel.GetFrameLevel, panel)) or 0) + 10)
         moneyHover:SetMouseClickEnabled(false)
         moneyHover:SetMouseMotionEnabled(true)
         moneyHover:SetScript("OnEnter", ns.StatsView.ShowGoldTooltip)
@@ -395,7 +397,7 @@ function ns.PlayerView.Create(name,preview)
         group.showPage()
     end
 
-    local view = {frame = root, nativeBuffs = buffs.native, nativeDebuffs = debuffs.native}
+    local view = {frame = root, statusHeight = statusHeight, nativeBuffs = buffs.native, nativeDebuffs = debuffs.native}
     function view.RenderMoney(amount)
         local text = amount and amount >= 0
             and ns.Read.Call(C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString, amount, 10)

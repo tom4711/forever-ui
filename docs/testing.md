@@ -25,9 +25,7 @@ Neue Dateien und eine neue SavedVariables-Datei: **Client komplett neu starten**
 - Auf zwei Charakteren nacheinander einloggen und im Gasthaus bzw. draußen ausloggen. Danach auf einem dritten den EP-Tooltip öffnen: beide stehen unter „Andere Charaktere“, der im Gasthaus wächst viermal so schnell.
 - Einen Charakter nach mindestens 8 Stunden wieder einloggen, ohne Rang einzutragen: In `ForeverUIRestedDB` steht danach `learnedRank`, „Rang ?“ verschwindet aus dem Tooltip. Passt der gelernte Rang nicht zu dem im Vermächtnis-Fenster, bitte melden (dann stimmen die Regeln aus den Guides nicht).
 - `/fui rested rank <Name> 3` und `/fui rested rank <Name> ?` setzen bzw. löschen den Rang; das Zahlenfeld in den Einstellungen setzt ihn für den aktuellen Charakter.
-- Einen Charakter, der voll erholt ist, beim Einloggen eines anderen: Chatzeile „Voll erholt: …“ erscheint einmal, nicht bei Zonenwechseln.
 - Direkt nach dem Einloggen `/run print(GetXPExhaustion())` auf einem Charakter mit Bonus: Kommt `nil`, obwohl die EP-Leiste Bonus zeigt, wird der Stand beim Einloggen fälschlich als 0 gespeichert (bitte melden).
-- Die Chatzeile hängt am Anmelde-Flag von `PLAYER_ENTERING_WORLD`. Erscheint sie nie, obwohl ein anderer Charakter laut Tooltip voll ist, bitte melden.
 - Konnte der Client beim Ausloggen nicht melden, ob der Charakter in einem Erholungsbereich steht, zeigt der Tooltip für ihn „–“ statt einer Schätzung. Erscheint „–“ regelmäßig, bitte melden.
 - Einen eingetragenen Rang löscht nur `/fui rested rank <Name> ?`, nicht das Zahlenfeld.
 - „voll in“ der EP-Leiste des aktuellen Charakters rechnet mit dem Rang (bei Rang 5 Obergrenze 180 %).
@@ -145,6 +143,17 @@ Neu: Fehlerisolierung pro Modul beim Laden und Aktualisieren, gedrosselter Junk-
 Das Fenster ist jetzt 880 Pixel breit, und jeder Reiter zeigt zwei Spalten wie Forever Fishing. Allgemein: links Spieler-, Ziel- und Gruppenrahmen sowie Zauberleiste, rechts Erfahrung, Layout und Komfort. Klassen: links die Klassenanzeige, rechts die Tastenkürzel. Aussehen: links Klassenfarbe, Aktionsleisten und Minikarte, rechts Inventar und Einheitenrahmen. Profile: links Name und Knöpfe, rechts die Erklärung. Scrollleiste und der Hinweis „Weitere Einstellungen unten“ bleiben gleich.
 
 Ein neuer Offline-Test baut das Fenster mit Platzhalter-Widgets und prüft, dass alle vier Reiter zwei nicht überlappende Spalten haben. Im Client zu prüfen: abgeschnittene oder überlappende deutsche Texte, die Breite auf kleinen Bildschirmen, und ob Scrollleiste und Hinweis auf Allgemein weiter erscheinen.
+
+## Übersicht aller Charaktere
+
+Neue Dateien: Client neu starten. Offline geprüft sind Sortierung, Texte, Reiterwechsel und Chatzeile, nicht das Verhalten im Client.
+
+- `/fui chars` und der Knopf „Charaktere“ im Minimap-Menü öffnen die Übersicht. `/fui craft` und Umschalt-Klick auf den Minimap-Knopf öffnen weiter die Herstellung; ist die Übersicht offen, wechseln sie nur den Reiter.
+- Titel, beide Reiter und „Für: …“ überlappen bei der kleinsten Fensterbreite (520) nicht. Lange Zeilen brechen um, ohne in die nächste Zeile zu laufen.
+- Klick auf eine Zeile öffnet die Herstellung für diesen Charakter. Der Tooltip nennt jede Verbesserung mit Hersteller.
+- Einloggen, während ein anderer Charakter voll erholt ist: Nach etwa 10 Sekunden erscheint genau eine Chatzeile, nicht bei `/reload` oder Zonenwechseln (Anmelde-Flag von `PLAYER_ENTERING_WORLD`).
+- Klick auf die Chatzeile öffnet die Übersicht ohne Lua-Fehler. Der Link hat den Typ `addon:` und wird über `hooksecurefunc("SetItemRef", …)` erkannt. Passiert nichts: `/run print(type(SetItemRef), type(hooksecurefunc))`.
+- Ablaufende Post: Briefkasten mit einem Anhang öffnen, dann `/run print(GetInboxHeaderInfo(1))`. Der 7. Wert muss die Resttage sein, der 8. die Zahl der Anhänge. In `ForeverUIAltsDB` steht danach `mailExpires`. Post ohne Inhalt und Nachnahme zählen nicht.
 
 ## Herstellung (Alts)
 

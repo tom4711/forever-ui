@@ -17,6 +17,27 @@ Neue Dateien: **Client komplett neu starten**, `/reload` reicht nicht. Mit einem
 - Auferstehung, Erlösung, Geist der Ahnen und Wiedergeburt wirken auf ein totes Ziel. Heilzauber wirken weiter nur auf lebende Ziele.
 - Ein Magier mit Arkane Intelligenz Rang 6, aber ohne Arkane Brillanz Rang 2: der Brillanz-Knopf bleibt auf Rang 1. Der Intelligenz-Knopf nimmt Rang 6.
 
+## Klick auf den eigenen Rahmen
+
+Neue Dateien: Client neu starten.
+
+- Linksklick neben dem Porträt wählt dich als Ziel, Rechtsklick öffnet dein Menü (bei Heilern: kleine Heilung, Alt+Rechts das Menü). Rechtsklick auf das Porträt öffnet das Menü wie bisher. Auch im Kampf.
+- Mouseover-Taste („Heilen 1“) mit der Maus über dem eigenen Rahmen heilt dich.
+- Rahmen entsperren, mit Alt ziehen und die Skalierung ändern: Der klickbare Bereich wandert mit. Die Goldanzeige zeigt beim Drüberfahren weiter ihren Tooltip.
+- In einem längeren Kampf darf keine Meldung „Aktion wurde blockiert“ für Forever UI erscheinen.
+
+## Schlachtzugsrahmen
+
+Offline geprüft sind Anordnung, Anzeige und das Warten auf das Kampfende gegen nachgebaute Rahmen, nicht das Verhalten im Client.
+
+- `/fui preview` zeigt zehn Beispielkacheln (nur wenn „Kacheln im Schlachtzug zeigen“ an ist). Mit Alt am Kopf „Schlachtzug“ ziehen, wenn die Rahmen entsperrt sind.
+- Schon eine Gruppe aus zwei Spielern lässt sich in einen Schlachtzug umwandeln. Dann verschwinden die Gruppenkarten und die Kacheln erscheinen, auch für dich selbst.
+- Leben ändert sich im Kampf auf den Kacheln. Prüfen, welche Werte verdeckt sind: `/run local h=UnitHealth("raid1") print(issecretvalue and issecretvalue(h))`.
+- Klick wählt das Mitglied, die Heilplätze wirken, auch im Kampf.
+- Tritt jemand im Kampf bei oder wechselt die Gruppe, ordnen sich die Kacheln erst nach dem Kampf neu, ohne Fehlermeldung.
+- „Blizzards Schlachtzugsrahmen ausblenden“ entfernt sie nur im Schlachtzug; danach und beim Abschalten sind sie zurück.
+- Bei 25 und 40 Spielern: Bleibt das Spiel flüssig? Bedrohung wird höchstens etwa dreimal pro Sekunde neu gezeichnet.
+
 ## Erholungsbonus aller Charaktere
 
 Neue Dateien und eine neue SavedVariables-Datei: **Client komplett neu starten**, `/reload` reicht nicht.

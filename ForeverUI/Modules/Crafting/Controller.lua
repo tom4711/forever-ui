@@ -251,6 +251,24 @@ function Crafting.ScanBank()
     notify()
 end
 
+-- Earliest expiry of a letter that would lose something, or nil when there is none or a
+-- letter cannot be read. COD letters go back to the sender and are not counted.
+local function mailExpiry(inbox, stamp)
+    if not stamp then return nil end
+    local earliest
+    for mail = 1, inbox do
+        local info = results(GetInboxHeaderInfo, mail)
+        if not info then return nil end
+        local money, cod, days, items = R.Number(info[5]), R.Number(info[6]), R.Number(info[7]), R.Number(info[8])
+        if ((items or 0) > 0 or (money or 0) > 0) and (cod or 0) == 0 then
+            if not days then return nil end
+            local expires = stamp + math.floor(days * 86400)
+            if not earliest or expires < earliest then earliest = expires end
+        end
+    end
+    return earliest
+end
+
 function Crafting.ScanMail()
     local character = current()
     if not character then return end
@@ -277,6 +295,7 @@ function Crafting.ScanMail()
         end
     end
     character.items.mail = counts
+    character.mailExpires = mailExpiry(inbox, now())
     character.scanned.mail = now()
     notify()
 end

@@ -229,3 +229,19 @@ Der goldene Ring um das empfohlene Talent war zu unauffällig. Er sitzt jetzt et
 Krieger (Waffen, Furor, Schutz), Schurke (Meucheln, Kampf, Täuschung) und Schattenpriester haben eigene Listen. Quelle: talentsforever.com, „<Klasse>/leveling“, häufigste Reihenfolge je Stufenbereich, gezählt am 5. November 2026, bis zum ersten Bereich ohne Einigkeit (meist Stufe 30 bis 40). Die deutschen Namen stammen aus dem WoW-Forever-Talentrechner von Wowhead (deDE). Ohne lesbare Spezialisierung gelten Furor (Krieger) und Kampf (Schurke), Disziplin und Heilig nutzen die bisherige Priesterliste. „Blutsauger“ ist aus der Hexerliste entfernt: Es ist der Zauber „Blutsauger“ (Drain Life), kein Talent.
 
 Die Spezialisierung kommt aus `GetSpecialization()` (Reihenfolge wie im Talentfenster). Fehlt sie, gilt die Liste mit den meisten gelernten Punkten. Im Client zu prüfen: `/run print(GetSpecialization())` beim Priester, dann im Fenster „Empfohlene Skillung“ prüfen, ob ein Schattenpriester mit „Blackout“ beginnt.
+
+## Spickzettel
+
+Neue Dateien unter `Modules/CheatSheet/`: Der Client braucht einen Neustart, `/reload` reicht nicht. Offline geprüft sind Reihenfolge, Filter nach gelernten Zaubern, „Bald“, „Neu“, wann die Karte erscheint und die Zuordnung von Leistenplatz zu Taste.
+
+Im Spiel zu prüfen:
+- Nach dem ersten Einloggen erscheint die Karte nach etwa drei Sekunden. Steht dort „Der Client gibt dein Zauberbuch gerade nicht preis“ oder erscheint sie nie: `/run print(C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines and C_SpellBook.GetNumSpellBookSkillLines(), Enum.SpellBookItemType and Enum.SpellBookItemType.Spell)`.
+- Tasten: Je ein Zauber auf der Hauptleiste, einer Zusatzleiste und in einem Makro muss die richtige Taste zeigen (`GetActionInfo`, `GetBindingKey`, `GetMacroSpell`). „?“ bedeutet, dass ein Leistenplatz nicht lesbar war. Bei Kriegern und Druiden Zauber auf Haltungs- und Gestaltleisten prüfen (Plätze 73 bis 120).
+- Zaubernamen erscheinen auf Deutsch und passen zum Zauberbuch. Fehlt ein gelernter Zauber in der Reihenfolge, stimmt sein Name nicht mit dem der hinterlegten ID überein (`Modules/CheatSheet/Data.lua`).
+- Gelernte Talentzauber (z. B. Falken beschwören, Sturmschlag) stehen im Zauberbuch und damit in der Reihenfolge.
+- Spezialisierung: Otto (unter Stufe 10) sieht den Hinweis „Noch keine Spezialisierung“.
+- Esc und Kampfbeginn schließen die Karte. Einloggen oder `/reload` im Kampf öffnet sie nicht.
+- Ein neu gelernter Zauber ist beim nächsten Einloggen gold, danach nicht mehr.
+- Schmale Leiste einschalten, mit Alt (Option am Mac) verschieben, Abklingzeiten und Tasten prüfen; sie bleibt im Kampf sichtbar.
+- Priesterin und Paladin: „Heilen in der Gruppe“ nennt Zauber, Klick und Taste der Heilplätze.
+- Texte sind nicht abgeschnitten; die Karte passt auf den Bildschirm.

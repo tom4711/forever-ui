@@ -28,6 +28,7 @@ Neue Dateien und eine neue SavedVariables-Datei: **Client komplett neu starten**
 - Einen Charakter, der voll erholt ist, beim Einloggen eines anderen: Chatzeile „Voll erholt: …“ erscheint einmal, nicht bei Zonenwechseln.
 - Direkt nach dem Einloggen `/run print(GetXPExhaustion())` auf einem Charakter mit Bonus: Kommt `nil`, obwohl die EP-Leiste Bonus zeigt, wird der Stand beim Einloggen fälschlich als 0 gespeichert (bitte melden).
 - Die Chatzeile hängt am Anmelde-Flag von `PLAYER_ENTERING_WORLD`. Erscheint sie nie, obwohl ein anderer Charakter laut Tooltip voll ist, bitte melden.
+- Konnte der Client beim Ausloggen nicht melden, ob der Charakter in einem Erholungsbereich steht, zeigt der Tooltip für ihn „–“ statt einer Schätzung. Erscheint „–“ regelmäßig, bitte melden.
 - Einen eingetragenen Rang löscht nur `/fui rested rank <Name> ?`, nicht das Zahlenfeld.
 - „voll in“ der EP-Leiste des aktuellen Charakters rechnet mit dem Rang (bei Rang 5 Obergrenze 180 %).
 
@@ -169,6 +170,8 @@ Im Spiel zu prüfen:
 - Getragene Items werden als Item-Link (`GetInventoryItemLink`) gespeichert, damit Zufallswerte („des Affen“ usw.) mitzählen; alte Daten mit reiner Item-ID werden weiter gelesen. Mit einem getragenen Grün-Item mit Suffix prüfen: Die Verbesserung wird gegen dessen echte Werte gerechnet (nicht gegen 0). Ein belegter Platz mit Wert 0 zeigt den absoluten Gewinn („+3,2“), nur ein wirklich leerer Platz zeigt „neu“. Trägt ein Jäger eine Zweihandwaffe im Hauptfeld, sollen Einhandwaffen und Schilde gegen sie verglichen werden und nicht als „neu“ erscheinen.
 - Veraltete Bestände sind überall mit „!“ markiert: in der Statuszeile („Jetzt herstellbar · aus der Post holen!“) und im Item-Tooltip („Im Besitz“: Zahl eines Charakters mit „!“, wenn sein Bank- oder Postanteil älter als 7 Tage oder ohne Zeitstempel ist). Mit einem Charakter prüfen, dessen Bank länger nicht geöffnet wurde.
 - Rezepte werden nur aus dem Fenster erfasst, dessen Ereignis kam (`TRADE_SKILL_*` Berufsfenster, `CRAFT_*` Verzauberkunst). Mit Verzauberkunst prüfen: Ein Berufsfenster-Scan darf die gespeicherte Verzauberkunst-Liste nicht leeren.
+- „Bestand unklar (Bank/Post nicht erfasst)“ steht hinter einem Material, wenn es nicht reicht und bei einem Charakter Bank oder Post noch nie erfasst wurde. Ist ein Weg über ein Zwischenprodukt bekannt, steht dieser trotzdem da. Nach dem Öffnen von Bank und Briefkasten auf allen Charakteren muss der Hinweis verschwinden oder „Fehlt: …“ erscheinen.
+- Mit Nixie erst Verzauberkunst, dann Schneiderei öffnen: Der Hinweis „vor dem Anlegen von Nixie verzaubern lassen: …“ bei anderen Charakteren bleibt samt Verzauberung stehen.
 - Zwischenprodukte zeigen den Weg samt Fundort des Rohmaterials („Kupferbarren 4: über Seraphine aus Kupfererz, Otto (Bank) 8“, „!“ bei veraltetem Bestand). Mit einem Charakter prüfen, der Barren herstellen kann, während das Erz bei einem anderen in der Bank liegt.
 - Bank: Erfassung beim Öffnen der Bank (`BANKFRAME_OPENED`) und bei Änderungen, nur solange sie offen ist. Bankfächer −1 und 5 bis `4 + NUM_BANKBAGSLOTS` prüfen.
 - Post-Erfassung beim Öffnen und Leeren des Briefkastens.

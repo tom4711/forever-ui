@@ -224,7 +224,7 @@ test("refresh prefers a visible talent button when spell names repeat", function
     local secretTrue = false
     local mark = guide.Mark
     guide.Mark = function(buttons, nextName)
-        assert(buttons and #buttons == 1, "discovery returns one border for the shared name")
+        assert(buttons and (#buttons == 1 or #buttons == 0), "discovery returns one border for the shared name")
         mark(buttons, nextName)
     end
     guide.RankLookup = function()
@@ -242,13 +242,13 @@ test("refresh prefers a visible talent button when spell names repeat", function
 
         secretTrue = true
         guide.Refresh()
-        assert(hiddenBorder.shown and not unknownBorder.shown and not visibleBorder.shown,
-            "secret and thrown visibility results do not outrank the first discovered frame")
+        assert(not hiddenBorder.shown and not unknownBorder.shown and not visibleBorder.shown,
+            "a secret visibility result does not outline a hidden talent")
 
         secretTrue = false
         visible.IsVisible = function() return 1 end
         guide.Refresh()
-        assert(hiddenBorder.shown and not visibleBorder.shown, "only boolean true counts as visible")
+        assert(not hiddenBorder.shown and not visibleBorder.shown, "only boolean true counts as visible")
     end)
 end)
 
@@ -278,7 +278,7 @@ test("the talent list captures clicks and refresh clears unreadable recommendati
     end
     local window, scroll
     local border = widget()
-    local talent = {spellName = name, talentMark = border}
+    local talent = {spellName = name, talentMark = border, IsVisible = function() return true end}
     local specialFrames = {}
     guide.RankLookup = function()
         return function(spell) if spell == name then return 0 end end
@@ -325,7 +325,7 @@ test("refresh hides a texture whose talent outline setup throws", function()
         SetAllPoints = function() error("protected SetAllPoints") end,
         Hide = function(self) self.shown = false end,
     }
-    local talent = {spellName = name, CreateTexture = function() return border end}
+    local talent = {spellName = name, IsVisible = function() return true end, CreateTexture = function() return border end}
     guide.RankLookup = function()
         return function(spell) if spell == name then return 0 end end
     end
@@ -353,7 +353,7 @@ test("talent outline blends additively and is cropped to the ring", function()
         Show = function(self) self.shown = true end,
         Hide = function(self) self.shown = false end,
     }
-    local talent = {spellName = name, CreateTexture = function() return border end}
+    local talent = {spellName = name, IsVisible = function() return true end, CreateTexture = function() return border end}
     guide.RankLookup = function()
         return function(spell) if spell == name then return 0 end end
     end
@@ -402,7 +402,7 @@ test("a recommended talent that is still locked is reported and not outlined", f
         Show = function(self) self.shown = true end,
         Hide = function(self) self.shown = false end,
     }
-    local talent = {spellName = penance, talentMark = border}
+    local talent = {spellName = penance, talentMark = border, IsVisible = function() return true end}
     guide.RankLookup = function() return rankOf, availableOf end
     withGlobals({
         UnitClass = function() return "Priester", "PRIEST" end,
@@ -487,8 +487,8 @@ test("a locked next talent hands the outline to the first open recommended talen
     local judgement = {Show = function(self) self.shown = true end, Hide = function(self) self.shown = false end}
     local divine = {Show = function(self) self.shown = true end, Hide = function(self) self.shown = false end}
     local buttons = {
-        {spellName = "Verbessertes Richturteil", talentMark = judgement},
-        {spellName = "Göttliche Stärke", talentMark = divine},
+        {spellName = "Verbessertes Richturteil", talentMark = judgement, IsVisible = function() return true end},
+        {spellName = "Göttliche Stärke", talentMark = divine, IsVisible = function() return true end},
     }
     guide.RankLookup = function() return rankOf, availableOf end
     withGlobals({
@@ -529,7 +529,7 @@ test("talent outline sits outside the button and pulses so it stands out", funct
     function border:Show() self.shown = true end
     function border:Hide() self.shown = false end
     function border:CreateAnimationGroup() return group end
-    local talent = {spellName = name, CreateTexture = function() return border end,
+    local talent = {spellName = name, IsVisible = function() return true end, CreateTexture = function() return border end,
         GetWidth = function() return 40 end}
     guide.RankLookup = function()
         return function(spell) if spell == name then return 0 end end

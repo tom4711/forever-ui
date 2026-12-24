@@ -287,5 +287,5 @@ test("health, mana, all stats and weapon damage enchants are converted by classi
     local axe = {kind = "weapon", slot = "INVTYPE_2HWEAPON", subclass = "AXE", speed = 2.5}
     -- Warrior Fury: weapon damage first, 10 per dps; +2 damage at 2.5 speed = 0.8 dps.
     assert(math.abs(R.EnchantValue(dmg, axe, "WARRIOR", "FURY") - 8) < 1e-6)
-    assert(R.EnchantValue(dmg, {kind = "weapon", slot = "INVTYPE_2HWEAPON"}, "WARRIOR", "FURY") == 0, "unknown speed counts 0")
+    assert(R.EnchantValue(dmg, {kind = "weapon", slot = "INVTYPE_2HWEAPON"}, "WARRIOR", "FURY") == nil, "unknown speed stays unknown")
 end)

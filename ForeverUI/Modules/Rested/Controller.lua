@@ -13,7 +13,7 @@ local function key()
     if type(name) ~= "string" or name == "" then return end
     local realm = R.Call(GetRealmName)
     if type(realm) == "string" and realm ~= "" then return name .. "-" .. realm, name end
-    return name, name
+    return nil, name
 end
 
 -- Live values, or nil when the client does not deliver usable XP data.
@@ -25,8 +25,11 @@ local function snapshot()
     if not rested or rested < 0 then return end
     local level = R.Number(R.Call(UnitLevel, "player"))
     local cap = R.Number(R.Call(GetMaxPlayerLevel))
-    return {level = level, maximum = maximum, rested = rested, resting = R.Boolean(R.Call(IsResting)) == true,
-        at = now(), atCap = level ~= nil and cap ~= nil and level >= cap}
+    local resting = R.Boolean(R.Call(IsResting))
+    local atCap
+    if level ~= nil and cap ~= nil then atCap = level >= cap end
+    return {level = level, maximum = maximum, rested = rested, resting = resting,
+        at = now(), atCap = atCap}
 end
 
 local function record()
@@ -37,7 +40,9 @@ local function record()
     local _, name = key()
     local entry = data.characters[currentKey] or {}
     entry.name, entry.level, entry.maximum, entry.rested = name or entry.name, live.level, live.maximum, live.rested
-    entry.resting, entry.at, entry.atCap = live.resting, live.at, live.atCap
+    if live.resting ~= nil then entry.resting = live.resting end
+    entry.at = live.at
+    if live.atCap ~= nil then entry.atCap = live.atCap end
     data.characters[currentKey] = entry
 end
 

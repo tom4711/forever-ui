@@ -20,7 +20,7 @@ function Q.Read(ignored)
     function provider.Reward(id)
         local reward=R.Number(R.Call(C_QuestLog.GetQuestLogRewardXP or GetQuestLogRewardXP,id))
         if reward==nil and not requested[id]and C_QuestLog.RequestLoadQuestByID then
-            requested[id]=true;R.Call(C_QuestLog.RequestLoadQuestByID,id)
+            if R.Try(C_QuestLog.RequestLoadQuestByID,id) then requested[id]=true end
         end
         return reward
     end
@@ -272,7 +272,8 @@ function ns.XP.Init()
             local id=R.Number(initial)
             if id then ignoredQuests[id]=nil end
             scheduleQuests()
-        elseif event=="QUEST_LOG_UPDATE"or event=="QUEST_DATA_LOAD_RESULT"then scheduleQuests()
+        elseif event=="QUEST_DATA_LOAD_RESULT"then requested={};scheduleQuests()
+        elseif event=="QUEST_LOG_UPDATE"then scheduleQuests()
         else schedule();if event=="PLAYER_LEVEL_UP"then scheduleQuests()end end
     end)
     local elapsed=0

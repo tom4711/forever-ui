@@ -51,7 +51,7 @@ test("Lines marks a count with ! when its bank or mail part is stale or undated"
         characters.Nixie.scanned = nil
         characters.Otto.items.mail = {}
         lines = context.ns.CraftTooltip.Lines(characters, 2300, "Ylva", 1000000)
-        assert(lines[2].value == "Otto 7, Nixie 3!", "bags never go stale, an undated bank does: " .. lines[2].value)
+        assert(lines[2].value == "Otto 7, Nixie 1!", "bags never go stale, an undated bank is left out: " .. lines[2].value)
     end)
 end)
 

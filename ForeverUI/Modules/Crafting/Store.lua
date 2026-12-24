@@ -39,7 +39,7 @@ end
 
 function Store.Key(name, realm)
     if type(realm) == "string" and realm ~= "" then return name .. "-" .. realm end
-    return name
+    return nil
 end
 
 function Store.Character(db, key)

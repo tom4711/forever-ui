@@ -59,6 +59,7 @@ end
 
 function M.Estimate(entry, now)
     if type(entry) ~= "table" or not finite(entry.maximum) or entry.maximum <= 0 or not finite(entry.rested) then return end
+    if entry.resting ~= true and entry.resting ~= false then return end
     local factor = M.Factor((M.Rank(entry)))
     local cap = entry.maximum * CAP * factor
     local rate = ratePerSecond(entry.maximum, entry.resting == true, factor)

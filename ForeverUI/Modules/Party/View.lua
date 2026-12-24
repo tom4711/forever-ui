@@ -125,6 +125,17 @@ local function fallbackAuras(dock)
         button:SetPoint("TOPLEFT", (index - 1) * (auraSize + auraGap), 0)
         button.icon, button.cooldown = auraRegions(button)
         button:Hide()
+        button:EnableMouse(true)
+        button:SetScript("OnEnter", function(self)
+            if not self.aura or not GameTooltip then return end
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            if self.aura.spellId and GameTooltip.SetSpellByID then GameTooltip:SetSpellByID(self.aura.spellId)
+            elseif self.aura.name then GameTooltip:SetText(self.aura.name) end
+            GameTooltip:Show()
+        end)
+        button:SetScript("OnLeave", function(self)
+            if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+        end)
         buttons[index] = button
     end
     return buttons
@@ -136,6 +147,7 @@ local function updateAuras(card)
     for index, button in ipairs(card.auras) do
         local aura = R.Call(api, card.unit, index, auraFilter)
         if type(aura) == "table" then
+            button.aura = aura
             setDisplay(button.icon, button.icon.SetTexture, aura.icon, nil)
             local duration, expiry = R.Number(aura.duration), R.Number(aura.expirationTime)
             if duration and duration > 0 and expiry and expiry > GetTime() then
@@ -145,6 +157,7 @@ local function updateAuras(card)
             end
             button:Show()
         else
+            button.aura = nil
             button:Hide()
         end
     end
@@ -163,7 +176,8 @@ local function showUnitTooltip(card)
     if not tooltip or R.Boolean(R.Call(UnitExists, unit)) ~= true then return end
     if GameTooltip_SetDefaultAnchor then GameTooltip_SetDefaultAnchor(tooltip, button)
     else tooltip:SetOwner(button, "ANCHOR_RIGHT") end
-    if tooltip:SetUnit(unit) then
+    local ok, shown = pcall(tooltip.SetUnit, tooltip, unit)
+    if ok and (secret(shown) or shown) then
         local unnamed
         for _, icon in ipairs(card.buffIcons) do
             if icon:IsShown() then
@@ -677,8 +691,9 @@ function ns.PartyView.Create(preview)
         UNIT_NAME_UPDATE = true, PLAYER_REGEN_ENABLED = true,
     }
     local function paintPet(card)
-        local exists = R.Boolean(R.Call(UnitExists, card.petUnit)) == true
-        if not exists then
+        local exists = R.Boolean(R.Call(UnitExists, card.petUnit))
+        if exists == nil then return nil end
+        if exists ~= true then
             card.petName:SetText("")
             setBar(card.petHealth, 0, 1)
             return false
@@ -692,7 +707,9 @@ function ns.PartyView.Create(preview)
             if card.pet:IsShown() then paintPet(card) end
             return false
         end
-        local show = petsEnabled and paintPet(card)
+        local painted = paintPet(card)
+        if painted == nil then return false end
+        local show = petsEnabled and painted
         local changed = show ~= (card.petShown == true)
         card.petShown = show == true
         card.pet:SetShown(show == true)

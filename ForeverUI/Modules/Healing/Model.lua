@@ -95,12 +95,22 @@ local function safe(text)
     return type(text) == "string" and text ~= "" and not text:find("[%c;%[%]]")
 end
 
-function M.ClickMacro(unit, name)
-    if safe(unit) and safe(name) then return "/cast [@" .. unit .. ",help,nodead] " .. name end
+local deadActions = {resurrection = true, redemption = true, ancestralSpirit = true, rebirth = true}
+
+function M.NeedsDead(action)
+    return deadActions[action] == true
 end
 
-function M.KeyMacro(name)
-    if safe(name) then return "/cast [@mouseover,help,nodead][@target,help,nodead][@player] " .. name end
+function M.ClickMacro(unit, name, dead)
+    if not (safe(unit) and safe(name)) then return end
+    if dead then return "/cast [@" .. unit .. ",help,dead] " .. name end
+    return "/cast [@" .. unit .. ",help,nodead] " .. name
+end
+
+function M.KeyMacro(name, dead)
+    if not safe(name) then return end
+    if dead then return "/cast [@mouseover,help,dead][@target,help,dead] " .. name end
+    return "/cast [@mouseover,help,nodead][@target,help,nodead][@player] " .. name
 end
 
 function M.Attributes(slots, names, unit, menuType)
@@ -119,7 +129,7 @@ function M.Attributes(slots, names, unit, menuType)
             elseif slot.action == "menu" then
                 result[typeKey], hasMenu = menuType, true
             else
-                local macro = M.ClickMacro(unit, names[slot.action])
+                local macro = M.ClickMacro(unit, names[slot.action], M.NeedsDead(slot.action))
                 if macro then result[typeKey], result[textKey] = "macro", macro end
             end
         end

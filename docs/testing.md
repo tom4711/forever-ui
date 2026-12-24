@@ -14,6 +14,8 @@ Neue Dateien: **Client komplett neu starten**, `/reload` reicht nicht. Mit einem
 - Einen neuen Zauber lernen (Lehrer): Der Platz verliert „nicht gelernt“ ohne `/reload`.
 - Im Kampf die Liste ändern: Meldung „Tastenkürzel lassen sich nach dem Kampf ändern.“, die Liste bleibt unverändert.
 - Wird beim Rechtsklick der höchste gelernte Rang gewirkt? Der Klick nutzt den Zaubernamen ohne Rang.
+- Auferstehung, Erlösung, Geist der Ahnen und Wiedergeburt wirken auf ein totes Ziel. Heilzauber wirken weiter nur auf lebende Ziele.
+- Ein Magier mit Arkane Intelligenz Rang 6, aber ohne Arkane Brillanz Rang 2: der Brillanz-Knopf bleibt auf Rang 1. Der Intelligenz-Knopf nimmt Rang 6.
 
 ## Erholungsbonus aller Charaktere
 

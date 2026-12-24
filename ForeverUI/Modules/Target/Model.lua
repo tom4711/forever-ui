@@ -67,8 +67,8 @@ end
 local function canReadThreat()
     return R.Call(UnitAffectingCombat, "player") == true
         and R.Call(UnitCanAttack, "player", "target") == true
-        and R.Call(UnitIsPlayer, "target") ~= true
-        and R.Call(UnitIsDead, "target") ~= true
+        and R.Call(UnitIsPlayer, "target") == false
+        and R.Call(UnitIsDead, "target") == false
 end
 
 local function readThreat(unit)

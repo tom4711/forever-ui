@@ -60,6 +60,8 @@ test("HealingModel macros reject unsafe names", function()
     local M = loadModel()
     assert(M.ClickMacro("party1", "Heal") == "/cast [@party1,help,nodead] Heal")
     assert(M.KeyMacro("Renew") == "/cast [@mouseover,help,nodead][@target,help,nodead][@player] Renew")
+    assert(M.ClickMacro("party1", "Resurrection", true) == "/cast [@party1,help,dead] Resurrection")
+    assert(M.KeyMacro("Rebirth", true) == "/cast [@mouseover,help,dead][@target,help,dead] Rebirth")
     for _, name in ipairs({"a;b", "a]", "[a", "a\nb", ""}) do
         assert(M.ClickMacro("party1", name) == nil and M.KeyMacro(name) == nil, name)
     end

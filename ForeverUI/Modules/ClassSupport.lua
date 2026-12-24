@@ -4,8 +4,8 @@ local S = {}
 ns.ClassSupport = S
 
 local groupBuffRanks = {
-    MAGE = {1459, 1460, 1461, 10156, 10157},
-    DRUID = {1126, 5232, 6756, 5234, 8907, 9884, 9885},
+    MAGE = {1459, 1460, 1461, 10156, 10157, 27126, 42995},
+    DRUID = {1126, 5232, 6756, 5234, 8907, 9884, 9885, 26990, 48469},
 }
 
 function S.GroupBuffRanks(classToken)
@@ -16,7 +16,7 @@ local classes = {
     MAGE = {module = "mage", label = "MAGE", groups = {
         {key = "buffGroup", label = "FRIENDLY_BUFFS", spells = {
             {friendlyBinding = "MageIntellect", ranks = groupBuffRanks.MAGE},
-            {friendlyBinding = "MageBrilliance", ranks = {23028, 27126, 27127, 42995, 43002}},
+            {friendlyBinding = "MageBrilliance", ranks = {23028, 27127, 43002}},
         }},
         {key = "utilityGroup", label = "CLASS_UTILITY", spells = {
             {key = "frostArmor", self = true, ranks = {168, 7300, 7301, 7302, 7320, 10219, 10220}},
@@ -60,7 +60,7 @@ local classes = {
     DRUID = {module = "druid", label = "DRUID", groups = {
         {key = "buffGroup", label = "FRIENDLY_BUFFS", spells = {
             {friendlyBinding = "DruidMark", ranks = groupBuffRanks.DRUID},
-            {friendlyBinding = "DruidGift", ranks = {21849, 21850, 26990, 26991, 48469, 48470}},
+            {friendlyBinding = "DruidGift", ranks = {21849, 21850, 26991, 48470}},
             {friendlyBinding = "DruidThorns", ranks = {467, 782, 1075, 8914, 9756, 9910}},
         }},
         {key = "supportGroup", label = "DRUID_REBIRTH", spells = {

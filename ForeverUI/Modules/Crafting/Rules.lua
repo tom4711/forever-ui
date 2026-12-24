@@ -331,7 +331,7 @@ function Rules.EnchantValue(enchant, item, class, spec)
     end
     if stat == "WEAPON_DAMAGE" then
         local speed = type(item) == "table" and tonumber(item.speed)
-        if not speed or speed <= 0 then return 0 end
+        if not speed or speed <= 0 then return nil end
         return amount / speed * w(Weights.DPS_KEY)
     end
     return amount * w(stat)
@@ -345,7 +345,7 @@ function Rules.BestEnchant(item, enchants, class, spec)
     for _, enchant in ipairs(enchants or {}) do
         if fits[enchant.slot] then
             local value = Rules.EnchantValue(enchant, item, class, spec)
-            if value > bestValue then best, bestValue = enchant, value end
+            if type(value) == "number" and value > bestValue then best, bestValue = enchant, value end
         end
     end
     return best

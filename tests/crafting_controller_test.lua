@@ -2,7 +2,7 @@ local function withCrafting(globals, body)
     local db
     local base = {
         UnitName = function() return "Ylva" end,
-        GetRealmName = function() return "" end,
+        GetRealmName = function() return "Realm" end,
         UnitClass = function() return "Shaman", "SHAMAN" end,
         UnitLevel = function() return 33 end,
         UnitFactionGroup = function() return "Alliance" end,
@@ -25,7 +25,7 @@ local function withCrafting(globals, body)
     base.ForeverUIAltsDB = db
     withGlobals(base, function()
         loadAddon("Modules/Crafting/Controller.lua", ns)
-        body(ns, db.characters.Ylva or ns.CraftStore.Character(db, "Ylva"), db)
+        body(ns, db.characters["Ylva-Realm"] or ns.CraftStore.Character(db, "Ylva-Realm"), db)
     end)
 end
 
@@ -206,6 +206,7 @@ test("crafting records known professions, gear and bags", function()
     withCrafting({
         GetNumSkillLines = function() return #lines end,
         GetSkillLineInfo = function(i) return unpack(lines[i]) end,
+        GetInventoryItemLink = function() return nil end,
         GetInventoryItemID = function(_, slot) return inventory[slot] end,
         C_Container = {GetContainerNumSlots = function() return 6 end},
     }, function(ns, character)
@@ -265,6 +266,7 @@ test("crafting stores the family of a loaded bag and refreshes bags on bag updat
     local queued, frame, bagId = {}, nil, 4496
     local info = {[4496] = {bagFamily = "QUIVER"}}
     withCrafting({
+        GetInventoryItemLink = function() return nil end,
         GetInventoryItemID = function(_, slot) if slot == 20 then return bagId end end,
         C_Container = {GetContainerNumSlots = function() return 8 end},
         C_Timer = {After = function(_, fn) queued[#queued + 1] = fn end},

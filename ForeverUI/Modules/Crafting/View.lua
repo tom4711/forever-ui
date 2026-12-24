@@ -1,7 +1,8 @@
 local _, ns = ...
 local UI, T, L, R = ns.UI, ns.Theme, ns.L, ns.Read
 
--- The "Herstellung" window: what other characters can craft for one recipient.
+-- The window "Charaktere" and its page "Herstellung": what other characters can craft
+-- for one recipient. The page "Übersicht" is drawn by Modules/Overview/View.lua.
 -- Format is pure; Render draws into pooled widgets.
 local View = {}
 ns.CraftingView = View
@@ -15,7 +16,8 @@ local PLACES = {bank = "CRAFT_PLACE_BANK", mail = "CRAFT_PLACE_MAIL"}
 local FROM = {bank = "CRAFT_FROM_BANK", mail = "CRAFT_FROM_MAIL"}
 local CHECK = "|TInterface\\Buttons\\UI-CheckBox-Check:14|t"
 
-local panel, content, scroll, bar, forButton, coverageButton, render
+local panel, content, scroll, bar, forButton, coverageButton, overviewPage
+local tab, tabButtons = "crafting", {}
 local recipient
 local coverageOpen = true
 local pools = {text = {}, cell = {}, hover = {}}
@@ -447,6 +449,11 @@ end
 
 function View.Refresh()
     if not panel or not panel:IsShown() then return end
+    if tab == "overview" then
+        local rows, loading = ns.Overview.Rows()
+        ns.OverviewView.Render(rows, loading, CONTENT_WIDTH)
+        return
+    end
     local db = ForeverUIAltsDB
     local now = R.Number(R.Call(time))
     if type(db) ~= "table" or type(db.characters) ~= "table" or not now then return end
@@ -583,12 +590,12 @@ local function build()
     panel:EnableMouse(true)
     if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, name) end
 
-    local title = UI.Text(panel, 21, T.goldLight)
+    local title = UI.Text(panel, 18, T.goldLight)
     title:SetPoint("TOPLEFT", 23, -17)
-    title:SetText(L.CRAFT_TITLE)
+    title:SetText(L.OV_TITLE)
     UI.CloseButton(panel, function() panel:Hide() end)
 
-    forButton = UI.Button(panel, L.CRAFT_FOR, 190)
+    forButton = UI.Button(panel, L.CRAFT_FOR, 150)
     forButton:SetPoint("TOPRIGHT", -46, -13)
     forButton:SetScript("OnClick", function()
         local db = ForeverUIAltsDB
@@ -608,6 +615,16 @@ local function build()
     content:SetSize(CONTENT_WIDTH, 1)
     scroll:SetScrollChild(content)
     buildScrollBar(panel)
+    if ns.OverviewView and ns.Overview then
+        overviewPage = ns.OverviewView.Create(scroll, function(key) View.Open("crafting", key) end)
+        local before = title
+        for _, id in ipairs({"overview", "crafting"}) do
+            local button = UI.Button(panel, id == "overview" and L.OV_TAB or L.CRAFT_TITLE, 88)
+            button:SetPoint("LEFT", before, "RIGHT", before == title and 10 or 4, 0)
+            button:SetScript("OnClick", function() View.Open(id) end)
+            tabButtons[id], before = button, button
+        end
+    end
 
     coverageButton = UI.Button(content, L.CRAFT_COVERAGE, 150)
     coverageButton:SetSize(150, 24)
@@ -626,8 +643,40 @@ local function build()
     end)
 end
 
-function View.Toggle()
-    if not (ns.db and ns.db.comfort and ns.db.comfort.crafting) then return end
-    if not panel then build() end
-    panel:SetShown(not panel:IsShown())
+local function craftingOn()
+    return ns.db and ns.db.comfort and ns.db.comfort.crafting == true
 end
+
+local function showTab(wanted)
+    local changed = tab ~= wanted
+    tab = wanted
+    local overview = tab == "overview"
+    if overviewPage then
+        content:SetShown(not overview)
+        overviewPage:SetShown(overview)
+        scroll:SetScrollChild(overview and overviewPage or content)
+        for id, button in pairs(tabButtons) do
+            button.label:SetTextColor(unpack(id == tab and T.goldLight or T.muted))
+        end
+        tabButtons.crafting:SetShown(craftingOn())
+    end
+    forButton:SetShown(not overview)
+    if changed then bar:SetValue(0) end
+end
+
+-- Opens a page, "overview" or "crafting"; key selects the character to craft for.
+function View.Open(wanted, key)
+    if wanted == "crafting" and not craftingOn() then return end
+    if not panel then build() end
+    if wanted == "overview" and not overviewPage then return end
+    if key then recipient = key end
+    showTab(wanted)
+    if panel:IsShown() then View.Refresh() else panel:SetShown(true) end
+end
+
+local function toggle(wanted)
+    if panel and panel:IsShown() and tab == wanted then panel:SetShown(false) else View.Open(wanted) end
+end
+
+function View.Toggle() toggle("crafting") end
+function View.ToggleOverview() toggle("overview") end

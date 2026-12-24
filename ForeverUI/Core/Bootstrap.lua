@@ -31,7 +31,7 @@ local initSteps = {
     step("Party", "Init"), step("Talents", "Init"), step("ActionBars", "Init"), step("Inventory", "Init"), step("Merchant", "Init"),
     step("ItemTooltips", "Init"), step("UnitFrameAppearance", "Init"), step("Companion", "Init"),
     step("CastBar", "Init"), step("Rested", "Init"), step("XP", "Init"), step("MinimapButton", "Init"),
-    step("Crafting", "Init"), step("CraftTooltip", "Init"), step("CheatSheet", "Init"),
+    step("Crafting", "Init"), step("CraftTooltip", "Init"), step("CheatSheet", "Init"), step("Overview", "Init"),
 }
 
 function ns.Refresh()
@@ -67,6 +67,7 @@ events:SetScript("OnEvent",function(_,event,name)
             elseif message:match("^%s*layout%s*$") then ns.Layout.SetEditing(not ns.Layout.IsEditing())
             elseif message:match("^%s*stats%s*$") then ns.StatsView.Toggle()
             elseif message:match("^%s*craft%s*$") then ns.CraftingView.Toggle()
+            elseif message:match("^%s*chars%s*$") and ns.Overview then ns.Overview.Toggle()
             elseif message:match("^%s*help%s*$") and ns.CheatSheet then ns.CheatSheet.Toggle()
             elseif (message:match("^%s*rested%s") or message:match("^%s*rested$")) and ns.Rested then ns.Rested.Command((message:gsub("^%s*rested", "", 1)))
             else ns.Options.Toggle() end

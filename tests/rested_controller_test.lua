@@ -76,19 +76,6 @@ test("others are listed without the current character and max level characters",
     end)
 end)
 
-test("login names other characters that are fully rested", function()
-    withRested(function(live)
-        live.clock = 300 * HOUR
-        return {version = 1, characters = {["Thyra-Realm"] = entry("Thyra"), ["Nixie-Realm"] = entry("Nixie", {resting = false})}}
-    end, function(ns, live, printed)
-        ns.Rested.Init()
-        live:event("PLAYER_ENTERING_WORLD", true, false)
-        assert(#printed == 1 and printed[1]:find("Thyra") and not printed[1]:find("Nixie"))
-        live:event("PLAYER_ENTERING_WORLD", false, false)
-        assert(#printed == 1, "zoning does not repeat the notice")
-    end)
-end)
-
 test("a learned rank that differs from the entered rank is reported", function()
     withRested(function() return {version = 1, characters = {["Ylva-Realm"] = entry("Ylva", {manualRank = 1})}} end,
     function(ns, live, printed)

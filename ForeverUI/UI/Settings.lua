@@ -816,6 +816,8 @@ local function build()
         function(value) ns.db.comfort.tooltipItemLevel = value end)
     addCheck(col, L.CRAFT_ENABLE, function() return ns.db.comfort.crafting end,
         function(value) ns.db.comfort.crafting = value end)
+    addCheck(col, L.OV_LINE_ENABLE, function() return ns.db.comfort.overviewLine end,
+        function(value) ns.db.comfort.overviewLine = value end)
     addCheck(col, L.SHOW_CRAFT_TOOLTIP_BY, function() return ns.db.comfort.tooltipCraftedBy end,
         function(value) ns.db.comfort.tooltipCraftedBy = value end)
     addCheck(col, L.SHOW_CRAFT_TOOLTIP_OWNED, function() return ns.db.comfort.tooltipOwned end,

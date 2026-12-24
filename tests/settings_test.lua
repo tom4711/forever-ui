@@ -230,7 +230,7 @@ end)
 
 test("crafting comfort settings default on and keep a saved false", function()
     local comfort = load(nil).comfort
-    assert(comfort.crafting == true and comfort.tooltipCraftedBy == true and comfort.tooltipOwned == true)
+    assert(comfort.crafting == true and comfort.overviewLine == true and comfort.tooltipCraftedBy == true and comfort.tooltipOwned == true)
     comfort = load({comfort = {crafting = false, tooltipCraftedBy = false, tooltipOwned = false}}).comfort
     assert(comfort.crafting == false and comfort.tooltipCraftedBy == false and comfort.tooltipOwned == false)
 end)

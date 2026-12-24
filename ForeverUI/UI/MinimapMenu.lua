@@ -177,6 +177,7 @@ function Menu.Refresh()
         placeholder = UI.Text(panel, 11, ns.Theme.muted)
         placeholder:SetPoint("CENTER")
         placeholder:SetText(ns.L.MINIMAP_ADDONS_EMPTY)
+        addEntry(ns.Overview, ns.L.OV_TITLE, function() return true end)
         addEntry(ns.CraftingView, ns.L.CRAFT_TITLE, function() return (ns.db.comfort and ns.db.comfort.crafting) == true end)
         addEntry(ns.CheatSheet, ns.L.CS_TITLE, function() return true end)
     end

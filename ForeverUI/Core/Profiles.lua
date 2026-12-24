@@ -30,7 +30,7 @@ local fields = {
     actionBars = {enabled = true, opacity = true, hideEmpty = true},
     inventory = {enabled = true, opacity = true},
     comfort = {autoRepair = true, sellJunk = true, tooltipItemLevel = true,
-        crafting = true, tooltipCraftedBy = true, tooltipOwned = true},
+        crafting = true, overviewLine = true, tooltipCraftedBy = true, tooltipOwned = true},
     reagents = {enabled = true, threshold = true},
     cheatSheet = {enabled = true, days = true}, cheatBar = frame,
     durability = {warn = true, threshold = true},

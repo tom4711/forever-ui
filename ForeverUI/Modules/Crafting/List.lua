@@ -109,7 +109,6 @@ keepPerSlot = function(entries, upgrades)
     return result
 end
 
-local ENCHANTING = {Enchanting = true, Verzauberkunst = true}
 
 -- Characters other than the recipient who know Enchanting.
 local function enchantersFor(characters, recipientKey)
@@ -117,7 +116,7 @@ local function enchantersFor(characters, recipientKey)
     for _, key in ipairs(sortedKeys(characters)) do
         local char = characters[key]
         if key ~= recipientKey and type(char) == "table" then
-            for name in pairs(ENCHANTING) do
+            for name in pairs(ns.CraftRules.Enchanting) do
                 if (type(char.professions) == "table" and char.professions[name])
                     or (type(char.recipes) == "table" and char.recipes[name]) then
                     found[#found + 1] = key

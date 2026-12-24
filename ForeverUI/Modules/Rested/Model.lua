@@ -35,12 +35,17 @@ function M.Rank(entry)
     return nil, "unknown"
 end
 
+-- Anything but a stored true or false stays unknown.
+local function flag(value)
+    if type(value) == "boolean" then return value end
+end
+
 local function loadEntry(value)
     if type(value) ~= "table" or type(value.name) ~= "string" or value.name == "" then return end
     if not finite(value.maximum) or value.maximum <= 0 or not finite(value.rested) or value.rested < 0
         or not finite(value.at) then return end
     return {name = value.name, level = finite(value.level) and value.level or nil, maximum = value.maximum,
-        rested = value.rested, resting = value.resting == true, at = value.at, atCap = value.atCap == true,
+        rested = value.rested, resting = flag(value.resting), at = value.at, atCap = flag(value.atCap),
         manualRank = rank(value.manualRank), learnedRank = rank(value.learnedRank)}
 end
 
@@ -84,7 +89,7 @@ end
 function M.LearnRank(saved, live, now)
     if type(saved) ~= "table" or type(live) ~= "table" or not finite(live.rested) or not finite(now)
         or not finite(saved.at) or not finite(saved.rested) or live.maximum ~= saved.maximum
-        or not finite(saved.maximum) or saved.maximum <= 0 then return end
+        or not finite(saved.maximum) or saved.maximum <= 0 or type(saved.resting) ~= "boolean" then return end
     local elapsed = now - saved.at
     if elapsed < MIN_LEARN_SECONDS then return end
     local predicted = {}

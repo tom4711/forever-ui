@@ -76,3 +76,25 @@ test("full characters come first, longest full on top, then soonest full", funct
     ns.RestedModel.Sort(rows)
     assert(rows[1].name=="B" and rows[2].name=="A" and rows[3].name=="D" and rows[4].name=="C" and rows[5].name=="E")
 end)
+
+test("an unknown resting state stays unknown after loading", function()
+    local M = ns.RestedModel
+    local saved = M.Load({version = 1, characters = {
+        A = {name = "A", maximum = 1000, rested = 10, at = 0},
+        B = {name = "B", maximum = 1000, rested = 10, at = 0, resting = false, atCap = false},
+    }})
+    local a, b = saved.characters.A, saved.characters.B
+    assert(a.resting == nil and a.atCap == nil and M.Estimate(a, 8 * 3600) == nil)
+    assert(b.resting == false and b.atCap == false and M.Estimate(b, 8 * 3600))
+end)
+
+test("no rank is learned from an unknown resting state", function()
+    local M = ns.RestedModel
+    local saved = {name = "A", maximum = 1000, rested = 0, at = 0}
+    local elapsed = 160 * 3600
+    local live = {maximum = 1000, rested = 0.05 * 1000 * 20 * 0.25 * 1.12}
+    saved.resting = false
+    assert(M.LearnRank(saved, live, elapsed) == 3)
+    saved.resting = nil
+    assert(M.LearnRank(saved, live, elapsed) == nil)
+end)

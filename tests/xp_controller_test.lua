@@ -344,3 +344,27 @@ test("XP view adds a compact flight row only while flying and sizes its progress
     base.flight.progress=1.5;view.Render(base);assert(textures[9].width==580)
     UIParent=saved.UIParent;GetLocale=saved.GetLocale;GameTooltip=saved.GameTooltip
 end)
+
+test("a quest without a readable reward is requested only once", function()
+    withXPController(function(ns, live)
+        local requests = 0
+        C_QuestLog = {
+            GetNumQuestLogEntries = function() return 1, 1 end,
+            GetInfo = function() return {questID = 7, isHeader = false, title = "x"} end,
+            GetQuestIDForLogIndex = function() return 7 end,
+            IsComplete = function() return true end,
+            ReadyForTurnIn = function() return true end,
+            GetQuestLogRewardXP = function() return nil end,
+            RequestLoadQuestByID = function() requests = requests + 1 end,
+        }
+        ns.XP.Init()
+        live:event("QUEST_LOG_UPDATE")
+        live:flush()
+        assert(requests == 1, "requested: " .. requests)
+        for _ = 1, 5 do
+            live:event("QUEST_DATA_LOAD_RESULT", 7, true)
+            live:flush()
+        end
+        assert(requests == 1, "requested: " .. requests)
+    end)
+end)

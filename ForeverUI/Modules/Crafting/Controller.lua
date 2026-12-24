@@ -425,7 +425,8 @@ local function scanModern(character)
         if recipe then list[#list + 1] = recipe end
         if enchant then enchants[#enchants + 1] = enchant end
     end
-    character.enchants = enchants
+    -- Every profession window ends up here; only Enchanting may empty the stored enchants.
+    if #enchants > 0 or ns.CraftRules.Enchanting[name] then character.enchants = enchants end
     local previous = character.professions[name]
     local skill = type(child) == "table" and R.Number(child.skillLevel)
     if not skill or skill == 0 then skill = R.Number(base.skillLevel) end

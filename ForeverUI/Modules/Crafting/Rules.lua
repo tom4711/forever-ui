@@ -7,6 +7,9 @@ local _, ns = ...
 local Rules = {}
 ns.CraftRules = Rules
 
+-- Profession names that mean Enchanting, as the client spells them.
+Rules.Enchanting = {Enchanting = true, Verzauberkunst = true}
+
 local BAG_SLOTS = 4
 local WEAPON_SLOTS = {INVTYPE_WEAPON = true, INVTYPE_2HWEAPON = true, INVTYPE_WEAPONMAINHAND = true,
     INVTYPE_WEAPONOFFHAND = true, INVTYPE_RANGED = true, INVTYPE_RANGEDRIGHT = true, INVTYPE_THROWN = true}

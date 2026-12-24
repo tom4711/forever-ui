@@ -40,8 +40,8 @@ local function record()
     local _, name = key()
     local entry = data.characters[currentKey] or {}
     entry.name, entry.level, entry.maximum, entry.rested = name or entry.name, live.level, live.maximum, live.rested
-    if live.resting ~= nil then entry.resting = live.resting end
-    entry.at = live.at
+    -- Unreadable resting is stored as unknown; an older value would skew the forecast.
+    entry.resting, entry.at = live.resting, live.at
     if live.atCap ~= nil then entry.atCap = live.atCap end
     data.characters[currentKey] = entry
 end

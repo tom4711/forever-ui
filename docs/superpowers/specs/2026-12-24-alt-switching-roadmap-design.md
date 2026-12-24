@@ -17,7 +17,6 @@ Das Paket ist gelungen, wenn Thomas nach dem Einloggen in unter einer Minute wei
 | 3. Übersicht aller Charaktere | Ein Fenster statt verteilter Hinweise | Herstellung, Erholungsbonus |
 | 4. Post-Helfer | Am Briefkasten: wer braucht was, ein Klick pro Brief | Phase 3, Herstellung |
 | 5. Rahmen | Klick-Heilen auf dem eigenen Rahmen, eigene Schlachtzugsrahmen | Klick-Heilen, Gruppenkarten |
-| Offen: Schussleiste | Zeigt den nächsten automatischen Schuss | – |
 
 Jede Phase wird einzeln gebaut, im Spiel geprüft und erst dann folgt die nächste. Jede bekommt vor dem Bau einen eigenen Umsetzungsplan und einen eigenen Pull Request. Die Reihenfolge folgt dem größten Zeitverlust *(Vorschlag)*. Nur Phase 4 braucht eine frühere Phase, der Rest lässt sich tauschen.
 
@@ -199,14 +198,9 @@ Verworfen: Blizzards Schlachtzugsrahmen weiter umgestalten. Sie lassen sich im K
 
 Im Spiel zu klären: Welche Werte sind für Schlachtzugsmitglieder verdeckt, und lassen sie sich wie bei den Gruppenkarten direkt an die Balken übergeben?
 
-## Offen: Schussleiste für Jäger
-
-Der automatische Schuss trifft in festem Takt. Kurz vor jedem Schuss muss die Jägerin stehen, sonst verzögert er sich. Eine Leiste zeigt diesen Moment, damit man dazwischen läuft und gezielte Schüsse nicht im falschen Augenblick beginnt. Beim Leveln macht der automatische Schuss laut Icy Veins den größten Teil des Schadens.
-
-Empfehlung: zuerst [YaHT Forever](https://www.curseforge.com/wow/addons/yaht-forever) ausprobieren. Hilft die Anzeige und stört nur die Optik, kommt sie als Phase 6 dazu. Bis dahin ist sie nicht Teil des Pakets.
-
 ## Nicht-Ziele
 
+- Keine Schussleiste für Jäger. Forever bringt sie laut Thomas selbst mit.
 - Kein automatisches Wirken, Verschicken oder Verkaufen.
 - Keine Auktionspreise, kein Ersatz für Questie, OpenMap oder das Auktionshaus von Mastercraft.
 - Keine Skillungs- oder Ausrüstungsplanung für Stufe 60.

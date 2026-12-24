@@ -272,8 +272,7 @@ function ns.XP.Init()
             local id=R.Number(initial)
             if id then ignoredQuests[id]=nil end
             scheduleQuests()
-        elseif event=="QUEST_DATA_LOAD_RESULT"then requested={};scheduleQuests()
-        elseif event=="QUEST_LOG_UPDATE"then scheduleQuests()
+        elseif event=="QUEST_LOG_UPDATE"or event=="QUEST_DATA_LOAD_RESULT"then scheduleQuests()
         else schedule();if event=="PLAYER_LEVEL_UP"then scheduleQuests()end end
     end)
     local elapsed=0

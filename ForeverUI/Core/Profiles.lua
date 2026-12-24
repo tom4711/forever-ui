@@ -32,6 +32,7 @@ local fields = {
     comfort = {autoRepair = true, sellJunk = true, tooltipItemLevel = true,
         crafting = true, tooltipCraftedBy = true, tooltipOwned = true},
     reagents = {enabled = true, threshold = true},
+    cheatSheet = {enabled = true, days = true}, cheatBar = frame,
     durability = {warn = true, threshold = true},
     minimapButton = {angle = true, collect = true},
     hunter = classLayout("aspectGroup", "petGroup"),
@@ -52,6 +53,7 @@ fields.shaman.showTotemStatus = true
 local excluded = {
     schemaVersion = true, bindings = true, healing = true, goldStats = true, levelStats = true, xpSession = true,
     xp = {flight = true},
+    cheatSheet = {seen = true, lastPlayed = true},
     hunter = {food = true, ammoWarning = true, compactLayout = true},
     paladin = {weaponSets = true, judgementSeal = true},
 }

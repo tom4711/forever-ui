@@ -96,6 +96,7 @@ local function detectSpec(class)
     end
     return best and specs.tabs[best] or nil
 end
+Crafting.DetectSpec = detectSpec
 
 local function addProfession(found, name, skill, max)
     name = text(name)

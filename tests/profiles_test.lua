@@ -112,7 +112,8 @@ test("every saved setting either travels in profiles or is marked per character"
             end
         end
     end
-    walk(ns.Settings.Load({hunter = {food = 100}, paladin = {judgementSeal = 1}}), Profiles.Fields, {})
+    walk(ns.Settings.Load({hunter = {food = 100}, paladin = {judgementSeal = 1},
+        cheatSheet = {lastPlayed = 1, seen = {Bolt = true}}}), Profiles.Fields, {})
     table.sort(missing)
     assert(#missing == 0, "add to Profiles fields or exclusions: " .. table.concat(missing, ", "))
 end)

@@ -78,10 +78,16 @@ local function withMenu(body, crafting)
             local button = node(nil, parent)
             button.label = text
             function button:SetWidth(value) self.width = value end
-            crafting.button = button
+            crafting.button = crafting.button or button
+            crafting.last = button
             return button
         end
         crafting.toggled = function() return toggled end
+        if crafting.cheatSheet then
+            ns.L.CS_TITLE = "Spickzettel"
+            ns.CheatSheet = {Toggle = function() crafting.opened = true end}
+            ns.db.comfort.crafting = crafting.craft
+        end
     end
     withGlobals({
         Minimap = map, UIParent = root, MinimapBackdrop = false,
@@ -210,7 +216,7 @@ test("the crafting entry sits above the button grid and opens the window", funct
         f.menu.Refresh()
         local panel, button = f.panel(), crafting.button
         assert(button and button.label == "Herstellung" and button:IsShown())
-        assert(button.points[1][1] == "TOPLEFT" and button.points[1][3] == -6)
+        assert(button.points[1][1] == "TOPLEFT" and button.points[1][5] == -6)
         local _, _, _, _, y = f.broker:GetPoint(1)
         assert(y <= -6 - 32 - 24 + 0.001 and y >= -6 - 32 - 48, "grid starts one row lower: " .. tostring(y))
         assert(panel.height >= 12 + 32 + 48 and panel.width >= 150)
@@ -220,4 +226,28 @@ test("the crafting entry sits above the button grid and opens the window", funct
         f.options.collect = false
         f.menu.Refresh()
     end, crafting)
+end)
+
+test("the cheat sheet entry sits below crafting and moves up without it", function()
+    local entries = {cheatSheet = true, craft = true}
+    withMenu(function(f)
+        f.options.collect = true
+        f.menu.Refresh()
+        local button = entries.last
+        assert(button.label == "Spickzettel" and button:IsShown() and button.points[1][5] == -6 - 32)
+        local _, _, _, _, y = f.broker:GetPoint(1)
+        assert(y <= -6 - 64 - 24 + 0.001, "the grid starts below both rows")
+        button.scripts.OnClick()
+        assert(entries.opened)
+        f.options.collect = false
+        f.menu.Refresh()
+    end, entries)
+    entries = {cheatSheet = true, craft = false}
+    withMenu(function(f)
+        f.options.collect = true
+        f.menu.Refresh()
+        assert(not entries.button:IsShown() and entries.last.points[1][5] == -6)
+        f.options.collect = false
+        f.menu.Refresh()
+    end, entries)
 end)

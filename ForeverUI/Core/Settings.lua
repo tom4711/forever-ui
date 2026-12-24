@@ -163,6 +163,19 @@ function ns.Settings.Load(saved)
     local durabilityThreshold = durability.threshold
     if not finite(durabilityThreshold) or durabilityThreshold < 5 or durabilityThreshold > 90 then durabilityThreshold = 20 end
     result.durability = {warn = boolean(durability.warn, true), threshold = math.floor(durabilityThreshold)}
+    local cheatSheet = tableOrEmpty(saved.cheatSheet)
+    local days = cheatSheet.days
+    if not finite(days) or days < 1 or days > 60 then days = 2 end
+    result.cheatSheet = {enabled = boolean(cheatSheet.enabled, true), days = math.floor(days),
+        lastPlayed = finite(cheatSheet.lastPlayed) and cheatSheet.lastPlayed > 0 and cheatSheet.lastPlayed or nil}
+    if type(cheatSheet.seen) == "table" then
+        result.cheatSheet.seen = {}
+        for name, value in pairs(cheatSheet.seen) do
+            if type(name) == "string" and value == true then result.cheatSheet.seen[name] = true end
+        end
+    end
+    result.cheatBar = module(saved.cheatBar, -190)
+    result.cheatBar.enabled = boolean(tableOrEmpty(saved.cheatBar).enabled, false)
     local reagents = tableOrEmpty(saved.reagents)
     local reagentThreshold = reagents.threshold
     if not finite(reagentThreshold) or reagentThreshold < 0 or reagentThreshold > 50 then reagentThreshold = 5 end

@@ -88,7 +88,7 @@ test("the cheat sheet finds keys on bars, in macros and on stance pages", functi
         local single = rows(snapshot, "SINGLE")
         assert(single["Serpent Sting"].key == "<2>" and not single["Serpent Sting"].isNew)
         assert(single["Arcane Shot"].key == "" and single["Arcane Shot"].isNew, "on a bar without a key")
-        assert(single["Raptor Strike"].key == "<3>")
+        assert(rows(snapshot, "OCCASION")["Raptor Strike"].key == "<3>")
         assert(rows(snapshot, "EMERGENCY")["Mend Pet"].key == false)
         assert(snapshot.name == "Ylva" and snapshot.level == 33 and snapshot.spec == "BEAST_MASTERY" and not snapshot.defaultSpec)
         assert(snapshot.days == 6)

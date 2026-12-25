@@ -59,13 +59,14 @@ local function filter(entries, ctx, sheet, shown)
     local rows = {}
     for _, entry in ipairs(entries or {}) do
         local replacement = entry.without and ctx.nameOf(entry.without)
-        if not (replacement and ctx.known[replacement]) then
+        local required = entry.with and ctx.nameOf(entry.with)
+        if not (replacement and ctx.known[replacement]) and (not entry.with or required and ctx.known[required]) then
             local name, readable = learned(entry, ctx)
             if name then
                 rows[#rows + 1] = row(name, ctx, entry[2])
                 shown[name] = true
             elseif not readable then
-                sheet.unreadable = sheet.unreadable + 1
+                sheet.unreadable[#sheet.unreadable + 1] = spellIDs(entry)[1]
             end
         end
     end
@@ -75,7 +76,7 @@ end
 local function soon(list, ctx)
     local rows, taken = {}, {}
     if not ctx.level then return rows end
-    for _, part in ipairs({"soon", "single", "aoe", "before", "emergency"}) do
+    for _, part in ipairs({"soon", "single", "occasion", "aoe", "before", "emergency"}) do
         for _, entry in ipairs(list[part] or {}) do
             local id = spellIDs(entry)[1]
             local name = entry.level and entry.level > ctx.level and ctx.nameOf(id)
@@ -108,12 +109,13 @@ end
 --   nameOf(spellID) -> name or nil,
 --   keyOf(name) -> key text, "" (on a bar without a key), false (on no bar) or nil (unreadable)}
 function Model.Build(list, ctx)
-    local sheet, shown = {sections = {}, unreadable = 0}, {}
+    local sheet, shown = {sections = {}, unreadable = {}}, {}
     local function add(key, rows, numbered)
         if #rows > 0 then sheet.sections[#sheet.sections + 1] = {key = key, rows = rows, numbered = numbered or false} end
     end
     if list then
         add("SINGLE", filter(list.single, ctx, sheet, shown), true)
+        add("OCCASION", filter(list.occasion, ctx, sheet, shown))
         add("AOE", filter(list.aoe, ctx, sheet, shown), true)
         add("BEFORE", filter(list.before, ctx, sheet, shown))
         add("EMERGENCY", filter(list.emergency, ctx, sheet, shown))

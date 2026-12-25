@@ -128,7 +128,7 @@ local function header(snapshot)
 
     if not snapshot.readable then notice:SetText(L.CS_BOOK_UNREADABLE)
     elseif not snapshot.hasList then notice:SetText(L.CS_NO_LIST)
-    elseif snapshot.sheet.unreadable > 0 then notice:SetText(L.CS_SPELLS_UNREADABLE:format(snapshot.sheet.unreadable))
+    elseif #snapshot.sheet.unreadable > 0 then notice:SetText(L.CS_SPELLS_UNREADABLE:format(table.concat(snapshot.sheet.unreadable, ", ")))
     elseif snapshot.defaultSpec and spec then notice:SetText(L.CS_DEFAULT_SPEC:format(spec))
     else notice:SetText("") end
 end

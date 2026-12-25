@@ -288,6 +288,8 @@ Im Spiel zu prüfen:
 - Nach dem ersten Einloggen erscheint die Karte nach etwa drei Sekunden. Steht dort „Der Client gibt dein Zauberbuch gerade nicht preis“ oder erscheint sie nie: `/run print(C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines and C_SpellBook.GetNumSpellBookSkillLines(), Enum.SpellBookItemType and Enum.SpellBookItemType.Spell)`.
 - Tasten: Je ein Zauber auf der Hauptleiste, einer Zusatzleiste und in einem Makro muss die richtige Taste zeigen (`GetActionInfo`, `GetBindingKey`, `GetMacroSpell`). „?“ bedeutet, dass ein Leistenplatz nicht lesbar war. Bei Kriegern und Druiden Zauber auf Haltungs- und Gestaltleisten prüfen (Plätze 73 bis 120).
 - Zaubernamen erscheinen auf Deutsch und passen zum Zauberbuch. Fehlt ein gelernter Zauber in der Reihenfolge, stimmt sein Name nicht mit dem der hinterlegten ID überein (`Modules/CheatSheet/Data.lua`).
+- Steht oben „Diese Zaubernummern kennt der Client nicht: …“, die Nummern bitte melden. Alle hinterlegten Nummern wurden am 25.12.2026 mit Wowheads Forever-Datenbank abgeglichen.
+- Jägerin: Unter „Vorher“ steht „Aspekt des Falken“, unter „Ein Gegner“ endet die Reihenfolge mit „Arkaner Schuss – wenn zwei Falken aktiv sind“ (ohne das Falken-Talent „bei viel Mana“). Automatischer Schuss, Raptorstoß, Einschüchterung und Schnellfeuer stehen darunter bei „Bei Gelegenheit“, die schmale Leiste zeigt sie nicht.
 - Gelernte Talentzauber (z. B. Falken beschwören, Sturmschlag) stehen im Zauberbuch und damit in der Reihenfolge.
 - Spezialisierung: Otto (unter Stufe 10) sieht den Hinweis „Noch keine Spezialisierung“.
 - Esc und Kampfbeginn schließen die Karte. Einloggen oder `/reload` im Kampf öffnet sie nicht.

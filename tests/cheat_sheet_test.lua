@@ -57,7 +57,27 @@ end)
 
 test("spell names the client does not return are counted, not guessed", function()
     local sheet = Model.Build({single = {{99, "OPEN"}, {1, "OPEN"}}}, context({1}))
-    assert(sheet.unreadable == 1 and rowNames(section(sheet, "SINGLE")) == "Bolt")
+    assert(#sheet.unreadable == 1 and sheet.unreadable[1] == 99 and rowNames(section(sheet, "SINGLE")) == "Bolt")
+end)
+
+test("situational spells stand apart from the numbered order", function()
+    local list = {single = {{1, "OPEN"}, {2, "READY", with = 3}, {2, "FILLER", without = 3}}, occasion = {{6, "MELEE"}, {8, "ELITES", level = 30}}}
+    local sheet = Model.Build(list, context({1, 2, 6}))
+    assert(rowNames(section(sheet, "SINGLE")) == "Bolt,Shock" and section(sheet, "SINGLE").rows[2].note == "FILLER")
+    assert(sheet.sections[2].key == "OCCASION" and not sheet.sections[2].numbered and rowNames(sheet.sections[2]) == "Heal")
+    assert(rowNames(section(sheet, "SOON")) == "Late")
+    sheet = Model.Build(list, context({1, 2, 3}))
+    assert(rowNames(section(sheet, "SINGLE")) == "Bolt,Shock" and section(sheet, "SINGLE").rows[2].note == "READY", "with needs the other spell")
+end)
+
+test("hunters see Aspect of the Hawk and only the real order is numbered", function()
+    for _, spec in ipairs({"BEAST_MASTERY", "MARKSMANSHIP", "SURVIVAL"}) do
+        local list, aspect = Data.For("HUNTER", spec), false
+        for _, entry in ipairs(list.before) do aspect = aspect or entry[1] == 14320 end
+        assert(aspect, spec)
+        for _, entry in ipairs(list.single) do assert(entry[1] ~= 75 and entry[1] ~= 3045 and entry[1] ~= 19577, spec) end
+        assert(list.occasion[1][1] == 75)
+    end
 end)
 
 test("the card is due after enough days, for new spells and the first time", function()

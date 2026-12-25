@@ -108,7 +108,7 @@ function CheatSheet.Snapshot()
     spec = spec or specs and specs.default
     local list = ns.CheatSheetData.For(class, spec)
     local snapshot = {name = text(R.Call(UnitName, "player")), className = className, level = level, spec = spec,
-        defaultSpec = defaultSpec, hasList = list ~= nil, readable = known ~= nil, sheet = {sections = {}, unreadable = 0}}
+        defaultSpec = defaultSpec, hasList = list ~= nil, readable = known ~= nil, sheet = {sections = {}, unreadable = {}}}
     local stamp = now()
     if previousPlayed and stamp and stamp >= previousPlayed then snapshot.days = math.floor((stamp - previousPlayed) / 86400) end
     if known then

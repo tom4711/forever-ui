@@ -8,7 +8,6 @@ ns.Mail = Mail
 
 local MAX_ATTACHMENTS = 12
 local CHECK_DELAY = 0.7
-local LAST_BAG = 4
 local frame, open, outgoing
 local listeners = {}
 
@@ -36,7 +35,7 @@ local function readStacks()
     local api = C_Container
     if not api then return nil end
     local stacks = {}
-    for bag = 0, LAST_BAG do
+    for _, bag in ipairs(ns.Crafting.BagContainers()) do
         local slots = R.Number(R.Call(api.GetContainerNumSlots, bag))
         if not slots then return nil end
         for slot = 1, slots do
@@ -295,13 +294,18 @@ end
 function Mail.Init()
     if frame then return end
     frame = CreateFrame("Frame")
-    for _, event in ipairs({"MAIL_SHOW", "MAIL_CLOSED", "MAIL_SEND_SUCCESS", "MAIL_FAILED"}) do
+    for _, event in ipairs({"MAIL_SHOW", "MAIL_CLOSED", "MAIL_SEND_SUCCESS", "MAIL_FAILED",
+        "PLAYER_INTERACTION_MANAGER_FRAME_SHOW", "PLAYER_INTERACTION_MANAGER_FRAME_HIDE"}) do
         pcall(frame.RegisterEvent, frame, event)
     end
-    frame:SetScript("OnEvent", function(_, event)
+    frame:SetScript("OnEvent", function(_, event, kind)
         ns.Modules.Call("mail:event", function()
             if event == "MAIL_SHOW" then setOpen(true)
             elseif event == "MAIL_CLOSED" then setOpen(false)
+            elseif event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" then
+                if ns.Crafting.IsMailbox(kind) then setOpen(true) end
+            elseif event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" then
+                if ns.Crafting.IsMailbox(kind) then setOpen(false) end
             elseif event == "MAIL_SEND_SUCCESS" then
                 if ns.MailView then ns.MailView.ClearStatus() end
                 onSent()

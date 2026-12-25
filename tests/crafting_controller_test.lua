@@ -174,6 +174,58 @@ test("crafting scans the bank while it is open", function()
     end)
 end)
 
+-- The Forever client: bank tabs are containers 6 and up, 5 is the reagent bag, -1 is no bank.
+local function tabClient(bags)
+    local api = containers(bags)
+    local slots = api.GetContainerNumSlots
+    api.GetContainerNumSlots = function(bag) if bag >= 0 then return slots(bag) end end
+    local index = {ReagentBag = 5}
+    for tab = 1, 9 do index["CharacterBankTab_" .. tab] = 5 + tab end
+    return {C_Container = api, Enum = {BagIndex = index}, NUM_BANKBAGSLOTS = false}
+end
+
+test("crafting reads the bank tabs and the reagent bag of the Forever client", function()
+    local bags = {[0] = {{2318, 1}}, [5] = {{2320, 2}}, [6] = {{2318, 7}, false}, [7] = {{2318, 1}}, [14] = {{2589, 3}}}
+    withCrafting(tabClient(bags), function(ns, character)
+        local frame
+        CreateFrame = function()
+            frame = {RegisterEvent = function() end, SetScript = function(self, _, fn) self.onEvent = fn end}
+            return frame
+        end
+        ns.Crafting.Init()
+        assert(character.items.bags[2320] == 2, "the reagent bag counts as a bag")
+        frame.onEvent(frame, "BANKFRAME_OPENED")
+        assert(character.scanned.bank == 1700000000)
+        assert(character.items.bank[2318] == 8 and character.items.bank[2589] == 3 and character.items.bank[2320] == nil)
+    end)
+end)
+
+test("an empty bank counts as read, a bank that has not loaded does not", function()
+    for _, case in ipairs({{tab = {false, false}, at = 1700000000}, {tab = {}, at = nil}}) do
+        withCrafting(tabClient({[6] = case.tab}), function(ns, character)
+            local frame
+            CreateFrame = function()
+                frame = {RegisterEvent = function() end, SetScript = function(self, _, fn) self.onEvent = fn end}
+                return frame
+            end
+            ns.Crafting.Init()
+            frame.onEvent(frame, "BANKFRAME_OPENED")
+            assert(character.scanned.bank == case.at and next(character.items.bank) == nil)
+        end)
+    end
+end)
+
+test("bank scans from before the tabs were known are dropped, newer ones stay", function()
+    withCrafting(tabClient({[6] = {false}}), function(ns, character, db)
+        local other = ns.CraftStore.Character(db, "Otto-Realm")
+        other.items.bank, other.scanned.bank, other.scanned.mail = {[1] = 2}, 5, 6
+        character.items.bank, character.scanned.bank, character.bankTabs = {[3] = 4}, 7, true
+        ns.Crafting.Init()
+        assert(other.scanned.bank == nil and next(other.items.bank) == nil and other.scanned.mail == 6)
+        assert(character.scanned.bank == 7 and character.items.bank[3] == 4)
+    end)
+end)
+
 test("crafting falls back to the talent tree with most points", function()
     local points = {0, 5, 20}
     local globals = {
@@ -299,7 +351,7 @@ test("crafting counts mail attachments in both client layouts", function()
         GetInboxNumItems = function() return 1 end,
         ATTACHMENTS_MAX_RECEIVE = 2,
         GetInboxItemLink = function(_, a) return a == 1 and "item:2318" or nil end,
-        GetInboxItem = function() return "Silk", 2318, "icon", 4, 1 end,
+        GetInboxItem = function(_, a) if a == 1 then return "Silk", 2318, "icon", 4, 1 end end,
     }, function(ns, character)
         ns.Crafting.ScanMail()
         assert(character.items.mail[2318] == 4 and character.scanned.mail == 1700000000)
@@ -357,6 +409,75 @@ test("crafting leaves mail data alone when it cannot be read", function()
         GetInboxItem = function() end})
     check({GetInboxNumItems = function() return 1 end, ATTACHMENTS_MAX_RECEIVE = 1,
         GetInboxItemLink = function() return "item:2318" end})
+end)
+
+-- Opens the mailbox by `event`, with timers that run on demand.
+local function withMailbox(globals, body)
+    local timers = {}
+    globals.Enum = {PlayerInteractionType = {MailInfo = 17, Banker = 8}}
+    globals.C_Timer = {After = function(_, fn) timers[#timers + 1] = fn end}
+    withCrafting(globals, function(ns, character)
+        local frame
+        CreateFrame = function()
+            frame = {RegisterEvent = function() end, SetScript = function(self, _, fn) self.onEvent = fn end}
+            return frame
+        end
+        ns.Crafting.Init()
+        timers[1] = nil
+        body(ns, character, function(...) frame.onEvent(frame, ...) end, function()
+            local due = timers
+            timers = {}
+            for _, fn in ipairs(due) do fn() end
+            return #due
+        end)
+    end)
+end
+
+local NO_LETTERS = {GetInboxNumItems = function() return 0, 0 end, GetInboxItemLink = function() end, GetInboxItem = function() end}
+
+test("an empty mailbox is read although the client reports no change", function()
+    for _, open in ipairs({{"MAIL_SHOW"}, {"PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 17}}) do
+        withMailbox({GetInboxNumItems = NO_LETTERS.GetInboxNumItems, GetInboxItemLink = NO_LETTERS.GetInboxItemLink,
+            GetInboxItem = NO_LETTERS.GetInboxItem}, function(_, character, event, run)
+            event(open[1], open[2])
+            assert(character.scanned.mail == nil, "the list may still be on its way")
+            run()
+            assert(character.scanned.mail == 1700000000 and next(character.items.mail) == nil)
+        end)
+    end
+end)
+
+test("another window or a mailbox closed at once reads nothing", function()
+    withMailbox({GetInboxNumItems = NO_LETTERS.GetInboxNumItems, GetInboxItemLink = NO_LETTERS.GetInboxItemLink,
+        GetInboxItem = NO_LETTERS.GetInboxItem}, function(_, character, event, run)
+        event("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 8)
+        run()
+        event("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 17)
+        event("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", 17)
+        run()
+        assert(character.scanned.mail == nil)
+    end)
+end)
+
+test("an attachment without a link yet is not skipped but read again a few times", function()
+    local link
+    withMailbox({GetInboxNumItems = function() return 1 end, ATTACHMENTS_MAX_RECEIVE = 1,
+        GetInboxItemLink = function() return link end,
+        GetInboxItem = function() return nil, 2318, "icon", 4, 1 end}, function(_, character, event, run)
+        event("MAIL_SHOW")
+        event("MAIL_INBOX_UPDATE")
+        assert(character.scanned.mail == nil, "an incomplete count is not stored")
+        run()
+        link = "item:2318"
+        run()
+        assert(character.items.mail[2318] == 4 and character.scanned.mail == 1700000000)
+        link = nil
+        event("MAIL_CLOSED")
+        event("MAIL_SHOW")
+        local rounds = 0
+        while run() > 0 do rounds = rounds + 1; assert(rounds < 20, "retries end") end
+        assert(rounds > 1)
+    end)
 end)
 
 test("crafting bundles bag updates into one scan", function()

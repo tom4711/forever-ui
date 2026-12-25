@@ -276,9 +276,17 @@ Der goldene Ring um das empfohlene Talent war zu unauffällig. Er sitzt jetzt et
 
 ## Talent-Ratgeber: Listen pro Spezialisierung
 
-Krieger (Waffen, Furor, Schutz), Schurke (Meucheln, Kampf, Täuschung) und Schattenpriester haben eigene Listen. Quelle: talentsforever.com, „<Klasse>/leveling“, häufigste Reihenfolge je Stufenbereich, gezählt am 5. November 2026, bis zum ersten Bereich ohne Einigkeit (meist Stufe 30 bis 40). Die deutschen Namen stammen aus dem WoW-Forever-Talentrechner von Wowhead (deDE). Ohne lesbare Spezialisierung gelten Furor (Krieger) und Kampf (Schurke), Disziplin und Heilig nutzen die bisherige Priesterliste. „Blutsauger“ ist aus der Hexerliste entfernt: Es ist der Zauber „Blutsauger“ (Drain Life), kein Talent.
+Alle 27 Spezialisierungen haben eine eigene Reihenfolge mit der vollen Punktzahl je Talent. Quelle: talentsforever.com, „<Klasse>/leveling“ (CC BY 4.0), häufigste Reihenfolge je Stufenbereich, gezählt am 5. November 2026. Eigene Änderungen stehen im Kopf von `M.SpecOrder` in `Modules/Talents/Model.lua`. Endet die Einigkeit der Quellen vor Stufe 60 (Treffsicherheit, Heilig-Priester, Frost, Feuer, Waffen, Schutz-Krieger, alle Schurken, Gleichgewicht), steht am Ende der Liste ein Hinweis.
 
-Die Spezialisierung kommt aus `GetSpecialization()` (Reihenfolge wie im Talentfenster). Fehlt sie, gilt die Liste mit den meisten gelernten Punkten. Im Client zu prüfen: `/run print(GetSpecialization())` beim Priester, dann im Fenster „Empfohlene Skillung“ prüfen, ob ein Schattenpriester mit „Blackout“ beginnt.
+`tests/talent_trees.lua` enthält die Talentbäume aus Wowheads Forever-Talentrechner (25.12.2026). Der Test lernt jede Liste Punkt für Punkt und prüft Höchstrang, nötige Punkte im Baum, Pfeil-Voraussetzungen, höchstens 51 Punkte und die deutschen Namen.
+
+Die Spezialisierung kommt aus `GetSpecialization()` (Reihenfolge wie im Talentfenster). Fehlt sie, gilt die Liste, von deren ersten 20 Punkten am meisten gelernt ist, ohne Punkte die Standard-Spezialisierung (`M.DefaultSpec`).
+
+Im Spiel zu prüfen (nach `/reload`):
+- `/run print(GetSpecialization())`, dann Klasseneinstellungen → „Empfohlene Skillung“: Die Überschrift nennt die richtige Spezialisierung.
+- Jede Zeile zeigt Stufe, Talent und Punkte (z. B. „10–14 Tödliche Aspekte 5/5“). Nichts ist abgeschnitten, auch nicht die Hinweise „noch gesperrt“ und „jetzt frei“ unter der Zeile.
+- Bei Frost steht unten „Ab Stufe 41 nennen die Quellen keine einheitliche Reihenfolge.“
+- „Verbrennung“ heißen beim Magier auf Deutsch zwei Talente. Sind beide sichtbar, wird keines umrandet.
 
 ## Spickzettel
 
@@ -290,6 +298,7 @@ Im Spiel zu prüfen:
 - Zaubernamen erscheinen auf Deutsch und passen zum Zauberbuch. Fehlt ein gelernter Zauber in der Reihenfolge, stimmt sein Name nicht mit dem der hinterlegten ID überein (`Modules/CheatSheet/Data.lua`).
 - Steht oben „Diese Zaubernummern kennt der Client nicht: …“, die Nummern bitte melden. Alle hinterlegten Nummern wurden am 25.12.2026 mit Wowheads Forever-Datenbank abgeglichen.
 - Jägerin: Unter „Vorher“ steht „Aspekt des Falken“, unter „Ein Gegner“ endet die Reihenfolge mit „Arkaner Schuss – wenn zwei Falken aktiv sind“ (ohne das Falken-Talent „bei viel Mana“). Automatischer Schuss, Raptorstoß, Einschüchterung und Schnellfeuer stehen darunter bei „Bei Gelegenheit“, die schmale Leiste zeigt sie nicht.
+- Andere Klassen: Automatischer Angriff, Exorzismus, Aderlass und Ähnliches stehen ohne Nummer unter „Bei Gelegenheit“. Paladin (Vergeltung) beginnt mit dem Siegel des Kreuzfahrers und richtet es; Diszi-Priesterin wirkt „Göttliche Pein“, solange der Gegner anläuft; Druiden sehen vor der Katzengestalt die Bärenzauber nummeriert, danach die Katzenzauber.
 - Gelernte Talentzauber (z. B. Falken beschwören, Sturmschlag) stehen im Zauberbuch und damit in der Reihenfolge.
 - Spezialisierung: Otto (unter Stufe 10) sieht den Hinweis „Noch keine Spezialisierung“.
 - Esc und Kampfbeginn schließen die Karte. Einloggen oder `/reload` im Kampf öffnet sie nicht.

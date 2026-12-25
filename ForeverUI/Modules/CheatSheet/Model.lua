@@ -60,7 +60,8 @@ local function filter(entries, ctx, sheet, shown)
     for _, entry in ipairs(entries or {}) do
         local replacement = entry.without and ctx.nameOf(entry.without)
         local required = entry.with and ctx.nameOf(entry.with)
-        if not (replacement and ctx.known[replacement]) and (not entry.with or required and ctx.known[required]) then
+        local inRange = not ctx.level or (ctx.level >= (entry.from or 0) and ctx.level < (entry.till or math.huge))
+        if inRange and not (replacement and ctx.known[replacement]) and (not entry.with or required and ctx.known[required]) then
             local name, readable = learned(entry, ctx)
             if name then
                 rows[#rows + 1] = row(name, ctx, entry[2])

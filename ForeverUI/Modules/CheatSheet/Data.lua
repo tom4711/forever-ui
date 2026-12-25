@@ -2,13 +2,15 @@ local _, ns = ...
 
 -- What to press while leveling, per class and spec, in order. Taken from the Icy Veins
 -- WoW Forever leveling guides (icy-veins.com/wow-forever/<page>); the page is named above
--- each list. An entry is {spell, note, level=, talent=, with=, without=}:
+-- each list. An entry is {spell, note, level=, talent=, with=, without=, from=, till=}:
 --   spell    any rank's spell ID, or a list of IDs of which the first learned one is shown
 --   note     key of a short condition (ns.L["CS_" .. note])
 --   level    when it becomes available, only where the guide or the tooltip names it
 --   talent   true if it comes from the talent tree
 --   with     spell ID that has to be learned for this entry
 --   without  spell ID that replaces this entry once it is learned
+--   from     first character level at which a learned spell belongs here
+--   till     character level from which it no longer does
 -- "single" is the order to press; what only fits certain moments or runs by itself goes to "occasion".
 local Data = {}
 ns.CheatSheetData = Data
@@ -44,7 +46,7 @@ local PRIEST_EMERGENCY = {{10917, "FAST_HEAL"}, {25315, "OVER_TIME", level = 8},
     {10942, "THREAT", level = 8}}
 
 local MAGE_EMERGENCY = {{10230, "ROOT"}, {1953, "ESCAPE", level = 20}, {12826, "CC"}, {10193, "ABSORB"},
-    {11958, "IMMUNE"}, {12051, "MANA_BACK", level = 20}}
+    {11958, "IMMUNE", talent = true}, {12051, "MANA_BACK", level = 20}}
 
 local SHAMAN_EMERGENCY = {{{10468, 25357}, "SELF_HEAL"}, {2484, "SLOW"}, {10428, "TOTEM_TANK"}}
 local SHAMAN_SOON = {{2645, "TRAVEL", level = 20}}
@@ -89,8 +91,9 @@ Data.Lists = {
     PALADIN = {
         -- retribution-paladin-leveling
         RETRIBUTION = {
-            single = {{20308, "SEAL_FIRST"}, {{20920, 20293}, "SEAL"}, {20271, "READY"}, {10333, "READY"},
-                {20924, "MUCH_MANA", level = 20}, {10314, "UNDEAD", level = 20}, {24239, "EXECUTE", level = 44}, {ATTACK, "UNTIL_DEAD"}},
+            single = {{20308, "SEAL_FIRST"}, {{20920, 20293}, "SEAL", level = 20, talent = true}, {20271, "READY"}, {10333, "READY"},
+                {24239, "EXECUTE", level = 44}},
+            occasion = {{ATTACK, "AUTO"}, {20924, "MUCH_MANA", level = 20}, {10314, "UNDEAD", level = 20}},
             aoe = {{20924, "MANY", level = 20}, {10318, "UNDEAD", level = 50}},
             before = {{{20217, 25291}, "BUFF"}, {{10301, 10293}, "BUFF"}},
             emergency = join(PALADIN_EMERGENCY, {{20066, "CC", level = 30, talent = true}}),
@@ -98,16 +101,16 @@ Data.Lists = {
         },
         -- holy-paladin-leveling
         HOLY = {
-            single = {{{20293, 20349}, "SEAL"}, {20271, "READY"}, {10333, "READY"}, {20930, "READY", level = 41, talent = true},
-                {10314, "UNDEAD"}, {ATTACK, "UNTIL_DEAD"}},
+            single = {{{20293, 20349}, "SEAL"}, {20271, "READY"}, {10333, "READY"}},
+            occasion = {{ATTACK, "AUTO"}, {10314, "UNDEAD"}},
             aoe = {{20924, "MANY"}, {1310911, "READY", level = 40, talent = true}},
             before = {{{20217, 25290, 25291}, "BUFF"}, {{10293, 10301}, "BUFF"}},
-            emergency = join({{19943, "FAST_HEAL"}}, PALADIN_EMERGENCY, {{1044, "FREEDOM"}}),
+            emergency = join({{19943, "FAST_HEAL"}, {20930, "INSTANT_HEAL", level = 30, talent = true}}, PALADIN_EMERGENCY, {{1044, "FREEDOM"}}),
         },
         -- protection-paladin-leveling
         PROTECTION = {
-            single = {{1311649, "SEAL", level = 10, talent = true}, {20271, "READY"}, {10333, "READY"}, {10314, "UNDEAD"},
-                {1310994, "TAUNT", talent = true}, {ATTACK, "UNTIL_DEAD"}},
+            single = {{1311649, "SEAL", level = 10}, {20271, "READY"}, {10333, "READY"}},
+            occasion = {{ATTACK, "AUTO"}, {20924, "MUCH_MANA"}, {10314, "UNDEAD"}, {1310994, "TAUNT", talent = true}},
             aoe = {{20924, "MANY"}},
             before = {{{10301, 10293}, "BUFF"}, {{20217, 25291}, "BUFF"}},
             emergency = PALADIN_EMERGENCY,
@@ -116,27 +119,29 @@ Data.Lists = {
     WARLOCK = {
         -- affliction-warlock-leveling
         AFFLICTION = {
-            single = {{25307, "OPEN"}, {25309, "KEEP_UP"}, {{440892, 11708}, "ONE_CURSE", level = 20},
-                {11713, "KEEP_UP", level = 8}, {25311, "KEEP_UP", level = 4}, {18881, "KEEP_UP", level = 30, talent = true},
-                {1316697, "READY", level = 40, talent = true}, {11700, "HURT", level = 14}, {SHOOT, "SAVE_MANA"}, {11689, "LOW_MANA", level = 6}},
+            single = {{25307, "OPEN"}, {{440892, 11708}, "ONE_CURSE", level = 20}, {11713, "KEEP_UP", level = 8},
+                {25311, "KEEP_UP", level = 4}, {18881, "KEEP_UP", level = 30, talent = true},
+                {1316697, "READY", level = 40, talent = true}, {SHOOT, "SAVE_MANA"}},
+            occasion = {{25309, "MUCH_MANA"}, {11700, "HURT", level = 14}, {11689, "LOW_MANA", level = 6}},
             aoe = {{11713, "EACH"}, {25311, "EACH"}, {11678, "MANY3", level = 20}, {11684, "MANY3", level = 30}},
             before = {{DEMON_ARMOR, "BUFF", level = 20}, {DEMONS_TANK, "PET", level = 10}},
             emergency = WARLOCK_EMERGENCY,
         },
         -- demonology-warlock-leveling
         DEMONOLOGY = {
-            single = {{17923, "READY", level = 18}, {440892, "ONE_CURSE", level = 20}, {11713, "KEEP_UP", level = 8},
-                {25311, "KEEP_UP", level = 4}, {25309, "KEEP_UP"}, {25307, "OPEN", without = 17923}, {SHOOT, "SAVE_MANA"},
-                {11695, "PET_HEAL", level = 12}, {11689, "LOW_MANA", level = 6}},
+            single = {{25307, "OPEN", till = 25}, {17923, "READY", from = 25}, {440892, "ONE_CURSE", level = 20},
+                {11713, "KEEP_UP", level = 8}, {25311, "KEEP_UP", level = 4}, {SHOOT, "SAVE_MANA"}},
+            occasion = {{25309, "MUCH_MANA"}, {11695, "PET_HEAL", level = 12}, {11700, "HURT", level = 14}, {11689, "LOW_MANA", level = 6}},
             aoe = {{25311, "EACH"}, {11713, "EACH"}, {17923, "MANY"}, {11678, "MANY3", level = 20}, {11684, "MANY3", level = 30}},
             before = {{DEMON_ARMOR, "BUFF", level = 20}, {{712, 697, 688}, "PET"}, {19028, "BUFF", level = 30, talent = true}},
             emergency = join(WARLOCK_EMERGENCY, {{18708, "NEW_PET", level = 28, talent = true}}),
         },
         -- destruction-warlock-leveling
         DESTRUCTION = {
-            single = {{440892, "ONE_CURSE", level = 20}, {412758, "FILLER", level = 40, talent = true}, {25307, "FILLER", without = 412758},
-                {25309, "KEEP_UP"}, {11713, "KEEP_UP", level = 8}, {18932, "READY", level = 25, talent = true},
-                {18871, "FINISH", level = 20, talent = true}, {SHOOT, "SAVE_MANA"}, {11689, "LOW_MANA", level = 6}},
+            single = {{440892, "ONE_CURSE", level = 20}, {25307, "OPEN", without = 412758}, {25309, "KEEP_UP"},
+                {11713, "KEEP_UP", level = 8}, {18932, "READY", level = 25, talent = true}, {412758, "FILLER", level = 40, talent = true},
+                {18871, "FINISH", level = 20, talent = true}, {SHOOT, "SAVE_MANA"}},
+            occasion = {{11700, "HURT", level = 14}, {11689, "LOW_MANA", level = 6}},
             aoe = {{1225228, "SECOND", level = 33, talent = true}, {25309, "EACH"}, {11678, "MANY3", level = 20}, {11684, "MANY3", level = 30}},
             before = {{DEMON_ARMOR, "BUFF", level = 20}, {DEMONS_TANK, "PET", level = 10}},
             emergency = WARLOCK_EMERGENCY,
@@ -145,21 +150,22 @@ Data.Lists = {
     PRIEST = {
         -- discipline-priest-leveling
         DISCIPLINE = {
-            single = {{10901, "SHIELD_FIRST"}, {15261, "OPEN", level = 20}, {402174, "READY", level = 30, talent = true}, {10947, "READY"},
-                {10894, "KEEP_UP"}, {10934, "FILLER"}, {SHOOT, "SAVE_MANA"}},
+            single = {{10901, "SHIELD_FIRST"}, {15261, "OPEN", level = 20}, {10934, "APPROACH"},
+                {402174, "READY", level = 30, talent = true}, {10947, "READY"}, {10894, "KEEP_UP"}, {SHOOT, "SAVE_MANA"}},
             aoe = {}, before = PRIEST_BEFORE, emergency = PRIEST_EMERGENCY,
         },
         -- holy-priest-leveling
         HOLY = {
-            single = {{10901, "SHIELD_FIRST"}, {15261, "OPEN", level = 20}, {10947, "READY"}, {10894, "KEEP_UP"}, {10934, "FILLER"},
-                {SHOOT, "SAVE_MANA"}},
-            aoe = {{27801, "PROC"}}, before = PRIEST_BEFORE,
+            single = {{10901, "SHIELD_FIRST"}, {15261, "OPEN", level = 20}, {10934, "APPROACH"}, {10947, "READY"},
+                {10894, "KEEP_UP"}, {SHOOT, "SAVE_MANA"}},
+            aoe = {{27801, "PROC", level = 20, talent = true}}, before = PRIEST_BEFORE,
             emergency = join(PRIEST_EMERGENCY, {{25316, "GROUP_HEAL", level = 30}}),
         },
         -- shadow-priest-leveling
         SHADOW = {
-            single = {{10901, "SHIELD_FIRST"}, {10947, "READY"}, {10894, "KEEP_UP"}, {19280, "READY"},
-                {1309636, "FINISH", level = 56}, {18807, "FILLER"}, {10934, "FILLER", without = 18807}, {SHOOT, "SAVE_MANA"}},
+            single = {{10901, "SHIELD_FIRST"}, {10934, "OPEN", without = 18807}, {10947, "READY"}, {10894, "KEEP_UP"},
+                {19280, "READY"}, {18807, "FILLER", level = 20, talent = true}, {SHOOT, "SAVE_MANA"}},
+            occasion = {{1309636, "FINISH", level = 56}},
             aoe = {{10894, "EACH"}}, before = join(PRIEST_BEFORE, {{15473, "BUFF", level = 40, talent = true}}),
             emergency = PRIEST_EMERGENCY,
         },
@@ -167,24 +173,25 @@ Data.Lists = {
     MAGE = {
         -- frost-mage-leveling
         FROST = {
-            single = {{25304, "FILLER"}, {400640, "FROZEN", talent = true}, {10161, "CLOSE", level = 26}, {10199, "FINISH"},
-                {SHOOT, "SAVE_MANA"}},
+            single = {{25304, "FILLER"}, {400640, "FROZEN", talent = true}, {10199, "FINISH"}, {SHOOT, "SAVE_MANA"}},
+            occasion = {{10161, "CLOSE", level = 26}},
             aoe = {{10230, "ROOT"}, {10161, "CLOSE", level = 26}, {10187, "MANY3"}, {10202, "CLOSE", level = 14}, {12472, "RESET", talent = true}},
             before = {{10157, "BUFF"}, {{10220, 7301}, "BUFF"}, {13033, "ABSORB", level = 40, talent = true}},
             emergency = MAGE_EMERGENCY,
         },
         -- fire-mage-leveling
         FIRE = {
-            single = {{18809, "OPEN", talent = true}, {401502, "FILLER", level = 40}, {25306, "FILLER", without = 401502},
-                {400574, "READY", level = 20, talent = true}, {25345, "PROC"}, {10199, "FINISH"}, {10207, "FINISH"}, {SHOOT, "SAVE_MANA"}},
+            single = {{401502, "OPEN", level = 40}, {18809, "OPEN", level = 20, talent = true},
+                {25306, "FILLER", without = 10207}, {400574, "READY"}, {25345, "PROC"}, {10199, "READY"}, {10207, "FILLER"},
+                {SHOOT, "SAVE_MANA"}},
             aoe = {{10230, "ROOT"}, {10216, "MANY3"}, {13021, "CLOSE", talent = true}, {10161, "CLOSE"}, {10202, "CLOSE", level = 14}},
             before = {{10157, "BUFF"}, {{10220, 7301}, "BUFF"}},
             emergency = MAGE_EMERGENCY,
         },
         -- arcane-mage-leveling
         ARCANE = {
-            single = {{25304, "OPEN"}, {1326079, "READY", level = 25, talent = true}, {400574, "FILLER", level = 20, talent = true}, {25345, "PROC"},
-                {10199, "FINISH"}, {SHOOT, "SAVE_MANA"}},
+            single = {{25304, "OPEN", with = 400574}, {25304, "FILLER", without = 400574}, {1326079, "READY", level = 25, talent = true},
+                {400574, "FILLER", level = 20, talent = true}, {25345, "PROC"}, {10199, "FINISH"}, {SHOOT, "SAVE_MANA"}},
             aoe = {{10230, "ROOT"}, {10161, "CLOSE"}, {10202, "CLOSE", level = 14}, {10187, "MANY3"}, {10216, "MANY3"}},
             before = {{10157, "BUFF"}, {{22783, 10220, 7301}, "BUFF"}},
             emergency = MAGE_EMERGENCY,
@@ -193,25 +200,27 @@ Data.Lists = {
     SHAMAN = {
         -- enhancement-shaman-leveling
         ENHANCEMENT = {
-            single = {{15208, "RANGED"}, {17364, "READY", level = 25, talent = true}, {10414, "READY"}, {29228, "KEEP_UP"},
-                {8349, "FIRE_TOTEM", level = 12}, {ATTACK, "UNTIL_DEAD"}},
+            single = {{15208, "RANGED"}, {17364, "READY", level = 25, talent = true}, {10414, "READY"}},
+            occasion = {{ATTACK, "AUTO"}, {15208, "MAELSTROM", from = 35}, {29228, "GROUP_TURNS"}, {8349, "FIRE_TOTEM", level = 12}},
             aoe = {{{10587, 10438}, "TOTEM"}, {8349, "FIRE_TOTEM", level = 12}, {29228, "EACH"}},
             before = {{{16362, 16316}, "WEAPON", level = 30}, {{408510, 10432}, "BUFF"}},
             emergency = SHAMAN_EMERGENCY, soon = SHAMAN_SOON,
         },
         -- elemental-shaman-leveling
         ELEMENTAL = {
-            single = {{16166, "ELITES", level = 40, talent = true}, {29228, "KEEP_UP"}, {15208, "FILLER"}, {10414, "FINISH"}},
+            single = {{29228, "KEEP_UP"}, {15208, "FILLER"}},
+            occasion = {{16166, "ELITES", level = 40, talent = true}, {ATTACK, "FINISH"}, {10414, "INTERRUPT"}},
             aoe = {{10605, "MANY", level = 32}, {8349, "FIRE_TOTEM", level = 12}, {{10587, 10438}, "TOTEM"}},
             before = {{{408510, 10432}, "BUFF"}, {16316, "WEAPON"}},
             emergency = join(SHAMAN_EMERGENCY, {{10473, "SLOW"}, {8177, "ABSORB_SPELL"}}), soon = SHAMAN_SOON,
         },
         -- restoration-shaman-leveling
         RESTORATION = {
-            single = {{29228, "KEEP_UP"}, {15208, "FILLER"}, {10414, "FINISH"}, {ATTACK, "UNTIL_DEAD"}},
+            single = {{29228, "KEEP_UP"}, {15208, "FILLER"}},
+            occasion = {{ATTACK, "AUTO"}, {10414, "INTERRUPT"}},
             aoe = {{10605, "MANY", level = 32}, {8349, "FIRE_TOTEM", level = 12}, {{10587, 10438}, "TOTEM"}},
-            before = {{{408510, 10432}, "BUFF"}},
-            emergency = join({{1239243, "FAST_HEAL"}}, SHAMAN_EMERGENCY,
+            before = {{{408510, 10432}, "BUFF", level = 20, talent = true}},
+            emergency = join({{1239243, "FAST_HEAL", level = 40, talent = true}}, SHAMAN_EMERGENCY,
                 {{10623, "GROUP_HEAL", level = 40}, {16188, "INSTANT_HEAL", talent = true}, {17359, "MANA_BACK", talent = true}}),
             soon = SHAMAN_SOON,
         },
@@ -219,17 +228,20 @@ Data.Lists = {
     WARRIOR = {
         -- arms-warrior-leveling
         ARMS = {
-            single = {{11578, "OPEN"}, {11556, "ONCE"}, {11574, "KEEP_UP"}, {1310222, "READY", level = 25, talent = true}, {11585, "DODGED"},
-                {21553, "READY", level = 40, talent = true}, {11605, "FILLER", level = 20}, {11597, "STACK"}, {20662, "EXECUTE"},
-                {25286, "MUCH_RAGE"}},
+            single = {{11578, "OPEN"}, {11556, "ONCE"}, {11574, "KEEP_UP"}, {1310222, "READY", level = 25, talent = true},
+                {11585, "DODGED"}, {21553, "READY", level = 40, talent = true}, {11605, "FILLER", level = 20},
+                {20662, "EXECUTE"}, {25286, "MUCH_RAGE"}},
+            occasion = {{11597, "TOUGH"}},
             aoe = {{12292, "READY", level = 30, talent = true}, {11581, "MANY"}, {1680, "READY", level = 36}, {20569, "MUCH_RAGE"}},
             before = WARRIOR_BEFORE, emergency = WARRIOR_EMERGENCY,
         },
         -- fury-warrior-leveling
         FURY = {
-            single = {{11578, "OPEN"}, {11556, "ONCE"}, {12328, "ELITES", level = 30, talent = true}, {23894, "READY", level = 40, talent = true},
-                {1680, "READY", level = 36}, {20662, "EXECUTE"}, {1329555, "READY", level = 34, talent = true}, {18499, "READY", level = 30},
-                {11585, "DODGED", without = 1680}, {11574, "KEEP_UP", without = 1680}, {11597, "STACK"}, {25286, "MUCH_RAGE"}},
+            single = {{11578, "OPEN"}, {11556, "ONCE"}, {1680, "READY", level = 36},
+                {23894, "READY", level = 40, talent = true}, {20662, "EXECUTE"}, {11585, "DODGED", without = 1680},
+                {11574, "KEEP_UP", without = 1680}, {25286, "MUCH_RAGE"}},
+            occasion = {{12328, "TOUGH", level = 30, talent = true}, {1329555, "RAGE_GAIN", level = 34, talent = true},
+                {18499, "READY", level = 30}, {11597, "TOUGH"}},
             aoe = {{11556, "ONCE"}, {1680, "READY", level = 36}, {11581, "MANY", without = 1680}, {20569, "MUCH_RAGE"}},
             before = WARRIOR_BEFORE, emergency = WARRIOR_EMERGENCY,
         },
@@ -252,15 +264,15 @@ Data.Lists = {
         },
         -- assassination-rogue-leveling
         ASSASSINATION = {
-            single = {{{1833, 11290}, "FROM_STEALTH", level = 26}, {399956, "BUILD", level = 40}, {25300, "BEHIND", without = 399956},
-                {11294, "BUILD", without = 399956}, {6774, "KEEP_UP"}, {31016, "COMBO"}},
+            single = {{{1833, 11290}, "FROM_STEALTH", level = 26}, {399956, "BUILD", level = 40, talent = true},
+                {25300, "BEHIND", without = 399956}, {11294, "BUILD", without = 399956}, {6774, "KEEP_UP"}, {31016, "COMBO"}},
             aoe = {}, before = ROGUE_BEFORE, emergency = ROGUE_EMERGENCY,
         },
         -- subtlety-rogue-leveling
         SUBTLETY = {
-            single = {{11290, "FROM_STEALTH"}, {1329549, "READY", level = 24}, {14278, "READY", talent = true}, {6774, "KEEP_UP"},
-                {16511, "BUILD", level = 30, talent = true}, {11294, "BUILD", without = 16511}, {11275, "COMBO"},
-                {1316709, "READY", level = 40, talent = true}, {25300, "BEHIND"}, {31016, "COMBO"}},
+            single = {{11290, "FROM_STEALTH"}, {1329549, "READY", level = 24}, {14278, "READY", talent = true},
+                {16511, "BUILD", level = 30, talent = true}, {25300, "BEHIND", without = 16511}, {11294, "BUILD", without = 16511},
+                {11275, "COMBO"}, {1316709, "READY", level = 40, talent = true}, {6774, "KEEP_UP"}, {31016, "COMBO"}},
             aoe = {}, before = ROGUE_BEFORE,
             emergency = join(ROGUE_EMERGENCY, {{14185, "RESET", talent = true}, {11297, "CC"}}),
         },
@@ -268,11 +280,12 @@ Data.Lists = {
     DRUID = {
         -- feral-druid-leveling
         FERAL = {
-            single = {{{9867, 9830}, "CAT_STEALTH"}, {9904, "CAT_KEEP"}, {9850, "CAT_BUILD"},
-                {1322605, "CAT", talent = true}, {{31018, 9896}, "CAT_COMBO"},
-                {9907, "ONCE"}, {5229, "BEAR", without = 768}, {407995, "BEAR", level = 40, talent = true},
-                {9881, "BEAR", without = 768}, {9835, "RANGED", without = 768}, {9912, "FILLER", without = 5487}},
-            aoe = {{9898, "BEAR"}, {9908, "BEAR"}, {414644, "BEAR", level = 42}},
+            single = {{9835, "RANGED", without = 768}, {9912, "FILLER", without = 5487}, {5229, "BEAR", without = 768},
+                {{9867, 9830}, "CAT_STEALTH"}, {9907, "ONCE"}, {414644, "BEAR", level = 25, talent = true, without = 768},
+                {9881, "BEAR", without = 768}, {9904, "CAT_KEEP"}, {9850, "CAT_BUILD"}, {{31018, 9896}, "CAT_COMBO"}},
+            occasion = {{9830, "CAT_BEHIND"}, {1322605, "CAT_ENERGY", level = 40, talent = true}, {407995, "BEAR", level = 40, talent = true},
+                {414644, "BEAR", talent = true, with = 768}, {9881, "BEAR", with = 768}},
+            aoe = {{9898, "BEAR"}, {9908, "BEAR"}},
             before = DRUID_BEFORE,
             emergency = join(DRUID_EMERGENCY, {{8983, "BEAR_STUN"}}),
             soon = {{5487, "BEAR", level = 10}, {768, "CAT", level = 20}, {783, "TRAVEL", level = 30}, {9634, "BEAR", level = 40}},

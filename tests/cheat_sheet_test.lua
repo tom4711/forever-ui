@@ -80,6 +80,61 @@ test("hunters see Aspect of the Hawk and only the real order is numbered", funct
     end
 end)
 
+test("a spell can be limited to a level range", function()
+    local list = {single = {{1, "OPEN", till = 25}, {2, "READY", from = 25}, {3, "FILLER"}}}
+    local function at(level)
+        local ctx = context({1, 2, 3})
+        ctx.level = level
+        return rowNames(section(Model.Build(list, ctx), "SINGLE"))
+    end
+    assert(at(24) == "Bolt,Strike" and at(25) == "Shock,Strike")
+    assert(at(nil) == "Bolt,Shock,Strike", "an unknown level hides nothing")
+end)
+
+test("what runs alongside or needs a certain moment is never numbered", function()
+    local situational = {ALONGSIDE = true, AUTO = true, UNDEAD = true, ELITES = true, TOUGH = true, HURT = true, LOW_MANA = true,
+        TAUNT = true, PET_HEAL = true, MUCH_MANA = true, INTERRUPT = true}
+    for class, specs in pairs(Data.Lists) do
+        for spec, list in pairs(specs) do
+            for _, entry in ipairs(list.single) do
+                assert(entry[1] ~= 6603 and entry[1] ~= 75, class .. " " .. spec .. " numbers the automatic attack")
+                assert(not situational[entry[2]] or class == "HUNTER", class .. " " .. spec .. " numbers " .. entry[2])
+            end
+        end
+    end
+end)
+
+test("the order follows the guides where it was wrong before", function()
+    local function position(class, spec, part, id)
+        for index, entry in ipairs(Data.For(class, spec)[part] or {}) do
+            if (type(entry[1]) == "table" and entry[1][1] or entry[1]) == id then return index end
+        end
+    end
+    assert(position("WARRIOR", "FURY", "single", 1680) < position("WARRIOR", "FURY", "single", 23894), "Whirlwind before Bloodthirst")
+    assert(not position("PALADIN", "HOLY", "single", 20930) and position("PALADIN", "HOLY", "emergency", 20930), "Holy Shock heals")
+    assert(position("PRIEST", "DISCIPLINE", "single", 10934) < position("PRIEST", "DISCIPLINE", "single", 10947), "Smite while they approach")
+    assert(position("WARLOCK", "DESTRUCTION", "single", 25309) < position("WARLOCK", "DESTRUCTION", "single", 412758), "Immolate before Incinerate")
+end)
+
+test("a talent spell is announced no earlier than its tree allows", function()
+    local trees = dofile("tests/talent_trees.lua")
+    local gates = {HUNTER = {[1293241] = "Summon Hawk"}, ROGUE = {[399956] = "Mutilate"}, DRUID = {[414644] = "Lacerate"},
+        PRIEST = {[402174] = "Penance", [18807] = "Mind Flay"}, SHAMAN = {[17364] = "Stormstrike", [1239243] = "Riptide"},
+        PALADIN = {[20930] = "Holy Shock", [20920] = "Seal of Command"}, MAGE = {[11958] = "Ice Block"}}
+    for class, spells in pairs(gates) do
+        local need = {}
+        for _, tree in ipairs(trees[class]) do for _, item in ipairs(tree) do need[item[1]] = 10 + item[4] end end
+        for _, list in pairs(Data.Lists[class]) do
+            for _, part in pairs(list) do
+                for _, entry in ipairs(part) do
+                    local name = spells[type(entry[1]) == "table" and entry[1][1] or entry[1]]
+                    if name then assert(entry.talent and (not entry.level or entry.level >= need[name]), class .. " " .. name) end
+                end
+            end
+        end
+    end
+end)
+
 test("the card is due after enough days, for new spells and the first time", function()
     local now, day = 1000000, 86400
     local function due(last, count, extra)
@@ -116,7 +171,7 @@ test("every specialization has a list and every note exists in both languages", 
             for _, spec in ipairs(specs.tabs) do
                 assert(rawget(words.L.CS_SPEC, spec), spec)
                 local list = assert(Data.For(class, spec), class .. " " .. spec)
-                assert(#list.single > 2 and #list.emergency > 1 and #list.before > 0, class .. " " .. spec)
+                assert(#list.single > 1 and #list.emergency > 1 and #list.before > 0, class .. " " .. spec)
                 for _, part in pairs(list) do
                     for _, entry in ipairs(part) do
                         local note = words.L["CS_" .. entry[2]]

@@ -38,7 +38,7 @@ local function widget(parent)
     end})
 end
 
-local function withPlayer(body, auraAPI, secret)
+local function withPlayer(body, auraAPI, secret, native)
     local stock = widget()
     local uiParent = widget()
     local nativeBuffs, nativeDebuffs = widget(uiParent), widget(uiParent)
@@ -56,6 +56,9 @@ local function withPlayer(body, auraAPI, secret)
             return {
                 frame = {}, Render = function(update) data = update end,
                 RenderMoney = function(amount) displayedMoney = amount end,
+                nativeBuffs = native and true or nil, nativeDebuffs = native and true or nil,
+                RefreshDispels = noop,
+                SetAuraCounts = function(...) return native and native(...) or false end,
             }
         end},
         Preview = {IsEnabled = function() return preview == true end},
@@ -217,6 +220,35 @@ test("player fallback moves selected buffs forward and refreshes them in combat"
     end, {GetAuraDataByIndex = function(_, index, filter)
         return filter == "HELPFUL" and auras[index] or nil
     end}, function(value) return value == protected end)
+end)
+
+test("the player frame follows the aura count out of combat and keeps its rows while auras are secret", function()
+    local count, hidden, secret = 11, {}, false
+    local shown, calls = nil, 0
+    withPlayer(function(player, _, _, _, _, _, combat, _, _, _, _, changed)
+        withGlobals({C_Secrets = {ShouldAurasBeSecret = function() return secret end}}, function()
+            player.Init()
+            assert(shown[1] == 11 and shown[2] == 0)
+            combat(true)
+            count, calls = 17, 0
+            changed()
+            assert(calls == 0, "docked class buttons lock the frame size in combat")
+            combat(false)
+            assert(shown[1] == 17, "the size follows after combat")
+            secret, count = true, 0
+            changed()
+            assert(shown[1] == 17, "an incomplete count must not take rows away")
+            secret, count = false, 3
+            changed()
+            assert(shown[1] == 3)
+        end)
+    end, {GetAuraDataByIndex = function(_, index, filter)
+        if filter ~= "HELPFUL" or index > count then return nil end
+        return index == 2 and hidden or {name = "Buff"}
+    end}, function(value) return value == hidden end, function(buffs, debuffs)
+        shown, calls = {buffs, debuffs}, calls + 1
+        return true
+    end)
 end)
 
 test("player native priorities share the existing buff flow and preserve unpinned auras", function()
@@ -454,5 +486,57 @@ test("the player portrait keeps its fallback and a buff without an icon stays em
         preview.Render({visible = true})
         assert(count(ns.Theme.icons.hunter) == 1, "the player preview uses the hunter icon")
         assert(count(134400) == 1, "the preview does not add a question mark")
+    end)
+end)
+
+test("the player frame grows by whole rows so every buff is visible", function()
+    local scrolls = {}
+    local function frameStub(parent)
+        local frame = widget(parent)
+        function frame:GetFrameLevel() return 1 end
+        function frame:SetSize(width, height) self.width, self.height = width, height end
+        function frame:SetHeight(height) self.height = height end
+        function frame:SetPoint(...) self.point = {...} end
+        function frame:SetVerticalScroll(value) self.offset = value end
+        function frame:CreateFontString() return frameStub() end
+        return frame
+    end
+    withGlobals({
+        UIParent = frameStub(),
+        GetLocale = function() return "enUS" end,
+        GetTime = function() return 0 end,
+        CreateFrame = function(kind, _, parent)
+            local frame = frameStub(parent)
+            if kind == "ScrollFrame" then scrolls[#scrolls + 1] = frame end
+            if kind == "AuraContainer" then
+                function frame:AddAuraGroup(_, _, options)
+                    options.initializeFrame(CreateFrame("AuraButton", nil, frame))
+                end
+            end
+            return frame
+        end,
+    }, function()
+        local ns = {}
+        for _, path in ipairs({"Locales.lua", "Core/Read.lua", "Core/Format.lua", "UI/Theme.lua", "UI/Widgets.lua",
+            "Modules/Player/View.lua"}) do loadAddon(path, ns) end
+        local view = ns.PlayerView.Create("GrowingPlayer")
+        local buffs, debuffs = scrolls[1], scrolls[2]
+        local height, debuffTop = view.frame.height, debuffs.parent.point[3]
+        assert(view.nativeBuffs and buffs.height == 40)
+        assert(not view.SetAuraCounts(8, 0), "one full row needs no change")
+        assert(view.SetAuraCounts(11, 0))
+        assert(buffs.height == 80 and debuffs.height == 40, "eleven buffs need two rows")
+        assert(view.frame.height == height + 40 and debuffs.parent.point[3] == debuffTop - 40)
+        assert(not view.SetAuraCounts(12, 1), "the same rows need no layout")
+        assert(view.SetAuraCounts(40, 9))
+        assert(buffs.height == 200 and debuffs.height == 80 and view.frame.height == height + 200)
+        buffs.scripts.OnMouseWheel(buffs, -1)
+        assert(buffs.offset == 0, "nothing is left to scroll to")
+        view.SetAuraCounts(0, 0)
+        assert(view.frame.height == height and buffs.height == 40)
+        buffs.scripts.OnMouseWheel(buffs, -1)
+        assert(buffs.offset == 40, "buffs gained in combat stay reachable by mouse wheel")
+        view.SetAuraCounts(40, 0)
+        assert(buffs.offset == 0, "a grown box starts at its first row again")
     end)
 end)

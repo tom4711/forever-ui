@@ -328,3 +328,13 @@ Im Spiel zu prüfen (Schamane, `/reload` reicht):
 - Positionen entsperren, am Griff mit Alt (Option am Mac) ziehen: Nur „Aktive Totems“ bewegt sich, der Platz bleibt nach `/reload` erhalten.
 - Umschalt + Alt (Option) verschiebt alle Klassengruppen zusammen.
 - „Positionen zurücksetzen“ stellt sie wieder über die Totem-Gruppe.
+
+## Alle Stärkungen im Spielerrahmen
+
+Der Rahmen zeigte nur eine Reihe mit acht Symbolen, weitere waren nur mit dem Mausrad erreichbar. Beide Boxen bekommen jetzt so viele Reihen, wie Auren aktiv sind (höchstens fünf). Offline geprüft sind Zählung, Rahmenhöhe, geheime Werte und das Verhalten im Kampf.
+
+Im Spiel zu prüfen (`/reload` reicht):
+- Mit mehr als acht Stärkungen erscheinen alle Symbole, auch wenn die Blizzard-Leiste ausgeblendet ist. Fällt die Zahl auf acht, verschwindet die zweite Reihe.
+- Der Klickbereich neben dem Porträt und angedockte Klassengruppen folgen dem Rahmen.
+- Im Kampf ändert sich die Größe nicht und es gibt keine Meldung über eine blockierte Aktion; nach dem Kampf passt sie wieder.
+- Steht der Rahmen unten am Bildschirmrand, bleibt er vollständig sichtbar.

@@ -41,9 +41,10 @@ function Store.Load(saved)
     return saved
 end
 
+-- The Forever client has no realms and names none; the bare name is the key there.
 function Store.Key(name, realm)
     if type(realm) == "string" and realm ~= "" then return name .. "-" .. realm end
-    return nil
+    return name
 end
 
 function Store.Character(db, key)

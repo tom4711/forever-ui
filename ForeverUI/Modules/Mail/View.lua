@@ -17,7 +17,22 @@ local function itemName(id)
     return item and item.name or ("#" .. tostring(id))
 end
 
+-- An estimate needs no copper once there is silver.
+local function coins(copper)
+    return ns.Format.Coins(copper < 100 and copper or math.floor(copper / 100 + 0.5) * 100)
+end
+
+local function disenchantReason(reason)
+    if reason.materials and reason.sale then return L.MAIL_DISENCHANT:format(coins(reason.materials), coins(reason.sale)) end
+    if reason.materials then return L.MAIL_DISENCHANT_NO_SALE:format(coins(reason.materials)) end
+    return L.MAIL_DISENCHANT_UNKNOWN
+end
+
 local REASONS = {
+    disenchant = disenchantReason,
+    sell = function(reason)
+        return (reason.vendor and L.MAIL_SELL_VENDOR or L.MAIL_SELL):format(coins(reason.sale), coins(reason.materials))
+    end,
     craft = function(reason) return L.MAIL_FOR_CRAFT:format(reason.name or "?") end,
     profession = function(reason) return L.MAIL_PROFESSION:format(reason.profession) end,
     upgrade = function() return L.MAIL_UPGRADE end, consumable = function() return L.MAIL_CONSUMABLE end,

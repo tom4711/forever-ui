@@ -25,12 +25,7 @@ local function goldText(data, row)
     local copper = math.floor(math.abs(amount) + 0.5)
     local sign = ""
     if row.signed and copper > 0 then sign = amount < 0 and "-" or "+" end
-    local text = ns.Read.Call(C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString or GetCoinTextureString, copper, 11)
-    if type(text) ~= "string" or text == "" then
-        text = string.format("%s|TInterface\\MoneyFrame\\UI-GoldIcon:11|t %d|TInterface\\MoneyFrame\\UI-SilverIcon:11|t %d|TInterface\\MoneyFrame\\UI-CopperIcon:11|t",
-            F.Number(math.floor(copper / 10000)), math.floor(copper / 100) % 100, copper % 100)
-    end
-    return sign .. text
+    return sign .. F.Coins(copper)
 end
 
 function StatsView.ShowGoldTooltip(owner)

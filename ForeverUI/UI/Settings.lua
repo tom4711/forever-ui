@@ -835,6 +835,11 @@ local function build()
             ns.db.comfort.mailHelper = value
             if ns.MailView then ns.MailView.Refresh() end
         end)
+    addCheck(col, L.MAIL_DISENCHANT_ENABLE, function() return ns.db.comfort.mailDisenchant end,
+        function(value)
+            ns.db.comfort.mailDisenchant = value
+            if ns.MailView then ns.MailView.Refresh() end
+        end)
     add(col, 44, function(p, y)
         local button = UI.Button(p, "", 220)
         button:SetPoint("TOPLEFT", 24, y)

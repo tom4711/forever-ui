@@ -47,3 +47,13 @@ function ns.Format.Span(value)
     if value<86400 then return (L.SPAN_HOURS or "%d h"):format(math.floor(value/3600))end
     return (L.SPAN_DAYS or "%d d"):format(math.floor(value/86400))
 end
+
+-- An amount in copper with the coin icons of the client.
+function ns.Format.Coins(copper)
+    local text = ns.Read.Call(C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString or GetCoinTextureString, copper, 11)
+    if type(text) ~= "string" or text == "" then
+        text = string.format("%s|TInterface\\MoneyFrame\\UI-GoldIcon:11|t %d|TInterface\\MoneyFrame\\UI-SilverIcon:11|t %d|TInterface\\MoneyFrame\\UI-CopperIcon:11|t",
+            ns.Format.Number(math.floor(copper / 10000)), math.floor(copper / 100) % 100, copper % 100)
+    end
+    return text
+end

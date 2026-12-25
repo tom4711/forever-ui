@@ -167,6 +167,7 @@ function ns.Settings.Load(saved)
         crafting = boolean(comfort.crafting, true),
         overviewLine = boolean(comfort.overviewLine, true),
         mailHelper = boolean(comfort.mailHelper, true),
+        mailDisenchant = boolean(comfort.mailDisenchant, true),
         tooltipCraftedBy = boolean(comfort.tooltipCraftedBy, true),
         tooltipOwned = boolean(comfort.tooltipOwned, true),
     }

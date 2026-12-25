@@ -117,6 +117,17 @@ local function better(a, b)
     return a.key < b.key
 end
 
+-- Who disenchants: the best enchanter among the recipients and the current character.
+local function enchanter(characters, allowed, current)
+    local best
+    for _, key in ipairs(sortedKeys(characters)) do
+        local name = (allowed[key] or key == current) and knows(characters[key], "ENCHANTING")
+        local skill = name and skillOf(characters[key], name)
+        if name and (not best or skill > best.skill) then best = {key = key, skill = skill} end
+    end
+    return best and best.key
+end
+
 -- Everyone who can use the material: captured recipes, and for enchanting goods whoever
 -- knows enchanting, because enchantments are not captured with their reagents.
 local function usersOf(id, item, characters, users)
@@ -187,7 +198,8 @@ local function kept(id, item, input)
 end
 
 -- input: current, characters, stacks ({bag, slot, item, link, count, bound, quality, locked}), lists
--- ({[key] = CraftList result}), info, rules ({never, always, bank}), reagents (set of item ids).
+-- ({[key] = CraftList result}), info, rules ({never, always, bank}), reagents (set of item ids),
+-- disenchant (true sends green gear to the enchanter unless selling is better), price (item id -> copper, number listed).
 function M.Plan(input)
     local info, characters, current = input.info, input.characters, input.current
     local rules = input.rules or {}
@@ -196,6 +208,7 @@ function M.Plan(input)
     local result = {letters = {}, holds = {}, kept = {}, loading = 0}
     if type(me) ~= "table" then return result end
     local allowed, users = recipients(input), usersByItem(characters)
+    local disenchanter = input.disenchant and enchanter(characters, allowed, current)
 
     -- One stock per item; equipment with a random suffix keeps its link.
     local stock, order, loading = {}, {}, {}
@@ -322,6 +335,14 @@ function M.Plan(input)
                 entry.count = 0
             end
         end
+        local reason = {kind = "bank"}
+        if entry.count > 0 and disenchanter and ns.MailDisenchant.Suits(item) then
+            reason = ns.MailDisenchant.Judge(item, input.price)
+            if reason.kind == "disenchant" then
+                if disenchanter ~= current then send(entry, disenchanter, entry.count, reason) end
+                entry.count = 0
+            end
+        end
         if entry.count > 0 then
             local tradeable = item.classID == TRADE_GOODS or item.classID == GEM or item.classID == RECIPE
                 or item.classID == CONTAINER
@@ -334,7 +355,7 @@ function M.Plan(input)
             if tradeable and holder then
                 result.holds[#result.holds + 1] = {item = entry.id, count = entry.count, key = holder.key, profession = holder.profession}
             elseif tradeable and rules.bank and allowed[rules.bank] then
-                send(entry, rules.bank, entry.count, {kind = "bank"})
+                send(entry, rules.bank, entry.count, reason)
             end
         end
     end

@@ -93,6 +93,8 @@ Modules/Overview/Controller.lua
 Modules/Overview/View.lua
 Modules/Crafting/View.lua
 Modules/Crafting/Manage.lua
+Modules/Mail/Prices.lua
+Modules/Mail/Disenchant.lua
 Modules/Mail/Model.lua
 Modules/Mail/Controller.lua
 Modules/Mail/View.lua

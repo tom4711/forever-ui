@@ -63,6 +63,12 @@ local function classReagents()
     return found
 end
 
+-- Mastercraft loads after this addon, so its prices are looked up each time.
+local function prices(stamp)
+    local faction = R.Call(UnitFactionGroup, "player")
+    return ns.MailPrices.Reader(MastercraftDB, text(faction), stamp)
+end
+
 -- Returns the plan of the model and the stacks it is based on, or nil when unreadable.
 function Mail.Plan()
     local db, stamp = store(), now()
@@ -74,7 +80,8 @@ function Mail.Plan()
         for key in pairs(db.characters) do lists[key] = ns.CraftList.Build(db.characters, key, ns.CraftItems.Info, stamp) end
     end
     return ns.MailModel.Plan({current = current, characters = db.characters, stacks = stacks, lists = lists,
-        info = ns.CraftItems.Info, rules = db.mail, reagents = classReagents()}), stacks
+        info = ns.CraftItems.Info, rules = db.mail, reagents = classReagents(),
+        disenchant = ns.db.comfort.mailDisenchant, price = prices(stamp)}), stacks
 end
 
 -- First name and surname, or nil while the surname was never captured: a first name

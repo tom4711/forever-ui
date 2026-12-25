@@ -39,37 +39,47 @@ local function label(entry)
     return entry.name
 end
 
+-- Rows of the window: {levels, name, points, color, note} and, if the order ends early, a last {hint}.
 function M.Rows(class, rankOf, availableOf, spec)
-    local rows = {}
+    local rows, L = {}, ns.L or {}
     local order = M.OrderFor(class, spec) or {}
+    local ranges, total = M.Levels(order)
     local _, nextIndex = M.NextEntry(class, rankOf, spec)
     local locked = M.Locked(class, rankOf, availableOf, spec)
     local alternative = M.OpenAlternative(class, rankOf, availableOf, spec)
-    local alternativeShown, count = false, {}
-    for _, entry in ipairs(order) do count[entry.name] = (count[entry.name] or 0) + 1 end
+    local alternativeShown = false
     for index, entry in ipairs(order) do
         local rank = rankOf and M.Rank(entry, rankOf)
-        local isAlternative = not alternativeShown and entry.name == alternative
-            and type(rank) == "number" and rank < entry.need
+        local known = type(rank) == "number"
+        local isAlternative = not alternativeShown and entry.name == alternative and known and rank < entry.need
         if isAlternative then alternativeShown = true end
         local color = text
-        if rank == false or rank == nil then color = text
-        elseif index == nextIndex or isAlternative then color = gold
-        elseif type(rank) == "number" and rank >= entry.need then color = muted end
-        local name = label(entry)
-        -- A talent listed twice (e.g. 2 points now, 3 later) shows the points this row asks for.
-        if count[entry.name] > 1 then name = name .. " " .. entry.need end
-        if locked and index == nextIndex and ns.L and ns.L.TALENT_LOCKED then
-            name = name .. " (" .. ns.L.TALENT_LOCKED .. ")"
-        elseif isAlternative and ns.L and ns.L.TALENT_OPEN_NOW then
-            name = name .. " (" .. ns.L.TALENT_OPEN_NOW .. ")"
-        end
-        rows[#rows + 1] = {name = name, color = color}
+        if index == nextIndex or isAlternative then color = gold
+        elseif known and rank >= entry.need then color = muted end
+        local range, note = ranges[index], nil
+        if locked and index == nextIndex then note = L.TALENT_LOCKED
+        elseif isAlternative then note = L.TALENT_OPEN_NOW end
+        rows[index] = {
+            levels = range.from == range.to and tostring(range.from) or range.from .. "–" .. range.to,
+            name = label(entry),
+            points = known and math.min(rank, entry.need) .. "/" .. entry.need or tostring(entry.need),
+            color = color,
+            note = note,
+        }
+    end
+    if total > 0 and total < M.MAX_POINTS and L.TALENT_ORDER_END then
+        rows[#rows + 1] = {name = L.TALENT_ORDER_END:format(M.FIRST_LEVEL + total), color = muted, hint = true}
     end
     return rows
 end
 
--- The player's spec key (e.g. "SHADOW") for classes with spec lists: the client's
+function M.Title(class, spec)
+    local names = ns.L.CS_SPEC
+    local name = names and names[M.SpecOrder[class] and M.SpecOrder[class][spec] and spec or M.DefaultSpec[class]]
+    return ns.L.RECOMMENDED_TALENTS .. (name and " · " .. name or "")
+end
+
+-- The player's spec key (e.g. "SHADOW") the client's
 -- specialization if it can be read, otherwise the spec with the most learned recommended points.
 function M.CurrentSpec(class, rankOf)
     if not M.SpecOrder[class] then return end
@@ -198,15 +208,16 @@ function M.RankLookup()
     end
 end
 
-local function buttonName(button)
+local function buttonSpell(button)
     local id = button.spellID
     if type(button.GetSpellID) == "function" then
         local ok, value = pcall(button.GetSpellID, button)
         if ok then id = value end
     end
+    if type(id) ~= "number" or (issecretvalue and issecretvalue(id)) then id = nil end
     local name = spellName(id)
-    if type(name) == "string" then return name end
-    if type(button.spellName) == "string" then return button.spellName end
+    if type(name) == "string" then return name, id end
+    if type(button.spellName) == "string" then return button.spellName, id end
 end
 
 local function walk(frame, seen, found)
@@ -229,11 +240,11 @@ end
 
 local function talentButtons()
     local seen, found, buttons = {}, {}, {}
-    local indexByName, visibleByName = {}, {}
+    local indexByName, visibleByName, idByName, ambiguous = {}, {}, {}, {}
     walk(_G.PlayerSpellsFrame, seen, found)
     walk(_G.ClassTalentFrame, seen, found)
     for _, frame in ipairs(found) do
-        local name = buttonName(frame)
+        local name, id = buttonSpell(frame)
         if type(name) == "string" then
             if not frame.talentMark and type(frame.CreateTexture) == "function" then
                 local ok, border = pcall(frame.CreateTexture, frame, nil, "OVERLAY")
@@ -278,6 +289,11 @@ local function talentButtons()
             if border then
                 local index = indexByName[name]
                 local visible = frameIsVisible(frame)
+                if visible and id then
+                    -- Two talents can share a German name ("Verbrennung"): outline neither.
+                    if idByName[name] and idByName[name] ~= id then ambiguous[name] = true end
+                    idByName[name] = id
+                end
                 if visible and (not index or not visibleByName[name]) then
                     index = index or #buttons + 1
                     border.spellName = name
@@ -287,15 +303,19 @@ local function talentButtons()
             end
         end
     end
+    for _, border in ipairs(buttons) do
+        if ambiguous[border.spellName] then border.spellName = nil end
+    end
     return buttons
 end
 
+local WIDTH, ROW, NOTE, NAME_X, POINTS_X = 480, 18, 16, 60, 390
 local window, rowsParent
 local function ensureWindow()
     if window then return end
     local name = "ForeverUIRecommendedTalents"
     window = CreateFrame("Frame", name, UIParent)
-    window:SetSize(320, 420)
+    window:SetSize(WIDTH, 480)
     window:SetPoint("CENTER")
     window:SetFrameStrata("FULLSCREEN_DIALOG")
     window:EnableMouse(true)
@@ -306,13 +326,13 @@ local function ensureWindow()
     background:SetColorTexture(unpack(T.background))
     local title = window:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     title:SetPoint("TOPLEFT", 12, -12)
-    title:SetText(ns.L.RECOMMENDED_TALENTS)
+    window.title = title
     ns.UI.CloseButton(window, function() window:Hide() end)
     local scroll = CreateFrame("ScrollFrame", nil, window, "UIPanelScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT", 12, -36)
     scroll:SetPoint("BOTTOMRIGHT", -30, 12)
     rowsParent = CreateFrame("Frame", nil, scroll)
-    rowsParent:SetSize(278, 1)
+    rowsParent:SetSize(WIDTH - 42, 1)
     scroll:SetScrollChild(rowsParent)
 end
 
@@ -339,28 +359,40 @@ end
 
 function M.Paint(class, rankOf, availableOf)
     ensureWindow()
-    if rowsParent.rows then
-        for _, row in ipairs(rowsParent.rows) do row:Hide() end
+    rowsParent.rows, rowsParent.cells = rowsParent.rows or {}, rowsParent.cells or {}
+    for _, cells in ipairs(rowsParent.cells) do
+        for _, cell in pairs(cells) do cell:Hide() end
     end
-    rowsParent.rows = rowsParent.rows or {}
     local spec
     if rankOf ~= unreadableRank then
         local ok, value = pcall(M.CurrentSpec, class, rankOf)
         if ok then spec = value end
     end
-    local rows = M.Rows(class, rankOf, availableOf, spec)
-    rowsParent:SetHeight(math.max(1, #rows * 16))
-    for index, row in ipairs(rows) do
-        local line = rowsParent.rows[index]
-        if not line then
-            line = rowsParent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            line:SetPoint("TOPLEFT", 0, -16 * (index - 1))
-            rowsParent.rows[index] = line
+    window.title:SetText(M.Title(class, spec))
+    local y = 0
+    for index, row in ipairs(M.Rows(class, rankOf, availableOf, spec)) do
+        local cells = rowsParent.cells[index] or {}
+        rowsParent.cells[index] = cells
+        local function put(key, x, offset, value, color)
+            if not value then return end
+            cells[key] = cells[key] or rowsParent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            cells[key]:SetPoint("TOPLEFT", x, offset)
+            cells[key]:SetText(value)
+            cells[key]:SetTextColor(unpack(color))
+            cells[key]:Show()
         end
-        line:SetText(row.name)
-        line:SetTextColor(unpack(row.color))
-        line:Show()
+        if row.hint then y = y - 6 end
+        put("levels", 0, y, row.levels, muted)
+        put("name", row.hint and 0 or NAME_X, y, row.name, row.color)
+        put("points", POINTS_X, y, row.points, row.color)
+        rowsParent.rows[index] = cells.name
+        y = y - ROW
+        if row.note then
+            put("note", NAME_X, y, row.note, muted)
+            y = y - NOTE
+        end
     end
+    rowsParent:SetHeight(math.max(1, -y))
 end
 
 function M.Toggle()

@@ -68,7 +68,7 @@ test("the recommended talent is outlined and the list uses the three text colors
     end
     local rows = guide.Rows("MAGE", rankOf)
     assert(rows[1].name == "Verbesserter Frostblitz" and rows[1].color[1] == 0.53, "a finished talent is muted")
-    assert(rows[2].name == "Erfrierung" and rows[2].color[1] == 1, "the next talent is gold")
+    assert(rows[2].name == "Eissplitter" and rows[2].color[1] == 1, "the next talent is gold")
     assert(rows[3].color[1] == 0.79, "a later talent stays in the normal text color")
     rows = guide.Rows("MAGE", function() return false end)
     assert(rows[1].color[1] == 0.79 and rows[2].color[1] == 0.79, "an unreadable rank leaves every row in the normal color")
@@ -80,7 +80,7 @@ test("the recommended talent is outlined and the list uses the three text colors
     assert(english.shown == true and englishOther.shown == false, "the English spell name gets the same outline")
     withGlobals({GetLocale = function() return "enUS" end}, function()
         local shown = guide.Rows("MAGE", rankOf)
-        assert(shown[1].name == "Improved Frostbolt" and shown[2].name == "Frostbite")
+        assert(shown[1].name == "Improved Frostbolt" and shown[2].name == "Ice Shards")
     end)
 end)
 
@@ -376,8 +376,8 @@ test("a recommended talent that is still locked is reported and not outlined", f
     loadAddon("Modules/Talents/Model.lua", ns)
     loadAddon("Modules/Talents/View.lua", ns)
     local guide = ns.TalentGuide
-    local wand, penance = "Zauberstab-Spezialisierung", "Sühne"
-    local ranks = {[wand] = 2, [penance] = 0}
+    local penance = "Sühne"
+    local ranks = {[penance] = 0}
     local function rankOf(name) return ranks[name] end
     local open = {}
     local function availableOf(name) return open[name] end
@@ -394,9 +394,10 @@ test("a recommended talent that is still locked is reported and not outlined", f
     open.Penance = nil
 
     open[penance] = false
+    local _, position = guide.NextEntry("PRIEST", rankOf)
     local rows = guide.Rows("PRIEST", rankOf, availableOf)
-    assert(rows[2].name:find("locked", 1, true) and rows[2].color[1] == 1, "the locked next row stays gold with a hint")
-    assert(not rows[1].name:find("locked", 1, true))
+    assert(rows[position].note == "locked" and rows[position].color[1] == 1, "the locked next row stays gold with a hint")
+    assert(not rows[1].note)
 
     local border = {
         Show = function(self) self.shown = true end,
@@ -473,7 +474,7 @@ test("a locked next talent hands the outline to the first open recommended talen
     open["Göttliche Stärke"] = nil
     assert(guide.OpenAlternative("PALADIN", rankOf, availableOf) == nil, "only a talent the client reports open")
     open["Göttliche Stärke"] = true
-    ranks["Göttliche Stärke"] = 1
+    ranks["Göttliche Stärke"] = 5
     assert(guide.OpenAlternative("PALADIN", rankOf, availableOf) == nil, "a finished talent is not offered")
     ranks["Göttliche Stärke"] = 0
 
@@ -482,7 +483,7 @@ test("a locked next talent hands the outline to the first open recommended talen
     for _, row in ipairs(rows) do
         if row.name:find("Göttliche Stärke", 1, true) then strength = row end
     end
-    assert(strength.name:find("open now", 1, true) and strength.color[1] == 1, "the open alternative is gold with a hint")
+    assert(strength.note == "open now" and strength.color[1] == 1, "the open alternative is gold with a hint")
 
     local judgement = {Show = function(self) self.shown = true end, Hide = function(self) self.shown = false end}
     local divine = {Show = function(self) self.shown = true end, Hide = function(self) self.shown = false end}
@@ -566,7 +567,7 @@ test("every recommended talent has a German and an English name", function()
     end
 end)
 
-test("warrior, rogue and shadow priest follow the list of their spec", function()
+test("every class follows the list of its spec", function()
     local ns = {}
     loadAddon("Modules/Talents/Model.lua", ns)
     local guide = ns.TalentGuide
@@ -576,7 +577,7 @@ test("warrior, rogue and shadow priest follow the list of their spec", function(
     assert(guide.SpecOrder.PRIEST.SHADOW[1].en == "Blackout" and guide.SpecOrder.PRIEST.SHADOW[1].need == 5)
     assert(guide.OrderFor("WARRIOR", nil) == guide.SpecOrder.WARRIOR.FURY, "warrior without spec uses Fury")
     assert(guide.OrderFor("ROGUE", nil) == guide.SpecOrder.ROGUE.COMBAT, "rogue without spec uses Combat")
-    assert(guide.OrderFor("PRIEST", "DISCIPLINE") == guide.Order.PRIEST, "a spec without its own list uses the class list")
+    assert(guide.OrderFor("PRIEST", "UNKNOWN") == guide.SpecOrder.PRIEST.DISCIPLINE, "an unknown spec uses the default list")
 
     local ranks = {}
     local function rankOf(name) return ranks[name] or 0 end
@@ -602,9 +603,9 @@ test("a talent listed twice is gold only in the row that is next", function()
     local function rankOf(name) return ranks[name] or 0 end
     withGlobals({GetLocale = function() return "deDE" end}, function()
         local rows = guide.Rows("WARRIOR", rankOf, nil, "ARMS")
-        assert(rows[2].name == "Abwehr 2" and rows[2].color[1] == 0.53, "the reached first part is muted")
+        assert(rows[2].name == "Abwehr" and rows[2].points == "2/2" and rows[2].color[1] == 0.53, "the reached first part is muted")
         assert(rows[3].color[1] == 1, "the next talent is gold")
-        assert(rows[5].name == "Abwehr 3" and rows[5].color[1] == 0.79, "the later part is not gold yet")
+        assert(rows[5].name == "Abwehr" and rows[5].points == "2/3" and rows[5].color[1] == 0.79, "the later part is not gold yet")
     end)
 end)
 
@@ -620,5 +621,117 @@ test("the spec comes from the client first and from learned points otherwise", f
     withGlobals({GetSpecialization = false}, function()
         assert(guide.CurrentSpec("PRIEST", rankOf) == "SHADOW")
     end)
-    assert(guide.CurrentSpec("MAGE", rankOf) == nil, "classes with one list have no spec")
+    assert(guide.CurrentSpec("MAGE", rankOf) == nil, "no points: no spec, the default list applies")
+end)
+
+test("every spec has a leveling order that the talent trees allow", function()
+    local ns = {}
+    loadAddon("Modules/Crafting/Weights.lua", ns)
+    loadAddon("Modules/Talents/Model.lua", ns)
+    local guide, trees = ns.TalentGuide, dofile("tests/talent_trees.lua")
+    for class, specs in pairs(ns.CraftWeights.Specs) do
+        assert(guide.Order[class] == guide.SpecOrder[class][specs.default], class .. " default")
+        local talents = {}
+        for tree, list in ipairs(trees[class]) do
+            for _, item in ipairs(list) do
+                talents[item[1]] = {german = item[2], max = item[3], gate = item[4], requires = item[5] or {}, tree = tree}
+            end
+        end
+        for _, spec in ipairs(specs.tabs) do
+            local order = assert(guide.SpecOrder[class][spec], class .. " " .. spec)
+            local ranks, spent, total = {}, {0, 0, 0}, 0
+            for _, entry in ipairs(order) do
+                local where = class .. " " .. spec .. " " .. entry.en
+                local talent = assert(talents[entry.en], where .. " is no talent")
+                assert(talent.german == entry.name, where .. " German name")
+                assert(entry.need <= talent.max and entry.need > (ranks[entry.en] or 0), where .. " rank")
+                assert(spent[talent.tree] >= talent.gate, where .. " comes before its tier opens")
+                for name, need in pairs(talent.requires) do assert((ranks[name] or 0) >= need, where .. " needs " .. name) end
+                local count = entry.need - (ranks[entry.en] or 0)
+                ranks[entry.en] = entry.need
+                spent[talent.tree] = spent[talent.tree] + count
+                total = total + count
+            end
+            assert(select(2, guide.Levels(order)) == total and total <= 51, class .. " " .. spec .. " " .. total)
+        end
+    end
+end)
+
+test("key talents come at the level the guides name", function()
+    local ns = {}
+    loadAddon("Modules/Talents/Model.lua", ns)
+    local guide = ns.TalentGuide
+    local function level(class, spec, name)
+        local order = guide.SpecOrder[class][spec]
+        for index, range in ipairs((guide.Levels(order))) do
+            if order[index].en == name then return range.from end
+        end
+    end
+    assert(level("HUNTER", "BEAST_MASTERY", "Summon Hawk") == 25)
+    assert(level("HUNTER", "BEAST_MASTERY", "Bestial Wrath") == 40)
+    assert(level("PRIEST", "DISCIPLINE", "Penance") == 30)
+    assert(level("SHAMAN", "ENHANCEMENT", "Stormstrike") == 25)
+    assert(level("WARRIOR", "FURY", "Bloodthirst") == 40)
+    assert(level("DRUID", "BALANCE", "Moonkin Form") == 40)
+end)
+
+test("the spec guess ignores points that another spec takes later", function()
+    local ns = {}
+    loadAddon("Modules/Talents/Model.lua", ns)
+    local guide = ns.TalentGuide
+    local ranks = {["Lethal Attacks"] = 5, ["Careful Aim"] = 2}
+    local function rankOf(name) return ranks[name] or 0 end
+    assert(guide.GuessSpec("HUNTER", rankOf) == "MARKSMANSHIP", "Beast Mastery takes them only from level 41")
+    ranks = {["Deadly Aspects"] = 5}
+    assert(guide.GuessSpec("HUNTER", rankOf) == nil, "the default spec wins with its own points")
+    ranks = {["Accelerant"] = 4}
+    assert(guide.GuessSpec("MAGE", rankOf) == "FIRE")
+end)
+
+test("the talent list names levels, points, spec and where the advice ends", function()
+    local ns = {}
+    withGlobals({GetLocale = function() return "deDE" end}, function()
+        loadAddon("Locales.lua", ns)
+        loadAddon("Modules/Talents/Model.lua", ns)
+        loadAddon("Modules/Talents/View.lua", ns)
+        local guide = ns.TalentGuide
+        local rows = guide.Rows("HUNTER", function(name) return name == "Tödliche Aspekte" and 3 or 0 end)
+        assert(rows[1].levels == "10–14" and rows[1].points == "3/5")
+        assert(rows[6].name == "Falke beschwören" and rows[6].levels == "25" and rows[6].points == "0/1")
+        assert(not rows[#rows].hint, "a complete order needs no hint")
+        rows = guide.Rows("HUNTER", function() return false end)
+        assert(rows[1].points == "5", "an unreadable rank shows only the goal")
+        rows = guide.Rows("MAGE", function() return 0 end, nil, "FROST")
+        assert(rows[#rows].hint and rows[#rows].name:find("41", 1, true), "the end of the advice is said")
+        assert(guide.Title("HUNTER", nil) == "Empfohlene Skillung · Tierherrschaft")
+        assert(guide.Title("MAGE", "FIRE") == "Empfohlene Skillung · Feuer")
+    end)
+end)
+
+test("two different visible talents with the same name are not outlined", function()
+    local ns = {}
+    loadAddon("Modules/Talents/Model.lua", ns)
+    loadAddon("Modules/Talents/View.lua", ns)
+    local guide = ns.TalentGuide
+    local function talent(id)
+        local border = {Show = function(self) self.shown = true end, Hide = function(self) self.shown = false end}
+        return {spellID = id, spellName = "Verbrennung", talentMark = border, IsVisible = function() return true end}
+    end
+    local first, second = talent(1), talent(2)
+    guide.RankLookup = function()
+        return function(name) if name == "Verbrennung" then return 0 end end
+    end
+    withGlobals({
+        UnitClass = function() return "Magier", "MAGE" end,
+        GetSpecialization = function() return 1 end,
+        PlayerSpellsFrame = {GetChildren = function() return first, second end},
+        ClassTalentFrame = false,
+    }, function()
+        ns.CraftWeights = {Specs = {MAGE = {tabs = {"ARCANE", "FIRE", "FROST"}}}}
+        guide.Refresh()
+        assert(not first.talentMark.shown and not second.talentMark.shown, "Incineration and Combustion share a German name")
+        second.spellID = 1
+        guide.Refresh()
+        assert(first.talentMark.shown)
+    end)
 end)

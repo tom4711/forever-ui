@@ -189,6 +189,10 @@ Neue Dateien: Client neu starten. Offline geprüft sind die Verteilregeln und da
 - Nach dem Senden steht das Material beim Empfänger als „Post“ (Item-Tooltip „Im Besitz“) und wird nicht noch einmal vorgeschlagen.
 - Ist Mastercraft geladen, steht ein Hinweis unten im Fenster. Ob dessen Post-Helfer wirklich an ist, erkennt Forever UI nicht. `/dump MastercraftDB.settings` zeigt, wie der Schalter heißt.
 - Berufswerkzeuge und Klassenreagenzien (IDs aus Classic) tauchen nie in der Liste auf.
+- Entzaubern (neue Dateien: Client neu starten): Ein grünes, nicht seelengebundenes Teil in den Taschen, das keinem hilft, steht unter „An Nixie“ mit „zum Entzaubern“ und zwei Beträgen oder unter dem Bankcharakter mit „besser verkaufen“. Passt der Verkaufspreis ungefähr zu dem, was Mastercraft zeigt (abzüglich 5 %)?
+- Steht überall „Preis unbekannt“, obwohl Mastercraft gescannt hat: `/run for k,b in pairs(MastercraftDB.prices) do print(k,b.lastScan,time()) end` und `/run print(UnitFactionGroup("player"))`. Genau ein Name muss auf die Fraktion enden, der Scan höchstens drei Tage alt sein.
+- Ohne Mastercraft bleibt der Post-Helfer benutzbar, grüne Teile tragen dann „Preis unbekannt“.
+- Mit Nixie am Briefkasten bleiben Teile zum Entzaubern in den Taschen. Nimmt das Spiel ein Teil nicht zum Entzaubern an, bitte melden, das erkennt Forever UI nicht.
 
 ## Herstellung (Alts)
 

@@ -49,12 +49,13 @@ local function withMail(options, body)
         MailFrameTab2 = {Click = function() boxes.tab = true end},
         SendMail = function() error("the addon must never send") end, hooksecurefunc = function(name, fn) hooks[name] = fn end,
     }, function()
-        for _, file in ipairs({"Locales.lua", "Core/Read.lua", "Core/Modules.lua", "Modules/Crafting/Store.lua"}) do loadAddon(file, ns) end
+        for _, file in ipairs({"Locales.lua", "Core/Read.lua", "Core/Modules.lua", "Core/Format.lua", "Modules/Crafting/Store.lua", "Modules/Mail/Prices.lua"}) do loadAddon(file, ns) end
         ns.Crafting = {CurrentKey = function() return "Ylva-R" end, BagContainers = function() return {0, 1, 2, 3, 4} end, OnChange = function() end}
         ns.CraftList = {Build = function() return {} end}
         ns.CraftItems = {Info = function(id) return {id = id, name = "Leinenstoff"} end}
         loadAddon("Modules/Mail/Model.lua", ns)
         ns.MailModel.Plan = function(input)
+            ns.input = input
             local total = 0
             for _, s in ipairs(input.stacks) do if not s.locked then total = total + s.count end end
             local letters = {}
@@ -174,5 +175,30 @@ test("switched off, the panel never opens", function()
         ns.db.comfort.mailHelper = false
         box.event("MAIL_SHOW")
         assert(not ns.panel)
+    end)
+end)
+
+test("the plan gets the switch and Mastercraft's prices of the own faction", function()
+    withMail({}, function(ns, box)
+        box.event("MAIL_SHOW")
+        assert(ns.Mail.Plan() and ns.input.disenchant == nil and ns.input.price(7) == nil, "without Mastercraft")
+        withGlobals({UnitFactionGroup = function() return "Alliance", "Allianz" end,
+            MastercraftDB = {prices = {["eu-normal-Alliance"] = {items = {[7] = {p = 135, t = 5, n = 40}}}}}}, function()
+            ns.db.comfort.mailDisenchant = true
+            ns.Mail.Plan()
+            assert(ns.input.disenchant == true and ns.input.price(7) == 135)
+        end)
+    end)
+end)
+
+test("the row names both values or says that a price is unknown", function()
+    withMail({}, function(ns)
+        ns.Format.Coins = function(copper) return copper .. "c" end
+        local reason = ns.MailView.Reason
+        assert(reason({kind = "disenchant", materials = 171, sale = 90}) == "zum Entzaubern: etwa 200c, Verkauf 90c")
+        assert(reason({kind = "disenchant", materials = 171}) == "zum Entzaubern: etwa 200c, Verkaufspreis unbekannt")
+        assert(reason({kind = "disenchant", sale = 90}) == "zum Entzaubern, Preis unbekannt")
+        assert(reason({kind = "sell", sale = 380, materials = 171}) == "besser verkaufen: etwa 400c, Entzaubern 200c")
+        assert(reason({kind = "sell", sale = 380, materials = 171, vendor = true}) == "besser zum Händler: 400c, Entzaubern etwa 200c")
     end)
 end)

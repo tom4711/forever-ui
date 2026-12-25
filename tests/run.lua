@@ -73,6 +73,7 @@ for _, path in ipairs({
     "tests/overview_test.lua",
     "tests/overview_view_test.lua",
     "tests/mail_model_test.lua",
+    "tests/mail_disenchant_test.lua",
     "tests/mail_controller_test.lua",
     "tests/player_click_test.lua",
     "tests/raid_test.lua",

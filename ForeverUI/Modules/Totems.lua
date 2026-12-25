@@ -85,7 +85,7 @@ end
 local function createSlot(root, element, position, formatter, preview)
     local tile = CreateFrame("Frame", nil, root)
     tile:SetSize(47, 37)
-    tile:SetPoint("TOPLEFT", 8 + (position - 1) * 51, -21)
+    tile:SetPoint("TOPLEFT", 22 + (position - 1) * 51, -21)
     UI.DecorateControl(tile)
 
     local label = UI.Text(tile, 9, T.muted)
@@ -129,11 +129,12 @@ end
 
 function M.Create(parent, preview)
     local root = CreateFrame("Frame", nil, parent)
-    root:SetSize(216, 66)
+    root:SetSize(230, 66)
     UI.DecorateGroup(root)
     local title = UI.Text(root, 10, T.goldLight)
-    title:SetPoint("TOPLEFT", 8, -6)
+    title:SetPoint("TOPLEFT", 22, -6)
     title:SetText(L.ACTIVE_TOTEMS)
+    UI.MakeGroupMovable(root, "totemStatus", "shaman")
     root:Hide()
 
     local slots = {}
@@ -172,6 +173,11 @@ function M.Create(parent, preview)
     end
 
     return {frame = root, Render = function(visible)
+        if not root.dragging then
+            local place = ns.db.shaman.totemStatus.position
+            root:ClearAllPoints()
+            root:SetPoint("TOPLEFT", parent, "TOPLEFT", place.x, place.y)
+        end
         if visible and not preview then refresh() end
         if not visible and not preview then
             for _, slot in ipairs(slots) do setSlot(slot, false) end

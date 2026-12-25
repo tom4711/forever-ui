@@ -119,6 +119,7 @@ function ns.Settings.Load(saved)
     result.druid.supportGroup = actionGroup(druid.supportGroup, 166, -39)
     result.druid.formGroup = actionGroup(druid.formGroup, 14, -107)
     result.shaman.showTotemStatus = boolean(shaman.showTotemStatus, true)
+    result.shaman.totemStatus = {position = actionGroup(shaman.totemStatus, 14, 72).position}
     local rogue, warrior = tableOrEmpty(saved.rogue), tableOrEmpty(saved.warrior)
     result.rogue = module(rogue, -70)
     result.rogue.interruptGroup = actionGroup(rogue.interruptGroup, 14, -39)

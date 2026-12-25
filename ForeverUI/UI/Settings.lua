@@ -920,7 +920,7 @@ local function build()
         for _, moduleName in ipairs({"mage", "shaman", "druid", "rogue", "warrior"}) do
             local current, defaults = ns.db[moduleName], fresh[moduleName]
             current.position = defaults.position
-            for _, key in ipairs({"totemGroup", "buffGroup", "supportGroup", "utilityGroup", "formGroup", "stealthGroup", "poisonGroup", "stanceGroup", "interruptGroup", "shoutGroup"}) do
+            for _, key in ipairs({"totemGroup", "totemStatus", "buffGroup", "supportGroup", "utilityGroup", "formGroup", "stealthGroup", "poisonGroup", "stanceGroup", "interruptGroup", "shoutGroup"}) do
                 if defaults[key] then current[key].position = defaults[key].position end
             end
         end

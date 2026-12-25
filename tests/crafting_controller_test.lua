@@ -200,6 +200,30 @@ test("crafting reads the bank tabs and the reagent bag of the Forever client", f
     end)
 end)
 
+test("a client without realms stores everything under the bare name", function()
+    for _, realm in ipairs({"", false}) do
+        local client = tabClient({[0] = {{2318, 1}}, [6] = {{2589, 3}}})
+        client.GetRealmName = function() return realm or nil end
+        client.GetInboxNumItems, client.GetInboxItemLink, client.GetInboxItem = function() return 0 end, function() end, function() end
+        withCrafting(client, function(ns, _, db)
+            local frame
+            CreateFrame = function()
+                frame = {RegisterEvent = function() end, SetScript = function(self, _, fn) self.onEvent = fn end}
+                return frame
+            end
+            -- Stored by an earlier version under the same key.
+            ns.CraftStore.Character(db, "Ylva").professions.Skinning = {skill = 5, max = 75}
+            ns.Crafting.Init()
+            frame.onEvent(frame, "BANKFRAME_OPENED")
+            frame.onEvent(frame, "MAIL_INBOX_UPDATE")
+            local character = db.characters.Ylva
+            assert(ns.Crafting.CurrentKey() == "Ylva" and character.professions.Skinning)
+            assert(character.items.bags[2318] == 1 and character.items.bank[2589] == 3)
+            assert(character.scanned.character and character.scanned.bank and character.scanned.mail)
+        end)
+    end
+end)
+
 test("an empty bank counts as read, a bank that has not loaded does not", function()
     for _, case in ipairs({{tab = {false, false}, at = 1700000000}, {tab = {}, at = nil}}) do
         withCrafting(tabClient({[6] = case.tab}), function(ns, character)

@@ -50,6 +50,16 @@ test("logout saves the current character's rested state", function()
     end)
 end)
 
+test("a client without realms saves the rested state under the bare name", function()
+    withRested(function(live) live.realm = "" end, function(ns, live)
+        ns.Rested.Init()
+        live:event("PLAYER_ENTERING_WORLD", true, false)
+        live.rested = 42
+        live:event("PLAYER_LOGOUT")
+        assert(ForeverUIRestedDB.characters.Ylva and ForeverUIRestedDB.characters.Ylva.rested == 42)
+    end)
+end)
+
 test("exhaustion events before entering the world keep the saved logout state", function()
     withRested(function() return {version = 1, characters = {["Ylva-Realm"] = entry("Ylva")}} end, function(ns, live)
         ns.Rested.Init()

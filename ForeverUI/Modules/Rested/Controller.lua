@@ -13,7 +13,8 @@ local function key()
     if type(name) ~= "string" or name == "" then return end
     local realm = R.Call(GetRealmName)
     if type(realm) == "string" and realm ~= "" then return name .. "-" .. realm, name end
-    return nil, name
+    -- The Forever client has no realms and names none; the bare name is the key there.
+    return name, name
 end
 
 -- Live values, or nil when the client does not deliver usable XP data.

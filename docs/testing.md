@@ -304,3 +304,12 @@ Im Spiel zu prüfen:
 - Bestehende eigene Tasten wirken unverändert.
 - Eine gemeinsame Taste, die WoW schon nutzt, wird abgelehnt.
 - Druide: Haltung oder Gestalt 1 bis 3 ist Bär, Katze, Reisegestalt.
+
+## Aktive Totems verschieben
+
+Die Anzeige „Aktive Totems“ hing fest über den Klassengruppen. Sie hat jetzt links denselben Griff wie die anderen Gruppen und merkt sich ihre Position je Charakter und im Profil. Offline geprüft sind Ziehen, Sperre, Speichern und das Verschieben aller Gruppen mit Umschalt.
+
+Im Spiel zu prüfen (Schamane, `/reload` reicht):
+- Positionen entsperren, am Griff mit Alt (Option am Mac) ziehen: Nur „Aktive Totems“ bewegt sich, der Platz bleibt nach `/reload` erhalten.
+- Umschalt + Alt (Option) verschiebt alle Klassengruppen zusammen.
+- „Positionen zurücksetzen“ stellt sie wieder über die Totem-Gruppe.

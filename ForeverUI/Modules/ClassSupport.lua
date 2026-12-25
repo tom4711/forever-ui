@@ -293,7 +293,6 @@ local function createView(class, preview)
     local totems
     if class.module == "shaman" then
         totems = ns.Totems.Create(root, preview)
-        totems.frame:SetPoint("TOPLEFT", root, "TOPLEFT", 14, 72)
     end
 
     local function renderView(show)

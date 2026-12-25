@@ -5,7 +5,7 @@ local function widget(kind, parent, template)
 end
 
 for _, name in ipairs({
-    "EnableMouse", "RegisterEvent", "RegisterForDrag", "SetAllPoints", "SetClampedToScreen",
+    "EnableMouse", "SetAlpha", "RegisterEvent", "RegisterForDrag", "SetAllPoints", "SetClampedToScreen",
     "SetColorTexture", "SetFont", "SetHeight", "SetJustifyH", "SetMinMaxValues", "SetMovable", "SetRotation",
     "SetScale", "SetScript", "SetShadowColor", "SetShadowOffset", "SetStatusBarColor", "SetStatusBarTexture",
     "SetTexCoord", "SetTextColor", "SetValue", "SetVertexColor", "SetWidth",
@@ -309,7 +309,7 @@ local function withClass(classToken, known, extra, check)
         local ns = {}
         for _, file in ipairs({
             "Locales.lua", "Core/Read.lua", "Core/CombatQueue.lua", "Core/Bindings.lua", "Core/FriendlyBuffs.lua",
-            "Core/Settings.lua", "UI/Theme.lua", "UI/Widgets.lua", "Modules/ClassSupport.lua",
+            "Core/Settings.lua", "UI/Theme.lua", "UI/Widgets.lua", "Modules/Totems.lua", "Modules/ClassSupport.lua",
         }) do
             loadAddon(file, ns)
         end
@@ -617,5 +617,61 @@ test("warrior shouts cast the highest rank on the player", function()
         assert(findSpell(frames, root, 1160), "the only known demoralizing rank is the button")
         assert(findSpell(frames, root, 47437) == nil)
         assert(findSpell(frames, root, 1161) == nil, "an unknown shout has no button")
+    end)
+end)
+
+test("the active totem display moves on its own grip and keeps its saved place", function()
+    local held, refreshed = {alt = true}, false
+    withClass("SHAMAN", {[8075] = true}, {
+        IsAltKeyDown = function() return held.alt end,
+        IsShiftKeyDown = function() return held.shift end,
+        GetTime = function() return 0 end,
+        GetTotemInfo = function() return false end,
+        issecretvalue = false,
+    }, function(ns, frames, root)
+        local display
+        for _, frame in ipairs(frames) do
+            for _, label in ipairs(frame.labels or {}) do
+                if label.text == ns.L.ACTIVE_TOTEMS then display = frame end
+            end
+        end
+        assert(display and display.shown and display.parent == root)
+        assert(display.point[4] == 14 and display.point[5] == 72, "the default place stays above the class groups")
+        local grip = assert(display.dragGrip, "the display needs a grip like the class groups")
+        for _, frame in ipairs(frames) do
+            if frame.parent == display and frame.kind == "Frame" and frame.point then
+                assert(frame.point[2] >= 17, "a totem tile must not cover the grip")
+            end
+        end
+
+        function display:StartMoving() self.moving = true end
+        function display:StopMovingOrSizing() self.moving = false end
+        function root:StartMoving() self.moving = true end
+        function root:StopMovingOrSizing() self.moving = false end
+        ns.Refresh = function() refreshed = true ns.ClassSupport.Refresh() end
+
+        grip.OnDragStart()
+        assert(not display.moving, "locked positions stay put")
+
+        ns.db.locked = false
+        grip.OnDragStart()
+        assert(display.moving and not root.moving)
+        display:SetPoint("TOPLEFT", root, "TOPLEFT", 120, 200)
+        ns.ClassSupport.Refresh()
+        assert(display.point[4] == 120, "a refresh must not pull the display back while it is dragged")
+        grip.OnDragStop()
+        assert(refreshed and not display.moving)
+        local saved = ns.db.shaman.totemStatus.position
+        assert(saved.x == 120 and saved.y == 200)
+        assert(display.point[4] == 120 and display.point[5] == 200)
+        local reloaded = ns.Settings.Load(ns.db).shaman.totemStatus.position
+        assert(reloaded.x == 120 and reloaded.y == 200, "the place must survive a reload")
+
+        held.shift = true
+        grip.OnDragStart()
+        assert(root.moving and not display.moving, "shift moves the whole class layout")
+        root:SetPoint("CENTER", UIParent, "CENTER", 5, -5)
+        grip.OnDragStop()
+        assert(ns.db.shaman.position.x == 5)
     end)
 end)

@@ -2,6 +2,13 @@
 
 Stand: 13. November 2026. Keine eigenen Medien der Referenz-Addons werden ausgeliefert. Die technische ForeverHunter-Referenz wird mit ihrem MIT-Hinweis dokumentiert.
 
+## WoW Forever talent builds (talentsforever.com)
+
+- Autor: talentsforever.com
+- Quelle: https://talentsforever.com/ (Seiten „<Klasse>/leveling“, gezählt am 5. November 2026)
+- Lizenz: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Rolle: Grundlage der Talentreihenfolgen in `ForeverUI/Modules/Talents/Model.lua`. Die Änderungen daran stehen dort über `M.SpecOrder`.
+
 ## ForeverHunter
 
 - Autor: FeuerRabe_2410

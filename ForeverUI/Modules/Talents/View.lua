@@ -79,8 +79,8 @@ function M.Title(class, spec)
     return ns.L.RECOMMENDED_TALENTS .. (name and " · " .. name or "")
 end
 
--- The player's spec key (e.g. "SHADOW") the client's
--- specialization if it can be read, otherwise the spec with the most learned recommended points.
+-- The player's spec key (e.g. "SHADOW"): the client's specialization if it can be read,
+-- otherwise the spec with the most learned recommended points.
 function M.CurrentSpec(class, rankOf)
     if not M.SpecOrder[class] then return end
     local tabs = ns.CraftWeights and ns.CraftWeights.Specs and ns.CraftWeights.Specs[class]

@@ -46,3 +46,5 @@ Zauber, die nur beim Lehrer gelernt werden, bleiben draußen. Das Addon vergibt 
 Nachtrag 12. Dezember 2026: Ist der nächste Punkt gesperrt, wird das erste unfertige empfohlene Talent umrandet, das der Client sicher als frei meldet. Die Liste hängt „jetzt frei: hier Punkte verteilen, um das nächste freizuschalten“ an. Unbekannte Freigabe zählt nicht als frei.
 
 Nachtrag 12. Dezember 2026: Krieger, Schurke und Schattenpriester bekommen Listen pro Spezialisierung (Quelle und Regeln in `docs/testing.md`). Ein Talent, das zweimal in der Liste steht (z. B. erst 2, später 3 Punkte), zeigt im Fenster die Punktzahl dieser Zeile.
+
+Nachtrag 25. Dezember 2026: Jede der 27 Spezialisierungen hat eine eigene Liste mit vollen Punktzahlen; vorher galten viele Talente schon nach einem Punkt als erledigt. Die Listen werden im Test gegen die Talentbäume geprüft. Das Fenster ist breiter und zeigt Stufe, Talent und Punkte in Spalten, Hinweise in einer eigenen Zeile und die Spezialisierung in der Überschrift. Reicht die Empfehlung nicht bis Stufe 60, sagt das eine Zeile am Ende. Sind zwei gleichnamige Talente sichtbar, wird keines umrandet.

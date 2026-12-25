@@ -61,6 +61,7 @@ function ns.PlayerView.Create(name,preview)
     local width, statusHeight, iconsPerRow = 390, 104, 8
     local iconSize, iconGap, maxAuras = 34, 6, 40
     local rowHeight, groupHeight, gap = iconSize + iconGap, 64, 6
+    local maxRows = math.ceil(maxAuras / iconsPerRow)
     local height = statusHeight + 2 * (groupHeight + gap)
     local root=CreateFrame("Frame",name,UIParent)
     -- Keep the stock pet and attached cast bar above the panel when their layouts overlap.
@@ -174,7 +175,9 @@ function ns.PlayerView.Create(name,preview)
         local content = CreateFrame("Frame", nil, scroll)
         content:SetSize(width - 36, rowHeight)
         scroll:SetScrollChild(content)
-        local group = {scroll = scroll, content = content, buttons = {}, page = 1, pages = 1}
+        -- `rows` are visible, `page` is the first visible row of all `totalRows`.
+        local group = {frame = frame, scroll = scroll, content = content, buttons = {},
+            rows = 1, totalRows = 1, page = 1, pages = 1}
 
         local function showPage()
             scroll:SetVerticalScroll((group.page - 1) * rowHeight)
@@ -187,7 +190,14 @@ function ns.PlayerView.Create(name,preview)
                 caption:SetText(label)
             end
         end
-        group.showPage = showPage
+        function group.updatePages()
+            group.pages = math.max(1, group.totalRows - group.rows + 1)
+            group.page = math.min(group.page, group.pages)
+            content:SetHeight(group.totalRows * rowHeight)
+            scroll:UpdateScrollChildRect()
+            scroll:EnableMouseWheel(group.pages > 1)
+            showPage()
+        end
         scroll:SetScript("OnMouseWheel", function(_, delta)
             group.page = math.max(1, math.min(group.pages, group.page - delta))
             showPage()
@@ -294,10 +304,8 @@ function ns.PlayerView.Create(name,preview)
         group.native = true
         if priorityAvailable then group.priorityContainer = container end
         if dispelFilter then group.dispelContainer = container end
-        group.pages = math.ceil(maxAuras / iconsPerRow)
-        group.content:SetHeight(group.pages * rowHeight)
-        group.scroll:UpdateScrollChildRect()
-        group.scroll:EnableMouseWheel(true)
+        group.totalRows = maxRows
+        group.updatePages()
         return true
     end
 
@@ -389,12 +397,8 @@ function ns.PlayerView.Create(name,preview)
             button:Show()
         end
         for index = #entries + 1, #group.buttons do group.buttons[index]:Hide() end
-        group.pages = math.max(1, math.ceil(#entries / iconsPerRow))
-        group.page = math.min(group.page, group.pages)
-        group.content:SetHeight(group.pages * rowHeight)
-        group.scroll:UpdateScrollChildRect()
-        group.scroll:EnableMouseWheel(group.pages > 1)
-        group.showPage()
+        group.totalRows = math.max(1, math.ceil(#entries / iconsPerRow))
+        group.updatePages()
     end
 
     local view = {frame = root, statusHeight = statusHeight, nativeBuffs = buffs.native, nativeDebuffs = debuffs.native}
@@ -432,6 +436,26 @@ function ns.PlayerView.Create(name,preview)
             pcall(setFilters, container, "PriorityAuras", {includeSpellIDs = {}})
         end
         return ok
+    end
+    -- Gives both boxes enough rows for their auras; true when the frame changed its size.
+    -- Out of combat only: docked class buttons are secure and lock the frame in combat.
+    function view.SetAuraCounts(buffCount, debuffCount)
+        local changed = false
+        for group, count in pairs({[buffs] = buffCount, [debuffs] = debuffCount}) do
+            local rows = math.max(1, math.min(maxRows, math.ceil(count / iconsPerRow)))
+            if rows ~= group.rows then
+                group.rows, changed = rows, true
+                group.scroll:SetSize(width - 36, rows * rowHeight)
+                group.frame:SetSize(width - 20, groupHeight + (rows - 1) * rowHeight)
+                group.updatePages()
+            end
+        end
+        if not changed then return false end
+        local buffExtra, debuffExtra = (buffs.rows - 1) * rowHeight, (debuffs.rows - 1) * rowHeight
+        debuffs.frame:SetPoint("TOPLEFT", 10, -statusHeight - groupHeight - gap - buffExtra)
+        root:SetSize(width, height + buffExtra + debuffExtra)
+        panel:SetSize(width, height + buffExtra + debuffExtra)
+        return true
     end
     function view.RefreshDispels()
         local container = debuffs.dispelContainer

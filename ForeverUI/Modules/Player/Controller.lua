@@ -3,6 +3,7 @@ local R=ns.Read
 ns.Player={}
 local view,events
 local buffs,debuffs
+local buffCount, debuffCount = 0, 0
 local priorityKey, prioritySpells
 local replacementApplied=false
 local stockAppearance
@@ -77,6 +78,31 @@ local function collectAuras(filter)
     if #prioritized == 0 then return result end
     for _, entry in ipairs(result) do prioritized[#prioritized + 1] = entry end
     return prioritized
+end
+
+-- Counts auras without reading them, so a secret aura counts too. While auras are secret
+-- the list may end early; the count then only grows.
+local function countAuras(filter, previous)
+    local api = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
+    if type(api) ~= "function" then return previous end
+    local count = 0
+    for index = 1, 40 do
+        local ok, aura = pcall(api, "player", index, filter)
+        if not ok then return math.max(previous, count) end
+        local restricted = (issecretvalue and issecretvalue(aura)) or (issecrettable and issecrettable(aura))
+        if not restricted and type(aura) ~= "table" then break end
+        count = index
+    end
+    if R.Boolean(R.Call(C_Secrets and C_Secrets.ShouldAurasBeSecret)) == true then
+        return math.max(previous, count)
+    end
+    return count
+end
+
+local function resizeForAuras()
+    if InCombatLockdown() then return false end
+    buffCount, debuffCount = countAuras("HELPFUL", buffCount), countAuras("HARMFUL", debuffCount)
+    return view.SetAuraCounts(buffCount, debuffCount)
 end
 
 local function refreshPriorities(ids)
@@ -176,6 +202,7 @@ function ns.Player.Refresh()
         powerType=activePowerType(),power=directValue(UnitPower,"player"),maxPower=directValue(UnitPowerMax,"player"),
         buffs=buffs,debuffs=debuffs}
     view.Render(data)
+    if data.visible then resizeForAuras() end
     if not view.frame.dragging then
         ns.UI.Place(view.frame,"player")
         if ns.PlayerClick then
@@ -201,7 +228,6 @@ function ns.Player.Init()
         "PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED"})do
         events:RegisterEvent(event)
     end
-    if view.nativeBuffs and view.nativeDebuffs then events:UnregisterEvent("UNIT_AURA") end
     events:SetScript("OnEvent",function(_,event,unit)
         if event=="PLAYER_MONEY" then
             refreshMoney()
@@ -210,6 +236,11 @@ function ns.Player.Init()
         if event=="PLAYER_ENTERING_WORLD" then refreshMoney() end
         if (event=="UNIT_HEALTH"or event=="UNIT_MAXHEALTH"or event=="UNIT_POWER_UPDATE"or
             event=="UNIT_MAXPOWER"or event=="UNIT_DISPLAYPOWER"or event=="UNIT_AURA")and unit~="player"then
+            return
+        end
+        -- The client draws native auras itself; only the size of the frame can change.
+        if event=="UNIT_AURA" and view.nativeBuffs and view.nativeDebuffs
+            and not (replacementApplied and resizeForAuras()) then
             return
         end
         if event=="UNIT_AURA" or event=="PLAYER_ENTERING_WORLD" or event=="PLAYER_REGEN_DISABLED" or event=="PLAYER_REGEN_ENABLED" then

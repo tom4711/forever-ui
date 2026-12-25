@@ -48,7 +48,7 @@ end
 
 local function snapshot(rows)
     return {name = "Thyra", className = "Schamanin", level = 10, spec = "ENHANCEMENT", hasList = true, readable = true, days = 6,
-        sheet = {unreadable = 0, sections = {
+        sheet = {unreadable = {}, sections = {
             {key = "SINGLE", numbered = true, rows = rows or {
                 {name = "Blitzschlag", spellID = 1, note = "RANGED", key = "2", isNew = true},
                 {name = "Erdschock", spellID = 2, note = "READY", key = false}, {name = "Angreifen", spellID = 3, note = "UNTIL_DEAD", key = ""}}},
@@ -84,7 +84,7 @@ test("the card says when a list or the spell book is missing", function()
         value.defaultSpec = true
         ns.CheatSheetView.Show(value)
         assert(texts(log)["Noch keine Spezialisierung. Gezeigt wird: Verstärkung"] and texts(log)["Thyra · Schamanin 10"])
-        value.readable, value.sheet = false, {sections = {}, unreadable = 0}
+        value.readable, value.sheet = false, {sections = {}, unreadable = {}}
         ns.CheatSheetView.Show(value)
         assert(texts(log)["Der Client gibt dein Zauberbuch gerade nicht preis."] and not texts(log)["Blitzschlag"], "old rows are gone")
     end)
@@ -124,5 +124,14 @@ test("the narrow bar shows the single target order with keys and cooldowns", fun
         assert(#cooldowns == 3, "icons are reused")
         ns.CheatSheetView.RefreshBar(nil)
         assert(not bar.shown)
+    end)
+end)
+
+test("spell numbers the client does not know are named", function()
+    withView(function(ns, log)
+        local value = snapshot()
+        value.sheet.unreadable = {14290, 5}
+        ns.CheatSheetView.Show(value)
+        assert(texts(log)["Diese Zaubernummern kennt der Client nicht: 14290, 5"])
     end)
 end)

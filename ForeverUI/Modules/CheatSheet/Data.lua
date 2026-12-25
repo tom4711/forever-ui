@@ -2,12 +2,14 @@ local _, ns = ...
 
 -- What to press while leveling, per class and spec, in order. Taken from the Icy Veins
 -- WoW Forever leveling guides (icy-veins.com/wow-forever/<page>); the page is named above
--- each list. An entry is {spell, note, level=, talent=, without=}:
+-- each list. An entry is {spell, note, level=, talent=, with=, without=}:
 --   spell    any rank's spell ID, or a list of IDs of which the first learned one is shown
 --   note     key of a short condition (ns.L["CS_" .. note])
 --   level    when it becomes available, only where the guide or the tooltip names it
 --   talent   true if it comes from the talent tree
+--   with     spell ID that has to be learned for this entry
 --   without  spell ID that replaces this entry once it is learned
+-- "single" is the order to press; what only fits certain moments or runs by itself goes to "occasion".
 local Data = {}
 ns.CheatSheetData = Data
 
@@ -25,7 +27,9 @@ local function join(...)
 end
 
 local HUNTER_AOE = {{2643, "MANY"}, {14317, "TRAP"}, {14295, "MANY3"}}
-local HUNTER_BEFORE = {{14325, "ONCE"}, {883, "PET"}, {14290, "BUFF"}}
+local HUNTER_BEFORE = {{14325, "ONCE"}, {883, "PET"}, {14320, "BUFF"}}
+-- Arcane Shot shares its cooldown with Summon Hawk, and only two hawks can be out at once.
+local ARCANE_AFTER_HAWKS, ARCANE = {14287, "TWO_HAWKS", with = 1293241}, {14287, "MUCH_MANA", without = 1293241}
 local HUNTER_EMERGENCY = {{5384, "THREAT", level = 30}, {13544, "PETHEAL"}, {14273, "ESCAPE"}, {14311, "CC"}, {13809, "SLOW"}}
 local HUNTER_SOON = {{5118, "TRAVEL", level = 20}}
 
@@ -60,20 +64,23 @@ Data.Lists = {
     HUNTER = {
         -- beast-mastery-hunter-leveling
         BEAST_MASTERY = {
-            single = {{25295, "KEEP_UP"}, {1293241, "READY", level = 25, talent = true}, {20904, "READY"}, {75, "UNTIL_DEAD"},
-                {14287, "MUCH_MANA"}, {14266, "MELEE"}, {19577, "STUN", talent = true}, {19574, "ELITES", talent = true}, {3045, "ELITES"}},
+            single = {{25295, "KEEP_UP"}, {1293241, "READY", level = 25, talent = true}, {20904, "READY"},
+                ARCANE_AFTER_HAWKS, ARCANE},
+            occasion = {{75, "ALONGSIDE"}, {14266, "MELEE"}, {19577, "STUN", talent = true}, {19574, "ELITES", talent = true}, {3045, "ELITES"}},
             aoe = HUNTER_AOE, before = HUNTER_BEFORE, emergency = HUNTER_EMERGENCY, soon = HUNTER_SOON,
         },
         -- marksmanship-hunter-leveling
         MARKSMANSHIP = {
             single = {{25295, "KEEP_UP"}, {7032, "PROC", level = 40, talent = true}, {20904, "READY"},
-                {1293241, "READY", talent = true}, {75, "UNTIL_DEAD"}, {14287, "MUCH_MANA"}, {14266, "MELEE"}, {3045, "ELITES"}},
+                {1293241, "READY", talent = true}, ARCANE_AFTER_HAWKS, ARCANE},
+            occasion = {{75, "ALONGSIDE"}, {14266, "MELEE"}, {3045, "ELITES"}},
             aoe = HUNTER_AOE, before = HUNTER_BEFORE, emergency = HUNTER_EMERGENCY, soon = HUNTER_SOON,
         },
         -- survival-hunter-leveling
         SURVIVAL = {
             single = {{25295, "KEEP_UP"}, {14287, "READY"}, {14266, "MELEE"}, {14271, "READY"},
-                {1317257, "READY", level = 30, talent = true}, {75, "RANGED"}},
+                {1317257, "READY", level = 30, talent = true}},
+            occasion = {{75, "ALONGSIDE"}},
             aoe = {{2643, "MANY"}, {14317, "TRAP", level = 34}, {14295, "MANY3"}},
             before = HUNTER_BEFORE,
             emergency = join(HUNTER_EMERGENCY, {{14268, "SLOW", level = 12}, {5116, "SLOW"}}), soon = HUNTER_SOON,

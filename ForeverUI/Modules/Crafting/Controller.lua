@@ -17,7 +17,8 @@ for _, name in ipairs({
 
 local DEBOUNCE = 0.5
 local DEFAULT_MAIL_ATTACHMENTS = 16
-local frame, pending, bankOpen = nil, false, false
+local MAIL_WAIT, MAIL_TRIES = 1.5, 4
+local frame, pending, bankOpen, mailOpening = nil, false, false, nil
 local listeners = {}
 
 local function secret(value)
@@ -209,6 +210,24 @@ function Crafting.ScanCharacter()
     notify()
 end
 
+local function bagIndex(name)
+    return R.Number(Enum and Enum.BagIndex and Enum.BagIndex[name])
+end
+
+-- Bag containers of the character; modern clients have a reagent bag behind the four bags.
+function Crafting.BagContainers()
+    local containers = {0, 1, 2, 3, 4}
+    containers[#containers + 1] = bagIndex("ReagentBag")
+    return containers
+end
+
+-- Containers of the bank tabs (the Forever client has nine), or nil on clients without tabs.
+local function bankTabs()
+    local tabs = {}
+    while bagIndex("CharacterBankTab_" .. #tabs + 1) do tabs[#tabs + 1] = bagIndex("CharacterBankTab_" .. #tabs + 1) end
+    return #tabs > 0 and tabs or nil
+end
+
 -- Counts item stacks of the given containers; nil if any container cannot be read.
 local function countContainers(containers)
     local api = C_Container
@@ -234,7 +253,7 @@ function Crafting.ScanBags()
     local character = current()
     if not character then return end
     character.bags = readBags()
-    local counts = countContainers({0, 1, 2, 3, 4})
+    local counts = countContainers(Crafting.BagContainers())
     if not counts then return end
     character.items.bags = counts
     character.scanned.bags = now()
@@ -245,10 +264,19 @@ function Crafting.ScanBank()
     if not bankOpen then return end
     local character = current()
     if not character then return end
-    local containers = {-1}
-    for bag = 5, 4 + (R.Number(NUM_BANKBAGSLOTS) or 0) do containers[#containers + 1] = bag end
+    local containers = bankTabs()
+    local tabs = containers ~= nil
+    if tabs then
+        -- The first tab always has slots; without them the bank has not arrived yet.
+        local slots = R.Number(R.Call(C_Container and C_Container.GetContainerNumSlots, containers[1]))
+        if not slots or slots == 0 then return end
+    else
+        containers = {-1}
+        for bag = 5, 4 + (R.Number(NUM_BANKBAGSLOTS) or 0) do containers[#containers + 1] = bag end
+    end
     local counts = countContainers(containers)
     if not counts then return end
+    character.bankTabs = tabs or nil
     character.items.bank = counts
     character.scanned.bank = now()
     notify()
@@ -272,6 +300,7 @@ local function mailExpiry(inbox, stamp)
     return earliest
 end
 
+-- Stores the inbox and returns true; anything unreadable leaves the old state alone.
 function Crafting.ScanMail()
     local character = current()
     if not character then return end
@@ -285,10 +314,12 @@ function Crafting.ScanMail()
         for attachment = 1, attachments do
             local ok, link = R.Try(GetInboxItemLink, mail, attachment)
             if not ok then return end
+            -- An attachment can arrive before its link; skipping it would store too little.
+            local info = results(GetInboxItem, mail, attachment)
+            if link == nil and info and (info[1] ~= nil or info[2] ~= nil) then return end
             if link ~= nil then
                 local id = itemID(link)
                 if not id then return end
-                local info = results(GetInboxItem, mail, attachment)
                 if not info then return end
                 -- Retail returns the item id second and the count fourth; classic has the count third.
                 local count = R.Number(info[2]) == id and R.Number(info[4]) or R.Number(info[3])
@@ -301,6 +332,7 @@ function Crafting.ScanMail()
     character.mailExpires = mailExpiry(inbox, now())
     character.scanned.mail = now()
     notify()
+    return true
 end
 
 local WINDOWS = {
@@ -515,6 +547,30 @@ local function scanBagsLater()
     end
 end
 
+-- Reads the inbox a moment after the mailbox opened: an empty one may bring no update event,
+-- and right at the start the list can still be on its way. Unreadable letters are tried again.
+local function scanMailLater(opening, tries)
+    if not C_Timer or type(C_Timer.After) ~= "function" then return end
+    C_Timer.After(MAIL_WAIT, function()
+        ns.Modules.Call("crafting:mail", function()
+            if opening == mailOpening and not Crafting.ScanMail() and tries > 1 then scanMailLater(opening, tries - 1) end
+        end)
+    end)
+end
+
+local function setMailbox(open)
+    -- Every opening has its own mark, so that timers of an earlier one end.
+    mailOpening = open and {} or nil
+    if open then scanMailLater(mailOpening, MAIL_TRIES) end
+end
+
+-- True when an interaction event is about the mailbox. On the Forever client these events
+-- are the reliable word on it; MAIL_SHOW and MAIL_CLOSED may be missing.
+function Crafting.IsMailbox(kind)
+    local mailbox = R.Number(Enum and Enum.PlayerInteractionType and Enum.PlayerInteractionType.MailInfo)
+    return mailbox ~= nil and R.Number(kind) == mailbox
+end
+
 local HANDLERS = {
     PLAYER_LOGIN = "ScanCharacter", PLAYER_LEVEL_UP = "ScanCharacter", SKILL_LINES_CHANGED = "ScanCharacter",
     CHARACTER_POINTS_CHANGED = "ScanCharacter", PLAYER_EQUIPMENT_CHANGED = "ScanCharacter",
@@ -522,7 +578,7 @@ local HANDLERS = {
     MAIL_INBOX_UPDATE = "ScanMail",
 }
 
-local function onEvent(_, event)
+local function onEvent(_, event, kind)
     if event == "BAG_UPDATE" then
         scanBagsLater()
     elseif event == "TRADE_SKILL_UPDATE" or event == "TRADE_SKILL_LIST_UPDATE"
@@ -537,8 +593,14 @@ local function onEvent(_, event)
     elseif event == "BANKFRAME_OPENED" then
         bankOpen = true
         Crafting.ScanBank()
+        -- Tabs can arrive a moment after the window.
+        scanBagsLater()
     elseif event == "GET_ITEM_INFO_RECEIVED" then
         if bagFamilyUnknown then scanBagsLater() end
+    elseif event == "MAIL_SHOW" or event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" then
+        if (event == "MAIL_SHOW" or Crafting.IsMailbox(kind)) and not mailOpening then setMailbox(true) end
+    elseif event == "MAIL_CLOSED" or event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" then
+        if event == "MAIL_CLOSED" or Crafting.IsMailbox(kind) then setMailbox(false) end
     elseif event == "BANKFRAME_CLOSED" then
         bankOpen = false
     elseif HANDLERS[event] then
@@ -546,10 +608,22 @@ local function onEvent(_, event)
     end
 end
 
+-- Earlier versions looked for the bank in the wrong containers on clients with bank tabs,
+-- so what they stored says nothing about the bank.
+local function dropOldBankScans()
+    local db = database()
+    if not db or not bankTabs() then return end
+    for _, character in pairs(db.characters) do
+        if not character.bankTabs then character.items.bank, character.scanned.bank = {}, nil end
+    end
+end
+
 function Crafting.Init()
     if frame then return end
+    dropOldBankScans()
     frame = CreateFrame("Frame")
-    local events = {"BAG_UPDATE", "BANKFRAME_CLOSED", "GET_ITEM_INFO_RECEIVED"}
+    local events = {"BAG_UPDATE", "BANKFRAME_CLOSED", "GET_ITEM_INFO_RECEIVED", "MAIL_SHOW", "MAIL_CLOSED",
+        "PLAYER_INTERACTION_MANAGER_FRAME_SHOW", "PLAYER_INTERACTION_MANAGER_FRAME_HIDE"}
     events[#events + 1] = "TRADE_SKILL_UPDATE"
     events[#events + 1] = "CRAFT_UPDATE"
     events[#events + 1] = "TRADE_SKILL_SHOW"

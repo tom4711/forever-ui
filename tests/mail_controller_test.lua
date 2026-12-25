@@ -50,7 +50,7 @@ local function withMail(options, body)
         SendMail = function() error("the addon must never send") end, hooksecurefunc = function(name, fn) hooks[name] = fn end,
     }, function()
         for _, file in ipairs({"Locales.lua", "Core/Read.lua", "Core/Modules.lua", "Modules/Crafting/Store.lua"}) do loadAddon(file, ns) end
-        ns.Crafting = {CurrentKey = function() return "Ylva-R" end, OnChange = function() end}
+        ns.Crafting = {CurrentKey = function() return "Ylva-R" end, BagContainers = function() return {0, 1, 2, 3, 4} end, OnChange = function() end}
         ns.CraftList = {Build = function() return {} end}
         ns.CraftItems = {Info = function(id) return {id = id, name = "Leinenstoff"} end}
         loadAddon("Modules/Mail/Model.lua", ns)

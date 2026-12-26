@@ -31,7 +31,7 @@ local initSteps = {
     step("Party", "Init"), step("Raid", "Init"), step("Talents", "Init"), step("ActionBars", "Init"), step("Inventory", "Init"), step("Merchant", "Init"),
     step("ItemTooltips", "Init"), step("UnitFrameAppearance", "Init"), step("Companion", "Init"),
     step("CastBar", "Init"), step("Rested", "Init"), step("XP", "Init"), step("MinimapButton", "Init"),
-    step("Crafting", "Init"), step("CraftTooltip", "Init"), step("CheatSheet", "Init"), step("Overview", "Init"), step("Mail", "Init"),
+    step("Crafting", "Init"), step("CraftTooltip", "Init"), step("Journey", "Init"), step("CheatSheet", "Init"), step("Overview", "Init"), step("Mail", "Init"),
 }
 
 function ns.Refresh()
@@ -58,6 +58,7 @@ events:SetScript("OnEvent",function(_,event,name)
         ForeverUIProfilesDB=ns.Profiles.Init(ForeverUIProfilesDB)
         ForeverUIAltsDB=ns.CraftStore.Load(ForeverUIAltsDB)
         if ns.SharedKeys then ForeverUISharedKeysDB=ns.SharedKeys.Load(ForeverUISharedKeysDB) end
+        if ns.JourneyModel then ForeverUIJourneyDB=ns.JourneyModel.Load(ForeverUIJourneyDB) end
         if ns.RestedModel then ForeverUIRestedDB=ns.RestedModel.Load(ForeverUIRestedDB) end
     elseif event=="PLAYER_LOGIN" then
         ns.Theme.SetClassAccent(ns.db.classAccent)
@@ -69,6 +70,7 @@ events:SetScript("OnEvent",function(_,event,name)
             elseif message:match("^%s*craft%s*$") then ns.CraftingView.Toggle()
             elseif message:match("^%s*chars%s*$") and ns.Overview then ns.Overview.Toggle()
             elseif message:match("^%s*help%s*$") and ns.CheatSheet then ns.CheatSheet.Toggle()
+            elseif (message:match("^%s*note%s") or message:match("^%s*note$")) and ns.Journey then ns.Journey.Command((message:gsub("^%s*note", "", 1)))
             elseif (message:match("^%s*rested%s") or message:match("^%s*rested$")) and ns.Rested then ns.Rested.Command((message:gsub("^%s*rested", "", 1)))
             else ns.Options.Toggle() end
         end

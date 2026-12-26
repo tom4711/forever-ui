@@ -26,6 +26,7 @@ local function refresh()
             row.button:SetPoint("TOPRIGHT", -24, -(52 + (index - 1) * ROW))
             row.button:SetScript("OnClick", function()
                 if ns.CraftStore.Delete(ForeverUIAltsDB, row.key, current()) then
+                    if ns.Journey then ns.Journey.Forget(row.key) end
                     refresh()
                     if ns.CraftingView then ns.CraftingView.Refresh() end
                 end

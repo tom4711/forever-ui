@@ -860,6 +860,10 @@ local function build()
         function(value) ns.db.cheatSheet.enabled = value end)
     addNumber(col, L.CS_DAYS, 1, 60, L.CS_INVALID_DAYS,
         function() return ns.db.cheatSheet.days end, function(value) ns.db.cheatSheet.days = value end)
+    addCheck(col, L.JN_ENABLE, function() return ns.db.journey.enabled end,
+        function(value) ns.db.journey.enabled = value end)
+    addNumber(col, L.JN_HOURS, 1, 99, L.JN_INVALID_HOURS,
+        function() return ns.db.journey.hours end, function(value) ns.db.journey.hours = value end)
     addCheck(col, L.CS_BAR_ENABLE, function() return ns.db.cheatBar.enabled end,
         function(value) ns.db.cheatBar.enabled = value end)
     addScale(col, "cheatBar", L.CS_TITLE .. " · " .. L.SCALE)

@@ -34,6 +34,7 @@ local fields = {
         crafting = true, overviewLine = true, mailHelper = true, mailDisenchant = true, tooltipCraftedBy = true, tooltipOwned = true},
     reagents = {enabled = true, threshold = true},
     cheatSheet = {enabled = true, days = true}, cheatBar = frame,
+    journey = {enabled = true, hours = true},
     durability = {warn = true, threshold = true},
     minimapButton = {angle = true, collect = true},
     hunter = classLayout("aspectGroup", "petGroup"),

@@ -58,12 +58,19 @@ function M.Load(saved)
 end
 
 local function mark(quest)
-    local finished, count = 0, 0
+    local finished, count, loaded = 0, 0, true
     for _, objective in ipairs(quest.objectives) do
         if objective.finished then finished = finished + 1 end
         count = count + (objective.count or 0)
+        -- Before the quest data arrives the text is missing or lacks its name (" : 0/10").
+        if not objective.text or objective.text:find("^%s*:") then loaded = false end
     end
-    return {finished = finished, count = count}
+    return {finished = finished, count = count, total = #quest.objectives, loaded = loaded}
+end
+
+local function progressed(before, current)
+    if not before.loaded or not current.loaded or before.total ~= current.total then return false end
+    return current.finished > before.finished or current.count > before.count
 end
 
 -- Stores a complete quest log and stamps the quests that moved since `previous`, the
@@ -72,7 +79,7 @@ function M.Observe(entry, previous, quests, now)
     local stored, known, marks = {}, entry.quests or {}, {}
     for _, quest in ipairs(quests) do
         local current, before = mark(quest), previous and previous[quest.id]
-        local moved = previous ~= nil and (not before or current.finished > before.finished or current.count > before.count)
+        local moved = previous ~= nil and (not before or progressed(before, current))
         stored[quest.id] = {title = quest.title, complete = quest.complete == true,
             at = moved and now or known[quest.id] and known[quest.id].at or nil}
         marks[quest.id] = current

@@ -32,6 +32,19 @@ test("the first quest log is a baseline and later progress orders the quests", f
     assert(titles(M.Summary(entry, fourth).recent) == "Q4,Q5,Q1")
 end)
 
+test("objectives that load late are no progress", function()
+    local entry, late = {}, {quest(1, 0), quest(2, 0)}
+    late[1].objectives = {}
+    late[2].objectives[1].text = " : 0/10"
+    local marks = M.Observe(entry, nil, late, 100)
+    local loaded = {quest(1, 7), quest(2, 7)}
+    marks = M.Observe(entry, marks, loaded, 200)
+    assert(#M.Summary(entry, loaded).recent == 0)
+    loaded = {quest(1, 8), quest(2, 7)}
+    M.Observe(entry, marks, loaded, 300)
+    assert(titles(M.Summary(entry, loaded).recent) == "Q1")
+end)
+
 test("the summary separates finished quests and shows open objectives only", function()
     local entry = {zone = "Silberwald", subzone = "Das Grabmal", note = "Stoff farmen"}
     local log = {}

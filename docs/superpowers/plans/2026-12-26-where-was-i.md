@@ -41,8 +41,8 @@
 - `CleanNote(text) -> string or nil`
 - `Due(settings, lastPlayed, now, note) -> boolean`, `settings = {enabled, hours}`
 
-- [ ] Failing tests: baseline sets no progress; higher count, finished objective and accepted quest do; a lower count does not; removed quests vanish; recent is newest first, three at most, without finished ones; ready lists three plus the rest; notes lose links and codes and are cut at 200 UTF-8 characters; due after 8 hours or with a note.
-- [ ] Implement, run, commit.
+- [x] Failing tests: baseline sets no progress; higher count, finished objective and accepted quest do; a lower count does not; removed quests vanish; recent is newest first, three at most, without finished ones; ready lists three plus the rest; notes lose links and codes and are cut at 200 UTF-8 characters; due after 8 hours or with a note.
+- [x] Implement, run, commit.
 
 ### Task 2: Controller
 
@@ -50,8 +50,8 @@
 
 **Produces** (`ns.Journey`): `Init()`, `Summary()`, `SetNote(text)`, `Command(text)`, `Due(now)`, `Forget(key)`. Settings `ns.db.journey = {enabled = true, hours = 8}`.
 
-- [ ] Failing tests: an incomplete log stores nothing; progress is stored; inn, flight and unknown rest state keep the last place, also when the zone event comes first; a reload is never due; notes are stored per character; `Forget` spares the current character.
-- [ ] Implement, run, commit.
+- [x] Failing tests: an incomplete log stores nothing; progress is stored; inn, flight and unknown rest state keep the last place, also when the zone event comes first; a reload is never due; notes are stored per character; `Forget` spares the current character.
+- [x] Implement, run, commit.
 
 ### Task 3: Card, short card and settings
 
@@ -60,5 +60,5 @@
 **Consumes:** `ns.Journey.Summary()`, `ns.Journey.Due(now)`.
 **Produces:** `ns.JourneyView.Render(card, summary or nil, top, left, width) -> height`; `ns.CheatSheet.ShowJourney()`, `ns.CheatSheet.Toggle()` always ends in the full card; `snapshot.journey`, `snapshot.short`.
 
-- [ ] Failing tests: section above the spells without overlap; empty lines are missing; unreadable log is named; Enter, Escape and "Erledigt"; typed text survives a redraw; short card hides spells and offers "Zauber zeigen"; short card appears by hours, by note and without a spell book, not on reload or in combat; the short card does not mark new spells as seen.
-- [ ] Implement, run the whole suite, `luac -p`, commit.
+- [x] Failing tests: section above the spells without overlap; empty lines are missing; unreadable log is named; Enter, Escape and "Erledigt"; typed text survives a redraw; short card hides spells and offers "Zauber zeigen"; short card appears by hours, by note and without a spell book, not on reload or in combat; the short card does not mark new spells as seen.
+- [x] Implement, run the whole suite, `luac -p`, commit.

@@ -59,6 +59,7 @@ local function world(options, body)
             Show = function(snapshot) shown = snapshot end, Hide = function() shown = nil end,
             IsShown = function() return shown ~= nil end, RefreshBar = function(snapshot) bar = snapshot or false end,
         }
+        ns.Journey = options.journey and {Summary = function() return {recent = {}} end, Due = function() return options.journey == "due" end}
         ns.CheatSheet.Init()
         body({ns = ns, db = ns.db.cheatSheet, shown = function() return shown end, bar = function() return bar end,
             run = function() local pending = timers; timers = {}; for _, fn in ipairs(pending) do fn() end end,
@@ -185,5 +186,34 @@ test("the narrow bar only gets data while it is switched on", function()
         w.ns.db.cheatBar.enabled = true
         w.ns.CheatSheet.Refresh()
         assert(w.bar().sheet.sections[1].key == "SINGLE")
+    end)
+end)
+
+test("the short card appears when only the journey is due and leaves new spells new", function()
+    local recent = {lastPlayed = 1000000 - 60, seen = {["Serpent Sting"] = true}}
+    world({book = {1}, saved = recent, journey = "idle"}, function(w) w.run(); assert(not w.shown()) end)
+    world({book = {1}, saved = recent, journey = "due", combat = true}, function(w) w.run(); assert(not w.shown()) end)
+    world({book = {1}, saved = recent, journey = "due"}, function(w)
+        w.run()
+        assert(w.shown().short and w.shown().journey)
+        w.learn({1, 2})
+        w.ns.CheatSheet.JourneyChanged()
+        assert(w.shown().short, "a redraw keeps the short card")
+        w.emit("PLAYER_LOGOUT")
+        assert(not w.db.seen["Arcane Shot"])
+        w.ns.CheatSheet.Toggle()
+        assert(w.shown() and not w.shown().short, "help opens the full card")
+        w.ns.CheatSheet.Toggle()
+        assert(not w.shown())
+        w.ns.CheatSheet.JourneyChanged()
+        assert(not w.shown(), "changes do not open the card")
+    end)
+end)
+
+test("the full card wins and the short card does not need the spell book", function()
+    world({book = {1}, journey = "due"}, function(w) w.run(); assert(w.shown() and not w.shown().short) end)
+    world({journey = "due"}, function(w)
+        for _ = 1, 10 do w.run() end
+        assert(w.shown().short)
     end)
 end)

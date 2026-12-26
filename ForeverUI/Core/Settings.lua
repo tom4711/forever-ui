@@ -186,6 +186,10 @@ function ns.Settings.Load(saved)
             if type(name) == "string" and value == true then result.cheatSheet.seen[name] = true end
         end
     end
+    local journey = tableOrEmpty(saved.journey)
+    local hours = journey.hours
+    if not finite(hours) or hours < 1 or hours > 99 then hours = 8 end
+    result.journey = {enabled = boolean(journey.enabled, true), hours = math.floor(hours)}
     result.cheatBar = module(saved.cheatBar, -190)
     result.cheatBar.enabled = boolean(tableOrEmpty(saved.cheatBar).enabled, false)
     local reagents = tableOrEmpty(saved.reagents)

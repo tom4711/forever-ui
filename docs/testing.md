@@ -307,6 +307,18 @@ Im Spiel zu prüfen:
 - Priesterin und Paladin: „Heilen in der Gruppe“ nennt Zauber, Klick und Taste der Heilplätze.
 - Texte sind nicht abgeschnitten; die Karte passt auf den Bildschirm.
 
+## „Wo war ich?“
+
+Neue Dateien unter `Modules/Journey/` und neue Speichervariable `ForeverUIJourneyDB`: Der Client braucht einen Neustart. Offline geprüft sind Reihenfolge der Quests, unvollständiges Questlog, Gasthaus und Flug, Notizfeld und wann welche Karte erscheint.
+
+Im Spiel zu prüfen:
+- `/fui help`: Oben steht „Wo war ich?“. Die Zahlen offener und fertiger Quests stimmen mit dem Questlog überein, auch mit eingeklappten Überschriften. Steht dort dauerhaft „gerade nicht lesbar“: `/run local q=C_QuestLog print(q.GetNumQuestLogEntries()) for i=1,3 do local n=q.GetInfo(i) print(n and n.title,n and n.isHeader) end`
+- Ein Questziel voranbringen: Die Quest steht danach unter „Zuletzt an“ mit dem richtigen Zählerstand auf Deutsch. Direkt nach dem Update ist diese Zeile leer.
+- „Unterwegs“ nennt nach Ruhestein, Flug und Ausloggen im Gasthaus weiter das Gebiet, in dem du gespielt hast.
+- Notiz tippen: Enter und ein Schließen der Karte speichern, Esc verwirft die Änderung, „Erledigt“ löscht. `/fui note Stoff farmen` speichert ohne Karte.
+- Mit Notiz ausloggen und wieder einloggen: Nach etwa drei Sekunden erscheint nur „Wo war ich?“. „Zauber zeigen“ öffnet die ganze Karte. Bei `/reload` und im Kampf erscheint nichts.
+- Lange Questnamen und Ziele laufen nicht ineinander; die Karte passt auf den Bildschirm.
+
 ## Gleiche Taste, gleiche Aufgabe
 
 Neue Datei `Core/SharedKeys.lua` und neue Speichervariable `ForeverUISharedKeysDB`: Der Client braucht einen Neustart. Offline geprüft sind Zauberwahl je Klasse, Vorrang der eigenen Taste, Konflikte und das Verhalten im Kampf.

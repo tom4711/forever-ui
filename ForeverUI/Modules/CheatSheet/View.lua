@@ -12,7 +12,7 @@ local RIGHT = {BEFORE = true, EMERGENCY = true, SOON = true}
 local AUTOMATIC = {[6603] = true, [75] = true}
 local ICON, STEP = 34, 40
 
-local card, title, last, notice, barButton
+local card, title, last, notice, barButton, spellsButton
 local headings, lines = {}, {}
 local bar, barIcons = nil, {}
 
@@ -108,6 +108,9 @@ local function build()
         ns.CheatSheet.Refresh()
         if ns.Options then ns.Options.Refresh() end
     end)
+    spellsButton = UI.Button(card, L.JN_SPELLS, 170)
+    spellsButton:SetPoint("BOTTOMRIGHT", -MARGIN, 14)
+    spellsButton:SetScript("OnClick", function() ns.CheatSheet.Toggle() end)
 end
 
 local function header(snapshot)
@@ -126,7 +129,8 @@ local function header(snapshot)
     elseif days < 1 then last:SetText(L.CS_LAST_TODAY)
     else last:SetText(L.CS_LAST_PLAYED:format(days == 1 and L.CS_LAST_DAY or L.CS_LAST_DAYS:format(days))) end
 
-    if not snapshot.readable then notice:SetText(L.CS_BOOK_UNREADABLE)
+    if snapshot.short then notice:SetText("")
+    elseif not snapshot.readable then notice:SetText(L.CS_BOOK_UNREADABLE)
     elseif not snapshot.hasList then notice:SetText(L.CS_NO_LIST)
     elseif #snapshot.sheet.unreadable > 0 then notice:SetText(L.CS_SPELLS_UNREADABLE:format(table.concat(snapshot.sheet.unreadable, ", ")))
     elseif snapshot.defaultSpec and spec then notice:SetText(L.CS_DEFAULT_SPEC:format(spec))
@@ -152,7 +156,12 @@ function View.Show(snapshot)
     if not card then build() end
     header(snapshot)
     barButton.label:SetText(ns.db.cheatBar.enabled and ns.L.CS_BAR_HIDE or ns.L.CS_BAR_SHOW)
-    local items, height = View.Layout(snapshot.sheet)
+    barButton:SetShown(not snapshot.short)
+    spellsButton:SetShown(snapshot.short == true)
+    local width = COLUMN_WIDTH * 2 + COLUMN_GAP
+    local top = HEADER_HEIGHT
+    if ns.JourneyView then top = top + ns.JourneyView.Render(card, snapshot.journey, top, MARGIN, width) end
+    local items, height = View.Layout(snapshot.short and {sections = {}} or snapshot.sheet)
     local usedHeadings, usedLines = 0, 0
     for _, item in ipairs(items) do
         local target
@@ -168,13 +177,13 @@ function View.Show(snapshot)
             target:SetText(ns.L["CS_" .. item.section.key])
         end
         target:ClearAllPoints()
-        target:SetPoint("TOPLEFT", card, "TOPLEFT", MARGIN + (item.column - 1) * (COLUMN_WIDTH + COLUMN_GAP), item.y - HEADER_HEIGHT)
+        target:SetPoint("TOPLEFT", card, "TOPLEFT", MARGIN + (item.column - 1) * (COLUMN_WIDTH + COLUMN_GAP), item.y - top)
         target:Show()
     end
     for index = usedHeadings + 1, #headings do headings[index]:Hide() end
     for index = usedLines + 1, #lines do lines[index]:Hide() end
-    height = HEADER_HEIGHT + height + FOOTER_HEIGHT
-    card:SetSize(MARGIN * 2 + COLUMN_WIDTH * 2 + COLUMN_GAP, height)
+    height = top + height + FOOTER_HEIGHT
+    card:SetSize(MARGIN * 2 + width, height)
     local screen = R.Number(R.Call(UIParent.GetHeight, UIParent))
     card:SetScale(screen and screen > 0 and math.min(1, screen * 0.95 / height) or 1)
     card:Show()

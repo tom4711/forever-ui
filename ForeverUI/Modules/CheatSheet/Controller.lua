@@ -7,6 +7,8 @@ ns.CheatSheet = CheatSheet
 local START_DELAY, START_ATTEMPTS = 3, 10
 local initialised, previousPlayed, pending, dirty = false, nil, false, false
 local acknowledged = {}
+-- The short card only holds "Where was I?".
+local short = false
 
 -- Spells behind Forever UI's own keys (any rank).
 local OWN_KEYS = {
@@ -120,21 +122,35 @@ function CheatSheet.Snapshot()
     return snapshot
 end
 
-local function show()
+local function show(onlyJourney)
     local snapshot = CheatSheet.Snapshot()
-    for name in pairs(snapshot.known or {}) do acknowledged[name] = true end
+    snapshot.journey = ns.Journey and ns.Journey.Summary()
+    short = onlyJourney == true and snapshot.journey ~= nil
+    snapshot.short = short
+    if not short then
+        for name in pairs(snapshot.known or {}) do acknowledged[name] = true end
+    end
     ns.CheatSheetView.Show(snapshot)
 end
 
 function CheatSheet.Toggle()
-    if ns.CheatSheetView.IsShown() then ns.CheatSheetView.Hide() else show() end
+    if ns.CheatSheetView.IsShown() and not short then ns.CheatSheetView.Hide() else show() end
+end
+
+function CheatSheet.ShowJourney()
+    show(true)
+end
+
+-- Quests, place or note changed while the card may be open.
+function CheatSheet.JourneyChanged()
+    if initialised and ns.CheatSheetView.IsShown() and not InCombatLockdown() then show(short) end
 end
 
 function CheatSheet.Refresh()
     if not initialised then return end
     dirty = false
     local bar = ns.db.cheatBar.enabled
-    if ns.CheatSheetView.IsShown() then show() end
+    if ns.CheatSheetView.IsShown() then show(short) end
     ns.CheatSheetView.RefreshBar(bar and CheatSheet.Snapshot() or nil)
 end
 
@@ -150,10 +166,16 @@ local function schedule()
     end)
 end
 
+local function showJourneyIfDue()
+    if InCombatLockdown() or ns.CheatSheetView.IsShown() then return end
+    if ns.Journey and ns.Journey.Due(now()) then show(true) end
+end
+
 local function start(attempt)
     local known = R.SpellBook()
     if not known then
-        if attempt < START_ATTEMPTS then C_Timer.After(START_DELAY, function() start(attempt + 1) end) end
+        if attempt < START_ATTEMPTS then C_Timer.After(START_DELAY, function() start(attempt + 1) end)
+        else showJourneyIfDue() end
         return
     end
     local state = ns.db.cheatSheet
@@ -164,6 +186,7 @@ local function start(attempt)
     local _, count = Model.New(known, state.seen)
     if ns.db.cheatBar.enabled then CheatSheet.Refresh() end
     if not InCombatLockdown() and not ns.CheatSheetView.IsShown() and Model.Due(state, now(), count) then show() end
+    showJourneyIfDue()
 end
 
 function CheatSheet.Init()

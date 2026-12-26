@@ -1,6 +1,6 @@
 # Forever UI – „Wo war ich?“
 
-Stand: 26. Dezember 2026. Entwurf, noch nicht freigegeben. Mit *(Vorschlag)* markierte Punkte hat Claude entschieden; Thomas prüft sie beim Lesen.
+Stand: 26. Dezember 2026. Von Thomas am selben Tag freigegeben, beide Phasen. Mit *(Vorschlag)* markierte Punkte hat Claude entschieden.
 
 ## Warum
 

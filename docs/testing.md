@@ -319,6 +319,12 @@ Im Spiel zu prüfen:
 - Mit Notiz ausloggen und wieder einloggen: Nach etwa drei Sekunden erscheint nur „Wo war ich?“. „Zauber zeigen“ öffnet die ganze Karte. Bei `/reload` und im Kampf erscheint nichts.
 - Lange Questnamen und Ziele laufen nicht ineinander; die Karte passt auf den Bildschirm.
 
+Übersicht (`/fui chars`, `/reload` reicht):
+- Unter jedem Charakter stehen Notiz (gold), letztes Gebiet und Zahl der fertigen Quests. Charaktere, die seit dem Update nicht eingeloggt waren, zeigen noch nichts.
+- Rechtsklick auf eine Zeile öffnet das Notizfeld an dieser Stelle; ein Klick hinein setzt den Cursor und öffnet nicht die Herstellung. Enter speichert, Esc verwirft.
+- Notiz für einen anderen Charakter schreiben und umloggen: Dort erscheint „Wo war ich?“ mit der Notiz.
+- Der Tooltip nennt „Zuletzt an“ und „Fertig“. Lange Notizen brechen um, ohne in die nächste Zeile zu laufen.
+
 ## Gleiche Taste, gleiche Aufgabe
 
 Neue Datei `Core/SharedKeys.lua` und neue Speichervariable `ForeverUISharedKeysDB`: Der Client braucht einen Neustart. Offline geprüft sind Zauberwahl je Klasse, Vorrang der eigenen Taste, Konflikte und das Verhalten im Kampf.

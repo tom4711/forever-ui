@@ -86,3 +86,13 @@ test("broken saved data is dropped, valid data stays", function()
     assert(db.characters.B == nil and db.characters.A.zone == nil and db.characters.A.quests.k == nil)
     assert(db.characters.A.quests[1] == nil and db.characters.A.quests[2].at == 5)
 end)
+
+test("a stored entry lists the last and the finished quests of another character", function()
+    assert(M.Stored(nil) == nil and M.Stored({quests = {}}) == nil)
+    local s = M.Stored({note = "Leder verkaufen", zone = "Silberwald", subzone = "Das Grabmal", quests = {
+        [1] = {title = "A", at = 5}, [2] = {title = "B", at = 9}, [3] = {title = "C", at = 7}, [4] = {title = "D", at = 6}, [5] = {title = "E"},
+        [6] = {title = "Z", complete = true}, [7] = {title = "Y", complete = true, at = 1}, [8] = {title = "X", complete = true},
+        [9] = {title = "W", complete = true}}})
+    assert(titles(s.recent) == "B,C,D" and titles(s.ready) == "W,X,Y" and s.moreReady == 1)
+    assert(s.open == 5 and s.finished == 4 and s.note == "Leder verkaufen" and s.subzone == "Das Grabmal")
+end)

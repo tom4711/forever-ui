@@ -119,6 +119,30 @@ function M.Summary(entry, quests)
     return summary
 end
 
+-- The last known state of a character that is not logged in, or nil when nothing is known.
+function M.Stored(entry)
+    if not entry then return nil end
+    local open, ready = {}, {}
+    for _, quest in pairs(entry.quests or {}) do
+        local list = quest.complete and ready or open
+        list[#list + 1] = quest
+    end
+    if not entry.note and not entry.zone and #open + #ready == 0 then return nil end
+    local function byTitle(a, b) return a.title < b.title end
+    table.sort(ready, byTitle)
+    table.sort(open, function(a, b)
+        if a.at ~= b.at then return (a.at or 0) > (b.at or 0) end
+        return byTitle(a, b)
+    end)
+    local stored = {note = entry.note, zone = entry.zone, subzone = entry.subzone, open = #open, finished = #ready,
+        recent = {}, ready = {}, moreReady = math.max(#ready - LIST_LIMIT, 0)}
+    for index = 1, LIST_LIMIT do
+        if open[index] and open[index].at then stored.recent[index] = {title = open[index].title} end
+        if ready[index] then stored.ready[index] = {title = ready[index].title} end
+    end
+    return stored
+end
+
 function M.Due(settings, lastPlayed, now, note)
     if not settings.enabled then return false end
     if note then return true end

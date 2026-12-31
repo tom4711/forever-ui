@@ -128,3 +128,15 @@ test("deleting a character forgets its entry but not the current one", function(
         assert(ForeverUIJourneyDB.characters.Otto == nil and w.entry().note == "a")
     end)
 end)
+
+test("other characters are listed and get notes, even without an entry", function()
+    world({saved = {version = 1, characters = {Otto = {zone = "Orgrimmar"}}}}, function(w)
+        w.ns.Journey.SetNote("Leder verkaufen", "Otto")
+        w.ns.Journey.SetNote("Bergbau", "Pixie")
+        local all = w.ns.Journey.All()
+        assert(all.Otto.note == "Leder verkaufen" and all.Otto.zone == "Orgrimmar" and all.Pixie.note == "Bergbau")
+        assert(w.entry().note == nil)
+        w.ns.db.journey.enabled = false
+        assert(next(w.ns.Journey.All()) == nil)
+    end)
+end)

@@ -27,7 +27,7 @@ end
 local function withOverview(options, body)
     local all, printed, timers, hooks = {}, {}, {}, {}
     local color = {1, 1, 1}
-    local ns = {db = {comfort = {crafting = true, overviewLine = true}},
+    local ns = {db = {journey = {enabled = true}, comfort = {crafting = true, overviewLine = true}},
         Print = function(message) printed[#printed + 1] = message end,
         Theme = {muted = color, text = color, goldLight = color, good = color, quest = color, gold = color},
         Rested = {Others = function() return options.rested or {} end}}
@@ -50,6 +50,12 @@ local function withOverview(options, body)
             "Modules/Overview/Model.lua", "Modules/Overview/Controller.lua", "Modules/Overview/View.lua",
             "Modules/Crafting/View.lua"}) do loadAddon(file, ns) end
         ns.Crafting = {CurrentKey = function() return "Ylva-R" end, OnChange = function() end}
+        ns.Journey = options.journeys and {All = function() return options.journeys end,
+            SetNote = function(note, key)
+                options.journeys[key] = options.journeys[key] or {recent = {}, ready = {}, moreReady = 0, open = 0, finished = 0}
+                options.journeys[key].note = note ~= "" and note or nil
+                options.saves = (options.saves or 0) + 1
+            end}
         ns.CraftItems = {Info = function(id) return {id = id, name = "Leichtes Leder"} end}
         ns.CraftList = {Build = function(_, key)
             ns.built = key
@@ -146,5 +152,65 @@ test("the login line stays quiet on reload, when switched off and without news",
         login(ns, ui, true)
         ui.timers[1]()
         assert(#ui.printed == 0)
+    end)
+end)
+
+local function journey(changes)
+    local value = {recent = {}, ready = {}, moreReady = 0, open = 0, finished = 0}
+    for key, change in pairs(changes) do value[key] = change end
+    return value
+end
+local function rowOf(ui, key)
+    for _, w in ipairs(ui.all) do if rawget(w, "row") and w.row.key == key then return w end end
+end
+
+test("a row says what is noted, where the character was and what is finished", function()
+    withOverview({}, function(ns)
+        local line = ns.OverviewView.JourneyLine
+        assert(line(journey({note = "Leder verkaufen", zone = "Silberwald", subzone = "Das Grabmal", finished = 3}))
+            == "|cffffd16bLeder verkaufen|r · Silberwald · 3 Quests fertig")
+        assert(line(journey({finished = 1})) == "1 Quest fertig" and line(journey({})) == "" and line(nil) == "")
+    end)
+    withOverview({journeys = {["Thyra-R"] = journey({zone = "Silberwald"})}}, function(ns, ui)
+        ns.Overview.Toggle()
+        assert(ui.shows("Silberwald"))
+    end)
+end)
+
+test("a right click edits the note of any character", function()
+    local options = {journeys = {["Thyra-R"] = journey({note = "Alt"})}}
+    withOverview(options, function(ns, ui)
+        ns.Overview.Toggle()
+        local row = rowOf(ui, "Thyra-R")
+        row.OnClick(row, "RightButton")
+        local input
+        for _, w in ipairs(ui.all) do if rawget(w, "OnEditFocusLost") then input = w end end
+        assert(input.shown and input.text == "Alt" and ns.built ~= nil and not ui.shows("Für: "), "no crafting page")
+        rawset(input, "GetText", function() return input.text end)
+        rawset(input, "ClearFocus", function() input.OnEditFocusLost(input) end)
+        input.text = "Weg"
+        input.OnEscapePressed(input)
+        assert(not input.shown and options.saves == nil and ui.shows("Alt"))
+        row.OnClick(row, "RightButton")
+        input.text = "Neu"
+        ns.CraftingView.Refresh()
+        assert(input.shown and input.text == "Neu", "a redraw keeps the typed text")
+        input.OnEnterPressed(input)
+        assert(not input.shown and options.saves == 1 and ui.shows("Neu"))
+        local other = rowOf(ui, "Ylva-R")
+        other.OnClick(other, "RightButton")
+        input.text = "Sumpf"
+        input.OnEnterPressed(input)
+        assert(options.journeys["Ylva-R"].note == "Sumpf" and ui.shows("Sumpf"))
+    end)
+end)
+
+test("without the journey a right click does nothing", function()
+    withOverview({}, function(ns, ui)
+        ns.Overview.Toggle()
+        local row = rowOf(ui, "Thyra-R")
+        row.OnClick(row, "RightButton")
+        assert(not ui.shows("Für: "))
+        for _, w in ipairs(ui.all) do assert(not (rawget(w, "OnEditFocusLost") and w.shown)) end
     end)
 end)

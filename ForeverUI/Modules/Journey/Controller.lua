@@ -24,9 +24,9 @@ local function now()
     return R.Number(R.Call(time))
 end
 
--- The stored entry of the current character, or nil without a database or name.
-local function current()
-    local key = ns.Crafting and ns.Crafting.CurrentKey()
+-- The stored entry of a character, the current one without a key; nil without a database or name.
+local function entryOf(key)
+    key = key or ns.Crafting and ns.Crafting.CurrentKey()
     if type(ForeverUIJourneyDB) ~= "table" or not key then return nil end
     local entry = ForeverUIJourneyDB.characters[key]
     if not entry then
@@ -35,6 +35,8 @@ local function current()
     end
     return entry
 end
+
+local function current() return entryOf() end
 
 local function objectives(id)
     local list = {}
@@ -113,8 +115,17 @@ function Journey.Due(stamp)
     return login and Model.Due(ns.db.journey, ns.db.cheatSheet.lastPlayed, stamp, entry and entry.note)
 end
 
-function Journey.SetNote(note)
-    local entry = current()
+-- {[key] = stored state} of every character, empty while the section is switched off.
+function Journey.All()
+    local all = {}
+    if not ns.db.journey.enabled or type(ForeverUIJourneyDB) ~= "table" then return all end
+    for key, entry in pairs(ForeverUIJourneyDB.characters) do all[key] = Model.Stored(entry) end
+    return all
+end
+
+-- Without a key the note belongs to the current character.
+function Journey.SetNote(note, key)
+    local entry = entryOf(key)
     if not entry then return false end
     entry.note = Model.CleanNote(note)
     changed()

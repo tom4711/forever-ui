@@ -31,7 +31,7 @@ function Overview.Rows()
             loading = math.max(loading, lists[key].loading or 0)
         end
     end
-    return ns.OverviewModel.Rows({characters = stored, rested = rested, lists = lists, now = now,
+    return ns.OverviewModel.Rows({characters = stored, rested = rested, journeys = ns.Journey and ns.Journey.All(), lists = lists, now = now,
         current = ns.Crafting and ns.Crafting.CurrentKey(),
         coverage = now and ns.CraftCoverage.Rows(stored, now) or nil}), loading
 end

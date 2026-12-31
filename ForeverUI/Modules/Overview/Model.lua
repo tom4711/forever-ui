@@ -85,10 +85,11 @@ local function before(a, b)
 end
 
 -- input: characters (crafting store), rested ({[key] = {name, level, estimate}}), lists
--- ({[key] = CraftList result}), coverage (CraftCoverage rows), current (key), now.
+-- ({[key] = CraftList result}), journeys ({[key] = JourneyModel.Stored result}), coverage (CraftCoverage rows), current (key), now.
 function M.Rows(input)
     local now = number(input.now)
     local characters, rested, lists = input.characters or {}, input.rested or {}, input.lists or {}
+    local journeys = input.journeys or {}
     local rows, byKey = {}, {}
     local function add(key)
         if byKey[key] then return end
@@ -96,7 +97,7 @@ function M.Rows(input)
         local rest = rested[key] or {}
         local row = {key = key, name = shortName(text(character.name) or text(rest.name) or key),
             level = number(character.level) or number(rest.level), class = text(character.class),
-            current = key == input.current, rested = rest.estimate, mail = mailLeft(character, now),
+            current = key == input.current, rested = rest.estimate, journey = journeys[key], mail = mailLeft(character, now),
             upgrades = 0, upgradeNames = {}, gives = {}, stale = {}, gaps = {}}
         for _, entry in ipairs(lists[key] and lists[key].upgrades or {}) do
             if entry.status.state == 1 then
@@ -109,6 +110,7 @@ function M.Rows(input)
     end
     for key in pairs(characters) do add(key) end
     for key in pairs(rested) do add(key) end
+    for key in pairs(journeys) do add(key) end
     for key, gives in pairs(givesByCharacter(lists)) do
         if byKey[key] then byKey[key].gives = gives end
     end

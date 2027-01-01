@@ -159,6 +159,11 @@ function ns.Settings.Load(saved)
     result.actionBars = appearance(saved.actionBars, 0.25)
     result.actionBars.hideEmpty = boolean(tableOrEmpty(saved.actionBars).hideEmpty, false)
     result.inventory = appearance(saved.inventory, 0.92)
+    -- opacity is the map's visibility while the mouse is elsewhere.
+    local minimap = tableOrEmpty(saved.minimap)
+    result.minimap = appearance(minimap, 1)
+    result.minimap.enabled = boolean(minimap.enabled, true)
+    result.minimap.hideButtons = boolean(minimap.hideButtons, true)
     local comfort = tableOrEmpty(saved.comfort)
     result.comfort = {
         autoRepair = boolean(comfort.autoRepair, false),

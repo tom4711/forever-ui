@@ -27,10 +27,10 @@ local function scale(parent,moduleName,label,y)
         end)
     end
 end
-local function opacity(parent, config, y, apply)
+local function opacity(parent, config, y, apply, text)
     local label = UI.Text(parent, 13, T.text)
     label:SetPoint("TOPLEFT", 24, y)
-    label:SetText(ns.L.BACKGROUND_OPACITY)
+    label:SetText(text or ns.L.BACKGROUND_OPACITY)
     local value = UI.Text(parent, 13, T.goldLight)
     value:SetPoint("TOPRIGHT", -24, y)
     local slider = CreateFrame("Slider", nil, parent)
@@ -893,6 +893,13 @@ local function build()
         function(value) ns.db.actionBars.hideEmpty = value end)
     add(col, 52, function(p, y) opacity(p, ns.db.actionBars, y - 6, ns.ActionBars.Refresh) end)
     section(col, L.MINIMAP)
+    addCheck(col, L.STYLE_MINIMAP, function() return ns.db.minimap.enabled end,
+        function(value) ns.db.minimap.enabled = value end)
+    addCheck(col, L.MINIMAP_HIDE_BUTTONS, function() return ns.db.minimap.hideButtons end,
+        function(value) ns.db.minimap.hideButtons = value end)
+    add(col, 52, function(p, y)
+        opacity(p, ns.db.minimap, y - 6, function() if ns.MinimapSkin then ns.MinimapSkin.Refresh() end end, L.MINIMAP_OPACITY)
+    end)
     addCheck(col, L.MINIMAP_COLLECT_ADDONS, function() return ns.db.minimapButton.collect end,
         function(value) ns.db.minimapButton.collect = value end)
 

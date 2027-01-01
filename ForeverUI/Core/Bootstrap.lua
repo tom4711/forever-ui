@@ -12,7 +12,7 @@ local function step(name, method, key)
 end
 
 local refreshSteps = {
-    step("Layout", "Refresh"), step("MinimapMenu", "Refresh"), step("Preview", "Refresh"),
+    step("Layout", "Refresh"), step("MinimapSkin", "Refresh"), step("MinimapMenu", "Refresh"), step("Preview", "Refresh"),
     step("Hunter", "Refresh"), step("Paladin", "Refresh"), step("Warlock", "Refresh"), step("Priest", "Refresh"),
     step("Healing", "Refresh"), step("SharedKeys", "Refresh"),
     step("ClassSupport", "Refresh"), step("Reagents", "Refresh"), step("Player", "Refresh"), step("Durability", "Refresh"), step("Target", "Refresh"),
@@ -30,7 +30,7 @@ local initSteps = {
     step("ClassSupport", "Init"), step("Reagents", "Init"), step("Player", "Init"), step("Durability", "Init"), step("Target", "Init"),
     step("Party", "Init"), step("Raid", "Init"), step("Talents", "Init"), step("ActionBars", "Init"), step("Inventory", "Init"), step("Merchant", "Init"),
     step("ItemTooltips", "Init"), step("UnitFrameAppearance", "Init"), step("Companion", "Init"),
-    step("CastBar", "Init"), step("Rested", "Init"), step("XP", "Init"), step("MinimapButton", "Init"),
+    step("CastBar", "Init"), step("Rested", "Init"), step("XP", "Init"), step("MinimapButton", "Init"), step("MinimapSkin", "Init"),
     step("Crafting", "Init"), step("CraftTooltip", "Init"), step("Journey", "Init"), step("CheatSheet", "Init"), step("Overview", "Init"), step("Mail", "Init"),
 }
 

@@ -29,20 +29,24 @@ local function stroke(frame, inset, color, thickness, opacity)
     local right=UI.Rect(frame,color,"BORDER",opacity)
     right:SetPoint("TOPRIGHT",-inset,-inset);right:SetPoint("BOTTOMRIGHT",-inset,inset);right:SetWidth(thickness)
 end
-function UI.Decorate(frame)
-    local bg=UI.Rect(frame,T.background,"BACKGROUND");bg:SetAllPoints()
+-- The outer six pixels of a panel: gold edge and corner jewels, open in the middle.
+function UI.DecorateBorder(frame)
     stroke(frame,0,{0.055,0.035,0.01,1},5)
     stroke(frame,2,"dark",3)
     stroke(frame,3,"edge",1)
     stroke(frame,5,"shadow",1)
-    stroke(frame,7,{0.04,0.15,0.17,1},1)
-    local sheen=UI.Rect(frame,{0.22,0.35,0.33,0.12},"BACKGROUND")
-    sheen:SetPoint("TOPLEFT",9,-9);sheen:SetPoint("TOPRIGHT",-9,-9);sheen:SetHeight(3)
     for _,point in ipairs({"TOPLEFT","TOPRIGHT","BOTTOMLEFT","BOTTOMRIGHT"}) do
         local corner=UI.Rect(frame,"dark","OVERLAY");corner:SetSize(10,10);corner:SetPoint(point,frame,point,0,0)
         corner:SetRotation(math.pi/4)
         local jewel=UI.Rect(frame,"edge","OVERLAY");jewel:SetSize(5,5);jewel:SetPoint("CENTER",corner,"CENTER");jewel:SetRotation(math.pi/4)
     end
+end
+function UI.Decorate(frame)
+    local bg=UI.Rect(frame,T.background,"BACKGROUND");bg:SetAllPoints()
+    UI.DecorateBorder(frame)
+    stroke(frame,7,{0.04,0.15,0.17,1},1)
+    local sheen=UI.Rect(frame,{0.22,0.35,0.33,0.12},"BACKGROUND")
+    sheen:SetPoint("TOPLEFT",9,-9);sheen:SetPoint("TOPRIGHT",-9,-9);sheen:SetHeight(3)
 end
 function UI.DecorateControl(frame)
     local bg=UI.Rect(frame,T.inset,"BACKGROUND");bg:SetAllPoints()

@@ -6,8 +6,14 @@ local function updatePosition(button,angle)
     angle=angle or ns.db.minimapButton.angle
     local radians=math.rad(angle)
     local radius=Minimap:GetWidth()/2+4
+    local x,y=math.cos(radians),math.sin(radians)
+    if ns.MinimapSkin and ns.MinimapSkin.IsSquare() then
+        -- Push the point on the circle out to the square's edge.
+        local longest=math.max(math.abs(x),math.abs(y))
+        x,y=x/longest,y/longest
+    end
     button:ClearAllPoints()
-    button:SetPoint("CENTER",Minimap,"CENTER",math.cos(radians)*radius,math.sin(radians)*radius)
+    button:SetPoint("CENTER",Minimap,"CENTER",x*radius,y*radius)
 end
 
 function ns.MinimapButton.Refresh()

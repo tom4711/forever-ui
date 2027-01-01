@@ -36,6 +36,7 @@ local fields = {
     cheatSheet = {enabled = true, days = true}, cheatBar = frame,
     journey = {enabled = true, hours = true},
     durability = {warn = true, threshold = true},
+    minimap = {enabled = true, hideButtons = true, opacity = true},
     minimapButton = {angle = true, collect = true},
     hunter = classLayout("aspectGroup", "petGroup"),
     paladin = classLayout("auraGroup", "blessingGroup", "weaponGroup", "macroGroup", "friendlyGroup"),

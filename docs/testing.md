@@ -356,3 +356,16 @@ Im Spiel zu prüfen (`/reload` reicht):
 - Der Klickbereich neben dem Porträt und angedockte Klassengruppen folgen dem Rahmen.
 - Im Kampf ändert sich die Größe nicht und es gibt keine Meldung über eine blockierte Aktion; nach dem Kampf passt sie wieder.
 - Steht der Rahmen unten am Bildschirmrand, bleibt er vollständig sichtbar.
+
+## Eckige Minikarte
+
+Neue Datei: **Client komplett neu starten**, `/reload` reicht nicht. Die Frame-Namen stammen aus Blizzards veröffentlichtem Forever-Quelltext. Offline geprüft sind Anordnung, Ausblenden, Zurücksetzen und das Warten auf das Kampfende gegen nachgebaute Rahmen, nicht das Bild im Client.
+
+- Die Karte ist bis in die Ecken gefüllt und hat den Goldrahmen; der runde Blizzard-Ring ist weg. Auch nach einem Zonenwechsel und in einem Gebäude.
+- Maus auf die Karte: Gebietsleiste, Verfolgung, Kalender, Addon-Liste und der Forever-UI-Knopf blenden ein. Maus weg: sie blenden aus, Post-Symbol und Uhr bleiben. Ist ein Menü offen (Verfolgung, Addon-Symbole), bleibt alles sichtbar.
+- Regler auf 30 % und auf 0 %: Verblassen auch der Spielerpfeil und die Punkte auf der Karte oder nur der Untergrund?
+- Bearbeitungsmodus: Größe auf 70 % und 150 % stellen, Karte verschieben, „Kopfzeile darunter“ umschalten. Leiste und Rahmen passen weiter.
+- „Minikarte drehen“ ein- und ausschalten: Die Karte bleibt eckig.
+- Schalter aus: Die Karte sieht wieder aus wie von Blizzard, auch nach einer Größenänderung im Bearbeitungsmodus.
+- Im Kampf ein- und ausblenden und die Größe ändern: keine Meldung über eine blockierte Aktion.
+- Ein Klick in die Ecken setzt keinen Ping; Blizzard prüft dort weiter den Kreis.

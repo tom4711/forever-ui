@@ -31,6 +31,7 @@ Enthalten sind Reagenzien- und Haltbarkeitswarnungen, die zusätzlichen XP-Toolt
 - Schlachtzugsrahmen: Im Schlachtzug zeigen kleine Kacheln je Gruppe eine Spalte: Name in Klassenfarbe, Leben, roter oder goldener Rand bei Bedrohung, eine fehlende eigene Stärkung, ein Schwächungszauber, den du entfernen kannst, und blass bei zu großer Entfernung. Ein Klick wählt oder heilt wie bei den Gruppenkarten. Blizzards Schlachtzugsrahmen lassen sich dabei ausblenden. Ein- und ausschalten unter **Allgemein → Schlachtzugsrahmen**; am Anfang gilt die Einstellung deiner Gruppenkarten.
 - Ziel- und Gruppenrahmen, eigene Zauberleiste, Aussehen von Aktionsleisten, Taschen sowie Schlachtzugs- und Gegnerrahmen, jeweils einzeln einschaltbar.
 - Komfort: automatisch reparieren, graue Gegenstände verkaufen (ein Stapel nach dem anderen, damit der Server keinen Verkauf verwirft) und Gegenstandsstufe im Tooltip.
+- Eckige Minikarte (unter **Aussehen → Minikarte**): Goldrahmen wie die anderen Fenster, Gebietsname und Knöpfe liegen in der Karte statt darüber. Sie erscheinen standardmäßig nur bei Mauskontakt; Post, Uhr und Koordinaten bleiben sichtbar. Ein Regler blendet auf Wunsch die ganze Karte aus, solange die Maus woanders ist. Größe und Position stellst du weiter im Bearbeitungsmodus von WoW ein. Die Tag-/Nacht-Anzeige entfällt in dieser Ansicht.
 - Profile übertragen Layout und Anzeigeoptionen zwischen Charakteren; der Layout-Modus (`/fui layout`) hilft mit Raster und Einrasten beim Platzieren. `/fui stats` zeigt Gold- und Levelstatistiken.
 - Getrennte Sichtbarkeit, Position und Skalierung pro Modul; zusätzliche XP-Breite von 620 bis 1600 Pixeln ohne Änderung von Höhe oder Schriftgröße; Einstellungen pro Charakter. Hunter wird nur auf Jägern, Paladin nur auf Paladinen und Hexer nur auf Hexern aktiviert; die passende Klassenanzeige ist standardmäßig sichtbar und pro Charakter abschaltbar.
 - Deutsch mit englischem Fallback; keine anderen Addons als Voraussetzung.
@@ -39,6 +40,7 @@ Enthalten sind Reagenzien- und Haltbarkeitswarnungen, die zusätzlichen XP-Toolt
 
 - **Mastercraft:** Ist dort der Junk-Verkauf oder die Reparatur aktiv, überlässt Forever UI diese Aufgabe Mastercraft und weist beim Einschalten darauf hin.
 - **Forever Fishing:** Während dessen Angelleiste sichtbar ist, zeigt die Forever-UI-Zauberleiste den Angel-Kanal nicht, damit nicht zwei Leisten erscheinen.
+- **Minikarte:** LibDBIcon-Symbole folgen der eckigen Form. Gestaltet schon ein anderes Addon die Minikarte, schalte „Eckige Minikarte im Forever-UI-Stil“ aus.
 - **Minimap-Buttons** anderer Addons lassen sich optional im Forever-UI-Menü sammeln, solange kein anderes Sammel-Addon geladen ist.
 
 ## Installation und Bedienung

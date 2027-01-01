@@ -8,7 +8,7 @@ local function withButton(body, opts)
     function button:RegisterForClicks() end
     function button:RegisterForDrag() end
     function button:ClearAllPoints() end
-    function button:SetPoint() end
+    function button:SetPoint(_, _, _, x, y) self.x, self.y = x, y end
     function button:Show() end
     function button:SetScript(event, fn) self.scripts[event] = fn end
     function button:HookScript(event, fn) self.hooks[event] = fn end
@@ -65,4 +65,15 @@ test("the minimap tooltip names shift-click only when crafting is enabled", func
         f.button.hooks.OnEnter(f.button)
         assert(#f.lines == 0)
     end, {crafting = false})
+end)
+
+test("the minimap button follows the edge of a square map", function()
+    withButton(function(f)
+        f.ns.db.minimapButton.angle = 225
+        f.ns.MinimapButton.Refresh()
+        assert(math.abs(f.button.x + 74 * math.sqrt(0.5)) < 0.01)
+        f.ns.MinimapSkin = {IsSquare = function() return true end}
+        f.ns.MinimapButton.Refresh()
+        assert(math.abs(f.button.x + 74) < 0.01 and math.abs(f.button.y + 74) < 0.01)
+    end)
 end)

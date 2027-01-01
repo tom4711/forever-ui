@@ -265,3 +265,11 @@ test("other characters in the XP tooltip are on by default and can be switched o
     assert(load({xp = {showOthers = false}}).xp.showOthers == false)
     assert(load({xp = {showOthers = "no"}}).xp.showOthers == true)
 end)
+
+test("the square minimap is on by default and validates its opacity", function()
+    local minimap = load(nil).minimap
+    assert(minimap.enabled and minimap.hideButtons and minimap.opacity == 1)
+    minimap = load({minimap = {enabled = false, hideButtons = false, opacity = 0.3}}).minimap
+    assert(not minimap.enabled and not minimap.hideButtons and minimap.opacity == 0.3)
+    assert(load({minimap = {opacity = 4}}).minimap.opacity == 1)
+end)

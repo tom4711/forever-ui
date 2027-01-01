@@ -146,6 +146,10 @@ function Menu.Close()
     if panel then panel:Hide() end
 end
 
+function Menu.IsOpen()
+    return panel ~= nil and panel:IsShown()
+end
+
 local function addEntry(module, label, wanted)
     if not (module and label and UI.Button) then return end
     local button = UI.Button(panel, label, 130)

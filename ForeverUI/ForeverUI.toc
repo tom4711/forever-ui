@@ -77,6 +77,7 @@ UI/Healing.lua
 Modules/Talents/Model.lua
 Modules/Talents/View.lua
 UI/Settings.lua
+Modules/MinimapSkin.lua
 UI/MinimapMenu.lua
 UI/MinimapButton.lua
 Modules/Crafting/Store.lua
